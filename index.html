@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Home">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --bg:#101218; --surface:#181B23; --surface-2:#20242E; --border:#2A2F3B;
@@ -39,6 +40,20 @@
   .app .desc{color:var(--dim);font-size:13px;line-height:1.4;margin-top:2px;}
   .app .arrow{position:absolute;top:16px;right:16px;width:20px;height:20px;color:var(--dim);}
   .app.soon{opacity:.55;pointer-events:none;}
+
+  .badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+  .badge{font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;background:var(--surface-2);color:var(--dim);border:1px solid var(--border);}
+  .badge.late{background:rgba(255,93,93,.15);border-color:rgba(255,93,93,.5);color:#FF8A8A;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-top:20px;}
+  .card p{margin:0;color:var(--dim);font-size:14px;}
+  .card input{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;font-size:16px;padding:11px 12px;margin-top:10px;}
+  .card input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent;}
+  .btn{display:block;width:100%;background:var(--accent);color:#170B33;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-top:12px;}
+  .link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;}
+  .status{font-size:13.5px;margin-top:10px;color:#FF8A8A;min-height:0;}
+  .status:empty{display:none;}
+  [hidden]{display:none !important;}
 
   .foot{margin-top:28px;color:var(--dim);font-size:13px;text-align:center;line-height:1.6;}
   .foot a{color:var(--accent);}
@@ -70,7 +85,7 @@
     <a class="app" href="https://todo.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/todo.png" alt="">
-      <div><div class="name">To Do</div><div class="desc">Every task in priority order.</div></div>
+      <div><div class="name">To Do</div><div class="desc">Every task in priority order.</div><div class="badges" id="todo-badges" hidden></div></div>
     </a>
     <a class="app" href="https://gift.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -79,7 +94,22 @@
     </a>
   </div>
 
+  <!-- Optional login, only so the tiles can show your counts -->
+  <div class="card" id="login-card" hidden>
+    <div id="login-closed">
+      <p>Log in to see how many To Do tasks you have, and how many are overdue, right here. <button class="link" onclick="openLogin()">Log in</button></p>
+    </div>
+    <div id="login-form" hidden>
+      <p>Use the same email and password as the apps.</p>
+      <input type="email" id="email" placeholder="Email" autocomplete="email">
+      <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+      <button class="btn" id="login-btn" onclick="logIn()">Log in</button>
+      <div class="status" id="login-status"></div>
+    </div>
+  </div>
+
   <p class="foot">
+    <span id="who" hidden></span>
     All the apps use the same email and password.<br>
     Having any issues? Email <a href="mailto:contact@williamsadmin.co.uk">contact@williamsadmin.co.uk</a>
   </p>
@@ -95,6 +125,90 @@ function paintGreeting(){
 paintGreeting();
 document.addEventListener('visibilitychange', () => { if(!document.hidden) paintGreeting(); });
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- COUNTS (optional login) ----------
+// Each app's address keeps its own login, so Home has its own too. It's
+// only used to read counts; the tiles work the same without it.
+const SUPABASE_URL = 'https://hiaqlvjsbxhiqgxkyclt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Yge5Ho0X4NPg6UK4aEfcgw_XJhN3Mpa';
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let user = null;
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function showLoggedOut(){
+  user = null;
+  document.getElementById('login-card').hidden = false;
+  document.getElementById('login-closed').hidden = false;
+  document.getElementById('login-form').hidden = true;
+  document.getElementById('todo-badges').hidden = true;
+  document.getElementById('who').hidden = true;
+}
+function showLoggedIn(u){
+  user = u;
+  document.getElementById('login-card').hidden = true;
+  const who = document.getElementById('who');
+  who.hidden = false;
+  who.innerHTML = `Logged in as ${escapeHtml(u.email)} · <button class="link" onclick="logOut()">Log out</button><br>`;
+  loadCounts();
+}
+function openLogin(){
+  document.getElementById('login-closed').hidden = true;
+  document.getElementById('login-form').hidden = false;
+  document.getElementById('email').focus();
+}
+async function logIn(){
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+  const status = document.getElementById('login-status');
+  if(!email || !password){ status.textContent = 'Enter both your email and password.'; return; }
+  status.textContent = '';
+  document.getElementById('login-btn').disabled = true;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  document.getElementById('login-btn').disabled = false;
+  if(error){
+    status.textContent = /load failed|failed to fetch|networkerror|network request failed|fetch failed/i.test(error.message)
+      ? "Couldn't reach the server. Check your internet connection and try again. A security app or VPN (such as McAfee) can also block it."
+      : error.message;
+    return;
+  }
+  document.getElementById('password').value = '';
+  showLoggedIn(data.session.user);
+}
+async function logOut(){
+  await sb.auth.signOut();
+  showLoggedOut();
+}
+// Open tasks, and those whose deadline was before today.
+async function loadCounts(){
+  if(!user) return;
+  const [open, late] = await Promise.all([
+    sb.from('todo_items').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).eq('done', false),
+    sb.from('todo_items').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).eq('done', false).lt('deadline', todayStr())
+  ]);
+  const el = document.getElementById('todo-badges');
+  if(open.error || late.error){ el.hidden = true; return; }
+  const n = open.count || 0, l = late.count || 0;
+  el.innerHTML = (l ? `<span class="badge late">${l} overdue</span>` : '')
+    + `<span class="badge">${n ? `${n} to do` : 'All done'}</span>`;
+  el.hidden = false;
+}
+async function initCounts(){
+  if(!sb) return; // couldn't load Supabase (offline or blocked): just the tiles
+  ['email', 'password'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if(e.key === 'Enter') logIn(); }));
+  const { data } = await sb.auth.getSession();
+  if(data && data.session && data.session.user) showLoggedIn(data.session.user);
+  else showLoggedOut();
+}
+initCounts();
+// Fresh counts whenever Home comes back to the front, e.g. after ticking
+// something off in To Do.
+document.addEventListener('visibilitychange', () => { if(!document.hidden) loadCounts(); });
 </script>
 </body>
 </html>
