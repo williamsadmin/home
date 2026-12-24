@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="offline.js" data-banner="off"></script>
 <style>
   :root{
     --bg:#101218; --surface:#181B23; --surface-2:#20242E; --border:#2A2F3B;
@@ -37,8 +38,16 @@
   .toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important;}
   .top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
   .top img{width:44px;height:44px;border-radius:12px;}
-  .top .org{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:.02em;}
-  .top .date{font-size:13px;color:var(--dim);}
+  .top .date{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--text);}
+  .sync{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--dim);cursor:pointer;white-space:nowrap;}
+  .sync i{width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;}
+  .sync.synced i{background:var(--good);}
+  .sync.syncing i{background:#7AB8FF;animation:sync-pulse 1s ease-in-out infinite;}
+  .sync.offline{color:#FFCF8A;border-color:rgba(255,181,71,.35);}
+  .sync.offline i{background:#FFB547;}
+  .sync.error{color:#FF8A8A;border-color:rgba(255,107,107,.4);}
+  .sync.error i{background:var(--bad);}
+  @keyframes sync-pulse{50%{opacity:.35;}}
   h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0 0 20px;}
   h2{font-size:18px;font-weight:800;margin:0;letter-spacing:-.01em;}
   h3{font-size:15px;font-weight:800;margin:0 0 6px;}
@@ -163,11 +172,9 @@
 <div class="wrap">
 <div class="view" id="view-home">
   <div class="top">
-    <img src="icon-192.png" alt="">
-    <div>
-      <div class="org">Williams Administration</div>
-      <div class="date" id="date"></div>
-    </div>
+    <img src="icon-192.png" alt="Williams Administration">
+    <div class="date" id="date"></div>
+    <button class="sync" id="sync" onclick="syncTapped()" hidden><i></i><span id="sync-text"></span></button>
   </div>
   <h1 id="greeting">Hello</h1>
 
@@ -763,7 +770,7 @@ async function loadExtras(){
   const [gRes, tRes, eRes] = await Promise.all([
     apps.gift ? sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', today).lte('occasion_date', addDays(today, 6)) : none,
     apps.keeper ? sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(today, -400)).gt('withdrawal_days', 0) : none,
-    apps.keeper ? sb.from('eggs').select('owner_id,date,total').gte('date', addDays(today, -30)) : none
+    apps.keeper ? sb.from('eggs').select('id,owner_id,date,total').gte('date', addDays(today, -30)) : none
   ]);
   home.gifts = gRes.error ? [] : (gRes.data || []);
   // Keeper: your own flock, or else one shared with you.
@@ -898,7 +905,7 @@ async function loadCalendar(){
   const [g, t, e, f, v] = await Promise.all([
     apps.gift ? sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', from).lte('occasion_date', to) : none,
     apps.keeper ? sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(from, -400)).lte('date', to).gt('withdrawal_days', 0) : none,
-    apps.keeper ? sb.from('eggs').select('owner_id,date,total').gte('date', from).lte('date', to) : none,
+    apps.keeper ? sb.from('eggs').select('id,owner_id,date,total').gte('date', from).lte('date', to) : none,
     apps.fuel ? sb.from('fuel_fillups').select('id,vehicle_id,date,litres,total_cost').eq('owner_id', user.id).gte('date', from).lte('date', to) : none,
     apps.fuel ? sb.from('fuel_vehicles').select('id,name').eq('owner_id', user.id) : none
   ]);
@@ -1013,6 +1020,48 @@ function renderEggs(){
     <div class="eggs-bars">${days.map((d, i) => `<div><b>${counts[i]}</b><i style="height:${Math.max(3, counts[i] / peak * 60)}px"></i><span>${new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' })}</span></div>`).join('')}</div>`;
   $('eggs-section').hidden = false;
 }
+
+// ---------- ONLINE / SYNCED MARKER ----------
+// From offline.js: up to date, syncing, offline (showing the copy kept on
+// this phone) or something couldn't be saved.
+function syncTime(t){
+  if(!t) return '';
+  const d = new Date(t);
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`;
+}
+let wasOffline = false;
+function paintSync(s){
+  const el = $('sync');
+  el.hidden = false;
+  el.className = 'sync ' + s.state;
+  let text = 'Up to date';
+  if(s.state === 'offline') text = s.pending ? `Offline · ${s.pending} to sync` : 'Offline';
+  else if(s.state === 'syncing') text = s.pending ? `Syncing ${s.pending}…` : 'Syncing…';
+  else if(s.state === 'error') text = `${s.errors.length} not saved`;
+  else if(!user) text = 'Online';
+  $('sync-text').textContent = text;
+  el.title = s.lastSync ? `Last synced ${syncTime(s.lastSync)}` : '';
+  // Back online: load everything fresh.
+  if(wasOffline && !s.offline && !s.pending && user){ window.hsSync.seenBackOnline(); loadApps().then(loadHome); }
+  wasOffline = s.offline;
+}
+function syncTapped(){
+  const s = window.hsSync.status();
+  if(s.state === 'error'){
+    alert(`These changes couldn't be saved:\n\n${s.errors.map(e => '• ' + e.message).join('\n')}`);
+    window.hsSync.clearErrors();
+    return;
+  }
+  if(s.state === 'offline'){
+    showToast(`Offline. Showing what was saved${s.lastSync ? ' at ' + syncTime(s.lastSync) : ''}.${s.pending ? ` ${s.pending} change${s.pending === 1 ? '' : 's'} will sync when you're back online.` : ''}`);
+    window.hsSync.flush();
+    return;
+  }
+  if(s.state === 'syncing'){ showToast('Sending changes made offline…'); return; }
+  showToast(user ? `Everything's up to date${s.lastSync ? ' (synced ' + syncTime(s.lastSync) + ')' : ''}.` : 'Online.');
+}
+if(window.hsSync) window.hsSync.on(paintSync);
 
 // ---------- START ----------
 document.querySelectorAll('#notifications input').forEach(el => el.addEventListener('change', saveNotificationSettings));
