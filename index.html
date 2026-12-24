@@ -101,6 +101,37 @@
   .more{display:block;width:100%;background:none;border:1px dashed var(--border);border-radius:12px;color:var(--accent);font-weight:700;font-size:14px;padding:10px;cursor:pointer;margin-top:4px;}
   .empty{color:var(--dim);text-align:center;padding:18px 8px;font-size:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
 
+  /* Egg reminder */
+  .egg-alert{display:flex;align-items:stretch;margin-top:20px;background:#3B4430;border:1px solid #A49F68;border-radius:14px;overflow:hidden;}
+  .egg-alert-main{flex:1;display:flex;align-items:center;gap:12px;padding:12px 14px;color:#E7E2B8;text-decoration:none;font-size:22px;}
+  .egg-alert-main span{font-size:14px;}
+  .egg-alert-main strong{display:block;}
+  .egg-alert-main small{display:block;color:#BDB88C;font-size:12.5px;font-weight:600;}
+  .egg-alert-x{background:none;border:0;border-left:1px solid rgba(164,159,104,.4);color:#E7E2B8;font-size:16px;padding:0 16px;cursor:pointer;}
+
+  /* Next 7 days */
+  .day-head{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:14px 2px 6px;}
+  .day-head:first-child{margin-top:0;}
+  .ev{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;color:var(--text);text-decoration:none;}
+  .ev .bar{width:4px;align-self:stretch;border-radius:2px;flex-shrink:0;}
+  .ev .t{flex:1;min-width:0;}
+  .ev .t strong{display:block;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ev .t small{display:block;color:var(--dim);font-size:12.5px;}
+  .ev .app-tag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;flex-shrink:0;}
+
+  /* Eggs */
+  .eggs-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;}
+  .eggs-big{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+  .eggs-big small{font-size:14px;color:var(--dim);font-weight:700;margin-left:4px;letter-spacing:0;}
+  .eggs-side{text-align:right;font-size:13px;color:var(--dim);line-height:1.5;}
+  .eggs-side strong{color:var(--text);}
+  .eggs-bars{display:flex;align-items:flex-end;gap:8px;height:92px;margin-top:16px;}
+  .eggs-bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;}
+  .eggs-bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:#A49F68;}
+  .eggs-bars span{font-size:11px;color:var(--dim);font-weight:700;}
+  .eggs-bars b{font-size:11px;color:var(--text);font-weight:700;}
+  .trend-up{color:var(--good);} .trend-down{color:#FF8A8A;}
+
   .toast{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(92vw,420px);background:#2A2D40;border:1px solid #3A3E56;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
   .toast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .toast.error{border-color:rgba(255,107,107,.5);color:#FFC2C2;}
@@ -145,6 +176,18 @@
     </a>
   </div>
 
+  <!-- Egg count reminder (as in Keeper), can be dismissed for the day -->
+  <div class="egg-alert" id="egg-alert" hidden>
+    <a class="egg-alert-main" href="https://keeper.williamsadmin.co.uk/#eggs">🥚 <span><strong>Egg count needs doing today</strong><small>Tap to log it in Keeper</small></span></a>
+    <button class="egg-alert-x" onclick="dismissEggAlert()" aria-label="Dismiss for today">✕</button>
+  </div>
+
+  <!-- NEXT 7 DAYS (logged in) -->
+  <section class="section" id="week-section" hidden>
+    <div class="sec-head"><div><h2>Next 7 days</h2><div class="sum" id="week-sum"></div></div></div>
+    <div id="week-list"></div>
+  </section>
+
   <!-- TO DO LIST (logged in) -->
   <section class="section" id="todo-section" hidden>
     <div class="sec-head">
@@ -152,6 +195,15 @@
       <a href="https://todo.williamsadmin.co.uk/">Open To Do ↗</a>
     </div>
     <div id="todo-list"></div>
+  </section>
+
+  <!-- EGGS, LAST 7 DAYS (logged in, if Keeper has egg counts) -->
+  <section class="section" id="eggs-section" hidden>
+    <div class="sec-head">
+      <div><h2>Eggs</h2><div class="sum">Last 7 days</div></div>
+      <a href="https://keeper.williamsadmin.co.uk/">Open Keeper ↗</a>
+    </div>
+    <div class="card" id="eggs-card"></div>
   </section>
 
   <!-- Logged out: where the To Do list would be -->
@@ -350,6 +402,9 @@ function showLoggedOut(){
   $('reset-card').hidden = true;
   $('todo-section').hidden = true;
   $('todo-badges').hidden = true;
+  $('week-section').hidden = true;
+  $('eggs-section').hidden = true;
+  $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
   // Sent here from an app's Settings: go straight to the login boxes.
   if(['#account', '#calendar'].includes(window.location.hash)) openLogin();
@@ -362,7 +417,7 @@ function showLoggedIn(u){
   $('account-in').hidden = false;
   $('acct-email').textContent = u.email;
   loadNotificationSettings();
-  loadTodo();
+  loadHome();
 }
 function openLogin(){
   $('login-open').hidden = true;
@@ -578,6 +633,7 @@ function renderTodo(){
     : '';
   if(!tasks.length){
     $('todo-list').innerHTML = `<div class="empty">Nothing to do.</div>`;
+    renderWeek();
     return;
   }
   const shown = todo.showAll ? tasks : tasks.slice(0, TODO_SHOW);
@@ -586,6 +642,7 @@ function renderTodo(){
     html += `<button class="more" onclick="toggleAllTodo()">${todo.showAll ? 'Show fewer' : `Show all ${tasks.length}`}</button>`;
   }
   $('todo-list').innerHTML = html;
+  renderWeek();
 }
 function taskHtml(t){
   const cat = todo.cats.find(c => c.id === t.category_id);
@@ -628,6 +685,118 @@ async function setDone(id, done){
   if(error){ showToast(`Couldn't save that: ${friendlyError(error.message)}`, null, true); loadTodo(); }
 }
 
+// ---------- NEXT 7 DAYS, EGGS ----------
+// Today and the six days after: To Do deadlines, Gift occasions and Keeper
+// withdrawal end dates. Plus Keeper's egg counts for the last 7 days, and
+// its "egg count needs doing" reminder.
+let home = { gifts: [], withdrawals: [], eggs: [], loaded: false };
+const DAY = 86400000;
+function addDays(s, n){ return new Date(Date.parse(s + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10); }
+// Written out in full so the app's build can point them at its own copies.
+const LINK = {
+  todo: 'href="https://todo.williamsadmin.co.uk/"',
+  gift: 'href="https://gift.williamsadmin.co.uk/"',
+  keeper: 'href="https://keeper.williamsadmin.co.uk/"'
+};
+const APP_COLOUR = { todo: '#A78BFA', gift: '#F472B6', keeper: '#A49F68' };
+const APP_NAME = { todo: 'To Do', gift: 'Gift', keeper: 'Keeper' };
+
+async function loadHome(){
+  await loadTodo();
+  await loadExtras();
+}
+async function loadExtras(){
+  if(!user) return;
+  const today = todayStr();
+  const [gRes, tRes, eRes] = await Promise.all([
+    sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', today).lte('occasion_date', addDays(today, 6)),
+    sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(today, -400)).gt('withdrawal_days', 0),
+    sb.from('eggs').select('owner_id,date,total').gte('date', addDays(today, -30))
+  ]);
+  home.gifts = gRes.error ? [] : (gRes.data || []);
+  // Keeper: your own flock, or else one shared with you.
+  const eggs = eRes.error ? [] : (eRes.data || []);
+  const owners = [...new Set(eggs.map(e => e.owner_id))];
+  const flock = owners.includes(user.id) ? user.id
+    : owners.sort((a, b) => eggs.filter(e => e.owner_id === b).length - eggs.filter(e => e.owner_id === a).length)[0];
+  home.eggs = eggs.filter(e => e.owner_id === flock);
+  const treatments = tRes.error ? [] : (tRes.data || []);
+  home.withdrawals = treatments
+    .filter(t => !flock || t.owner_id === flock || t.owner_id === user.id)
+    .map(t => ({ ...t, ends: addDays(t.date, Number(t.withdrawal_days)) }))
+    .filter(t => t.ends >= today && t.ends <= addDays(today, 6));
+  home.loaded = true;
+  renderWeek();
+  renderEggs();
+}
+
+function dayLabel(date){
+  const d = daysUntil(date);
+  return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmtDate(date);
+}
+function renderWeek(){
+  if(!user || !home.loaded) return;
+  const today = todayStr();
+  const end = addDays(today, 6);
+  const events = [];
+  todo.items.filter(t => t.deadline && t.deadline >= today && t.deadline <= end).map(decorate).forEach(t => events.push({
+    date: t.deadline, app: 'todo', title: t.title, sub: `Priority ${t.shown} · ${PRI_LABELS[t.shown]}`, order: 10 - t.shown }));
+  home.gifts.forEach(l => events.push({ date: l.occasion_date, app: 'gift', title: l.name, sub: 'Occasion', order: 0 }));
+  home.withdrawals.forEach(w => events.push({ date: w.ends, app: 'keeper', title: `Withdrawal ends: ${w.product}`,
+    sub: `${w.withdrawal_days} days after treating on ${fmtDate(w.date)}`, order: 5 }));
+  events.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order || a.title.localeCompare(b.title));
+  $('week-section').hidden = false;
+  $('week-sum').textContent = events.length ? plural(events.length, 'thing') + ' coming up' : '';
+  if(!events.length){
+    $('week-list').innerHTML = '<div class="empty">Nothing in the next 7 days.</div>';
+    return;
+  }
+  let html = '', last = null;
+  for(const e of events){
+    if(e.date !== last){ html += `<div class="day-head">${escapeHtml(dayLabel(e.date))}</div>`; last = e.date; }
+    html += `<a class="ev" ${LINK[e.app]}><span class="bar" style="background:${APP_COLOUR[e.app]}"></span>
+      <span class="t"><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(e.sub)}</small></span>
+      <span class="app-tag" style="color:${APP_COLOUR[e.app]}">${APP_NAME[e.app]}</span></a>`;
+  }
+  $('week-list').innerHTML = html;
+}
+
+function eggTotal(date){ return home.eggs.filter(e => e.date === date).reduce((n, e) => n + (Number(e.total) || 0), 0); }
+function eggAlertKey(){ return 'hsEggAlertDismissed_' + (user ? user.id : ''); }
+function dismissEggAlert(){
+  try{ localStorage.setItem(eggAlertKey(), todayStr()); } catch(e){}
+  $('egg-alert').hidden = true;
+}
+function renderEggs(){
+  const today = todayStr();
+  // Only for people who count eggs: something logged in the last 30 days.
+  if(!home.eggs.length){ $('eggs-section').hidden = true; $('egg-alert').hidden = true; return; }
+  const countedToday = home.eggs.some(e => e.date === today);
+  let dismissed = false;
+  try{ dismissed = localStorage.getItem(eggAlertKey()) === today; } catch(e){}
+  $('egg-alert').hidden = countedToday || dismissed;
+
+  // The last 7 full days (today isn't finished), and the 7 before for comparison.
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 7));
+  const counts = days.map(eggTotal);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const avg = total / 7;
+  const before = Array.from({ length: 7 }, (_, i) => eggTotal(addDays(today, i - 14))).reduce((a, b) => a + b, 0) / 7;
+  const diff = avg - before;
+  const trend = before > 0 && Math.abs(diff) >= 0.1
+    ? `<span class="${diff > 0 ? 'trend-up' : 'trend-down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(1)}</span> on the week before`
+    : '';
+  const peak = Math.max(1, ...counts);
+  const todayCount = eggTotal(today);
+  $('eggs-card').innerHTML = `
+    <div class="eggs-top">
+      <div class="eggs-big">${avg.toFixed(1)}<small>a day</small></div>
+      <div class="eggs-side"><strong>${total}</strong> eggs in 7 days<br>${trend || '&nbsp;'}<br>Today: <strong>${countedToday ? todayCount : 'not counted yet'}</strong></div>
+    </div>
+    <div class="eggs-bars">${days.map((d, i) => `<div><b>${counts[i]}</b><i style="height:${Math.max(3, counts[i] / peak * 60)}px"></i><span>${new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' })}</span></div>`).join('')}</div>`;
+  $('eggs-section').hidden = false;
+}
+
 // ---------- START ----------
 document.querySelectorAll('#notifications input').forEach(el => el.addEventListener('change', saveNotificationSettings));
 
@@ -658,7 +827,7 @@ init();
 document.addEventListener('visibilitychange', () => {
   if(document.hidden) return;
   paintGreeting();
-  if(user) loadTodo();
+  if(user) loadHome();
 });
 </script>
 </body>
