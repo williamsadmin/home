@@ -177,6 +177,16 @@
         <p>Logged in as <strong id="acct-email" style="color:var(--text);"></strong>. The same login works in every app.</p>
         <button class="btn ghost" onclick="logOut()">Log out of Home</button>
       </div>
+      <div class="card" id="calendar">
+        <h3>Calendar</h3>
+        <p>Put your To Do deadlines, Gift occasions and Keeper withdrawal dates in your calendar. It keeps itself up to date.</p>
+        <button class="btn" onclick="addCalendar('apple')">Add to iPhone / Apple Calendar</button>
+        <button class="btn ghost" onclick="addCalendar('google')">Add to Google Calendar</button>
+        <button class="btn ghost" onclick="addCalendar('copy')">Copy calendar link</button>
+        <input type="text" id="cal-link" readonly hidden onclick="this.select()">
+        <div class="status" id="cal-status"></div>
+        <p style="margin-top:12px;font-size:13px;">Shared the link by mistake? <button class="link" style="font-size:13px;" onclick="resetCalendar()">Make a new link</button>. The old one stops working.</p>
+      </div>
       <div class="card">
         <h3>Change password</h3>
         <p>Changes it for all the apps.</p>
@@ -282,7 +292,7 @@ function showLoggedOut(){
   $('todo-section').hidden = true;
   $('todo-badges').hidden = true;
   // Sent here from an app's Settings: go straight to the login boxes.
-  if(window.location.hash === '#account') openLogin();
+  if(['#account', '#calendar'].includes(window.location.hash)) openLogin();
 }
 function showLoggedIn(u){
   user = u;
@@ -360,6 +370,52 @@ async function changePassword(){
   if(error){ setStatus('pw-status', error.message, true); return; }
   $('new-pw').value = ''; $('new-pw2').value = '';
   setStatus('pw-status', 'Password changed. Use the new one in every app.', false);
+}
+
+// ---------- CALENDAR ----------
+// A private link to a calendar feed (the "calendar" Supabase function) that
+// calendar apps subscribe to. "webcal:" links open Calendar's Subscribe box
+// on an iPhone or Mac in one tap.
+async function calendarLink(reset){
+  const { data, error } = await sb.rpc('homestead_calendar_key', { p_reset: !!reset });
+  if(error) throw error;
+  return `${SUPABASE_URL}/functions/v1/calendar?key=${data}`;
+}
+function calendarError(e){
+  const msg = (e && e.message) || '';
+  setStatus('cal-status', /homestead_calendar_key|schema cache|does not exist/i.test(msg)
+    ? "The calendar isn't set up in the database yet."
+    : msg || 'Something went wrong.', true);
+}
+async function addCalendar(kind){
+  setStatus('cal-status', 'Getting your calendar link…', false);
+  let url;
+  try{ url = await calendarLink(false); } catch(e){ calendarError(e); return; }
+  const webcal = url.replace(/^https:/, 'webcal:');
+  if(kind === 'apple'){
+    setStatus('cal-status', 'Opening Calendar: tap Subscribe, then Add.', false);
+    window.location.href = webcal;
+  } else if(kind === 'google'){
+    setStatus('cal-status', 'Opening Google Calendar: tap Add. (This works best on a computer.)', false);
+    window.open('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal), '_blank');
+  } else {
+    const box = $('cal-link');
+    box.value = url;
+    box.hidden = false;
+    try{
+      await navigator.clipboard.writeText(url);
+      setStatus('cal-status', 'Copied. In Outlook or another calendar, choose "Subscribe from web" (or "Add by URL") and paste it.', false);
+    } catch(e){
+      box.select();
+      setStatus('cal-status', 'Copy the link above, then in your calendar choose "Subscribe from web" (or "Add by URL") and paste it.', false);
+    }
+  }
+}
+async function resetCalendar(){
+  if(!confirm('Make a new calendar link? The old one stops working, so you will need to add the calendar again.')) return;
+  try{ await calendarLink(true); } catch(e){ calendarError(e); return; }
+  $('cal-link').hidden = true;
+  setStatus('cal-status', 'New link made. Remove the old Homestead calendar from your calendar app, then add it again with the buttons above.', false);
 }
 
 // ---------- DELETE ACCOUNT ----------
@@ -509,6 +565,7 @@ async function init(){
   if(u && inPasswordRecovery){ showReset(u); return; }
   if(u) showLoggedIn(u); else showLoggedOut();
   if(window.location.hash === '#account') $('account').scrollIntoView();
+  if(window.location.hash === '#calendar') (u ? $('calendar') : $('account')).scrollIntoView();
 }
 init();
 // Fresh greeting and To Do list whenever Home comes back to the front,
