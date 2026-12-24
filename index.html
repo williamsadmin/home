@@ -117,6 +117,24 @@
   .ev .t{flex:1;min-width:0;}
   .ev .t strong{display:block;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ev .t small{display:block;color:var(--dim);font-size:12.5px;}
+  [hidden]{display:none !important;}
+  .hcal{padding:14px 12px;}
+  .hcal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .hcal-title{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;}
+  .hcal-nav{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+  .hcal-nav svg{width:18px;height:18px;}
+  .hcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+  .hcal-days span{text-align:center;color:var(--dim);font-size:11.5px;font-weight:700;padding:2px 0 6px;}
+  .hcal-cell{aspect-ratio:1;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;}
+  .hcal-cell.other{color:#535A6A;}
+  .hcal-cell.today{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--accent);}
+  .hcal-cell.sel{background:var(--accent);color:#170B33;}
+  .hcal-cell i{display:flex;gap:2px;height:5px;}
+  .hcal-cell i b{width:5px;height:5px;border-radius:50%;}
+  .hcal-cell.sel i b{box-shadow:0 0 0 1px #170B33;}
+  .hcal-key{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--dim);font-size:12px;margin:10px 4px 0;}
+  .hcal-key b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;}
+  #hcal-day{margin-top:12px;}
   .ev .app-tag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;flex-shrink:0;}
 
   /* Eggs */
@@ -154,22 +172,22 @@
   <h1 id="greeting">Hello</h1>
 
   <div class="grid">
-    <a class="app" href="https://keeper.williamsadmin.co.uk/">
+    <a class="app" data-app="keeper" href="https://keeper.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/keeper.png" alt="">
       <div><div class="name">Keeper</div><div class="desc">Eggs, flock and animal records.</div></div>
     </a>
-    <a class="app" href="https://fuel.williamsadmin.co.uk/">
+    <a class="app" data-app="fuel" href="https://fuel.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/fuel.png" alt="">
       <div><div class="name">Fuel</div><div class="desc">Fill-ups, MPG and running costs.</div></div>
     </a>
-    <a class="app" href="https://todo.williamsadmin.co.uk/">
+    <a class="app" data-app="todo" href="https://todo.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/todo.png" alt="">
       <div><div class="name">To Do</div><div class="desc">Every task in priority order.</div><div class="badges" id="todo-badges" hidden></div></div>
     </a>
-    <a class="app" href="https://gift.williamsadmin.co.uk/">
+    <a class="app" data-app="gift" href="https://gift.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/gift.png" alt="">
       <div><div class="name">Gift</div><div class="desc">Presents and budgets per occasion.</div></div>
@@ -186,6 +204,22 @@
   <section class="section" id="week-section" hidden>
     <div class="sec-head"><div><h2>Next 7 days</h2><div class="sum" id="week-sum"></div></div></div>
     <div id="week-list"></div>
+  </section>
+
+  <!-- CALENDAR: everything by day, from every app in use (logged in) -->
+  <section class="section" id="hcal-section" hidden>
+    <div class="sec-head"><div><h2>Calendar</h2><div class="sum">Everything, by day</div></div></div>
+    <div class="card hcal">
+      <div class="hcal-head">
+        <button class="hcal-nav" onclick="hcalMove(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="hcal-title"><span id="hcal-month"></span><button class="link" id="hcal-today" style="font-size:13px;" onclick="hcalToday()" hidden>Today</button></div>
+        <button class="hcal-nav" onclick="hcalMove(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div class="hcal-grid hcal-days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="hcal-grid" id="hcal-grid"></div>
+      <div class="hcal-key" id="hcal-key"></div>
+    </div>
+    <div id="hcal-day"></div>
   </section>
 
   <!-- TO DO LIST (logged in) -->
@@ -250,13 +284,22 @@
         <p>Logged in as <strong id="acct-email" style="color:var(--text);"></strong>. The same login works in every app.</p>
         <button class="btn ghost" onclick="logOut()">Log out of Home</button>
       </div>
+      <div class="card" id="apps-card" hidden>
+        <h3>Your apps</h3>
+        <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
+        <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>Eggs, flock and animal records</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Fill-ups, MPG and running costs</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Gift</strong><small>Presents and occasions</small></span></label>
+        <div class="status" id="apps-status"></div>
+      </div>
       <div class="card" id="notifications">
         <h3>Notifications</h3>
         <p>Sent to your phone by the Homestead app (allow notifications when it asks). Nothing comes before 7am or after 9:30pm.</p>
-        <label class="opt"><input type="checkbox" data-n="todo_due"><span><strong>Due tomorrow</strong><small>To Do tasks due tomorrow, from 6pm</small></span></label>
-        <label class="opt"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>To Do tasks that went overdue, the next morning</small></span></label>
-        <label class="opt"><input type="checkbox" data-n="todo_priority"><span><strong>Priority 5</strong><small>When a deadline moves a task up to ASAP</small></span></label>
-        <label class="opt"><input type="checkbox" data-n="gift"><span><strong>Gift occasions</strong><small>14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
+        <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_due"><span><strong>Due tomorrow</strong><small>To Do tasks due tomorrow, from 6pm</small></span></label>
+        <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>To Do tasks that went overdue, the next morning</small></span></label>
+        <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_priority"><span><strong>Priority 5</strong><small>When a deadline moves a task up to ASAP</small></span></label>
+        <label class="opt" data-for="gift"><input type="checkbox" data-n="gift"><span><strong>Gift occasions</strong><small>14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
         <label class="opt"><input type="checkbox" data-n="summary"><span><strong>Morning summary</strong><small>What's due, overdue and coming up</small></span>
           <input type="time" id="n-time" value="07:30" step="300"></label>
         <div class="status" id="n-status"></div>
@@ -403,7 +446,10 @@ function showLoggedOut(){
   $('todo-section').hidden = true;
   $('todo-badges').hidden = true;
   $('week-section').hidden = true;
+  $('hcal-section').hidden = true;
   $('eggs-section').hidden = true;
+  apps = { ...ALL_APPS };
+  applyApps();
   $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
   // Sent here from an app's Settings: go straight to the login boxes.
@@ -417,7 +463,7 @@ function showLoggedIn(u){
   $('account-in').hidden = false;
   $('acct-email').textContent = u.email;
   loadNotificationSettings();
-  loadHome();
+  loadApps().then(loadHome);
 }
 function openLogin(){
   $('login-open').hidden = true;
@@ -607,8 +653,9 @@ function deadlineText(t){
 }
 async function loadTodo(){
   if(!user) return;
+  if(!apps.todo){ todo.items = []; $('todo-section').hidden = true; $('todo-badges').hidden = true; return; }
   const [iRes, cRes, sRes] = await Promise.all([
-    sb.from('todo_items').select('id,title,priority,deadline,category_id,created_at').eq('owner_id', user.id).eq('done', false),
+    sb.from('todo_items').select('*').eq('owner_id', user.id).eq('done', false),
     sb.from('todo_categories').select('id,name,colour').eq('owner_id', user.id),
     sb.from('todo_settings').select('*').eq('owner_id', user.id)
   ]);
@@ -634,6 +681,7 @@ function renderTodo(){
   if(!tasks.length){
     $('todo-list').innerHTML = `<div class="empty">Nothing to do.</div>`;
     renderWeek();
+    renderCalendar();
     return;
   }
   const shown = todo.showAll ? tasks : tasks.slice(0, TODO_SHOW);
@@ -643,6 +691,7 @@ function renderTodo(){
   }
   $('todo-list').innerHTML = html;
   renderWeek();
+  renderCalendar();
 }
 function taskHtml(t){
   const cat = todo.cats.find(c => c.id === t.category_id);
@@ -696,10 +745,12 @@ function addDays(s, n){ return new Date(Date.parse(s + 'T00:00:00Z') + n * DAY).
 const LINK = {
   todo: 'href="https://todo.williamsadmin.co.uk/"',
   gift: 'href="https://gift.williamsadmin.co.uk/"',
+  fuel: 'href="https://fuel.williamsadmin.co.uk/"',
+  eggs: 'href="https://keeper.williamsadmin.co.uk/#eggs"',
   keeper: 'href="https://keeper.williamsadmin.co.uk/"'
 };
-const APP_COLOUR = { todo: '#A78BFA', gift: '#F472B6', keeper: '#A49F68' };
-const APP_NAME = { todo: 'To Do', gift: 'Gift', keeper: 'Keeper' };
+const APP_COLOUR = { todo: '#A78BFA', gift: '#F472B6', keeper: '#A49F68', eggs: '#F2C94C', fuel: '#FF8A3D' };
+const APP_NAME = { todo: 'To Do', gift: 'Gift', keeper: 'Keeper', eggs: 'Keeper', fuel: 'Fuel' };
 
 async function loadHome(){
   await loadTodo();
@@ -708,10 +759,11 @@ async function loadHome(){
 async function loadExtras(){
   if(!user) return;
   const today = todayStr();
+  const none = Promise.resolve({ data: [], error: null });
   const [gRes, tRes, eRes] = await Promise.all([
-    sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', today).lte('occasion_date', addDays(today, 6)),
-    sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(today, -400)).gt('withdrawal_days', 0),
-    sb.from('eggs').select('owner_id,date,total').gte('date', addDays(today, -30))
+    apps.gift ? sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', today).lte('occasion_date', addDays(today, 6)) : none,
+    apps.keeper ? sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(today, -400)).gt('withdrawal_days', 0) : none,
+    apps.keeper ? sb.from('eggs').select('owner_id,date,total').gte('date', addDays(today, -30)) : none
   ]);
   home.gifts = gRes.error ? [] : (gRes.data || []);
   // Keeper: your own flock, or else one shared with you.
@@ -720,6 +772,7 @@ async function loadExtras(){
   const flock = owners.includes(user.id) ? user.id
     : owners.sort((a, b) => eggs.filter(e => e.owner_id === b).length - eggs.filter(e => e.owner_id === a).length)[0];
   home.eggs = eggs.filter(e => e.owner_id === flock);
+  home.flock = flock || user.id;
   const treatments = tRes.error ? [] : (tRes.data || []);
   home.withdrawals = treatments
     .filter(t => !flock || t.owner_id === flock || t.owner_id === user.id)
@@ -728,6 +781,7 @@ async function loadExtras(){
   home.loaded = true;
   renderWeek();
   renderEggs();
+  loadCalendar();
 }
 
 function dayLabel(date){
@@ -745,7 +799,7 @@ function renderWeek(){
   home.withdrawals.forEach(w => events.push({ date: w.ends, app: 'keeper', title: `Withdrawal ends: ${w.product}`,
     sub: `${w.withdrawal_days} days after treating on ${fmtDate(w.date)}`, order: 5 }));
   events.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order || a.title.localeCompare(b.title));
-  $('week-section').hidden = false;
+  $('week-section').hidden = !(apps.todo || apps.gift || apps.keeper);
   $('week-sum').textContent = events.length ? plural(events.length, 'thing') + ' coming up' : '';
   if(!events.length){
     $('week-list').innerHTML = '<div class="empty">Nothing in the next 7 days.</div>';
@@ -761,6 +815,169 @@ function renderWeek(){
   $('week-list').innerHTML = html;
 }
 
+// ---------- YOUR APPS ----------
+// Which apps are in use (Account tab). All on until changed. Kept on the
+// phone too, so Home shows the right tiles straight away.
+const ALL_APPS = { keeper: true, fuel: true, todo: true, gift: true };
+let apps = { ...ALL_APPS };
+function appsKey(){ return 'hsApps_' + (user ? user.id : ''); }
+async function loadApps(){
+  if(!user) return;
+  try{ const c = JSON.parse(localStorage.getItem(appsKey()) || 'null'); if(c) apps = { ...ALL_APPS, ...c }; } catch(e){}
+  applyApps();
+  const { data, error } = await sb.from('homestead_apps').select('keeper,fuel,todo,gift').eq('user_id', user.id);
+  $('apps-card').hidden = !!error;   // hidden until the database side is set up
+  if(error) return;
+  apps = { ...ALL_APPS, ...((data && data[0]) || {}) };
+  try{ localStorage.setItem(appsKey(), JSON.stringify(apps)); } catch(e){}
+  applyApps();
+}
+function applyApps(){
+  document.querySelectorAll('.app[data-app]').forEach(a => { a.hidden = !apps[a.dataset.app]; });
+  document.querySelectorAll('#apps-card input[data-app]').forEach(i => { i.checked = !!apps[i.dataset.app]; });
+  document.querySelectorAll('#notifications [data-for]').forEach(l => { l.hidden = !apps[l.dataset.for]; });
+}
+async function saveApps(){
+  const row = { user_id: user.id, updated_at: new Date().toISOString() };
+  document.querySelectorAll('#apps-card input[data-app]').forEach(i => { row[i.dataset.app] = i.checked; apps[i.dataset.app] = i.checked; });
+  if(!Object.keys(ALL_APPS).some(k => apps[k])) setStatus('apps-status', 'Saved. With every app off, Home has nothing to show.', false);
+  applyApps();
+  try{ localStorage.setItem(appsKey(), JSON.stringify(apps)); } catch(e){}
+  const { error } = await sb.from('homestead_apps').upsert(row);
+  if(error){ setStatus('apps-status', friendlyError(error.message), true); return; }
+  if(Object.keys(ALL_APPS).some(k => apps[k])) setStatus('apps-status', 'Saved.', false);
+  loadHome();
+}
+
+// ---------- CALENDAR ----------
+// A month of everything: To Do deadlines (and the next repeats of repeating
+// tasks), Gift occasions, Keeper withdrawal end dates and egg counts, and
+// Fuel fill-ups. Only apps in use.
+let hcal = { month: null, sel: null, gifts: [], treatments: [], eggs: [], fills: [], vehicles: {} };
+// As in To Do: the next date a task repeats on (months keep the same day,
+// or the month's last day if it's shorter).
+function nextRepeat(s, unit, every){
+  const n = Number(every) || 1;
+  if(unit === 'day') return addDays(s, n);
+  if(unit === 'week') return addDays(s, 7 * n);
+  const [y, m, d] = s.split('-').map(Number);
+  const total = y * 12 + (m - 1) + (unit === 'year' ? 12 * n : n);
+  const ny = Math.floor(total / 12), nm = total % 12 + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+function futureRepeats(t, until){
+  const out = [];
+  if(!t.repeat_unit || !t.deadline) return out;
+  let i = 1, d = nextRepeat(t.deadline, t.repeat_unit, t.repeat_every);
+  while(d <= until && out.length < 400){
+    out.push(d); i++;
+    d = t.repeat_unit === 'day' || t.repeat_unit === 'week'
+      ? nextRepeat(d, t.repeat_unit, t.repeat_every)
+      : nextRepeat(t.deadline, t.repeat_unit, (Number(t.repeat_every) || 1) * i);
+  }
+  return out;
+}
+function hcalRange(){
+  const [y, m] = hcal.month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const lead = (first.getUTCDay() + 6) % 7;   // weeks start on Monday
+  const start = Date.UTC(y, m - 1, 1 - lead);
+  const cells = Math.ceil((lead + new Date(Date.UTC(y, m, 0)).getUTCDate()) / 7) * 7;
+  return { first, start, cells, from: new Date(start).toISOString().slice(0, 10), to: new Date(start + (cells - 1) * DAY).toISOString().slice(0, 10) };
+}
+async function loadCalendar(){
+  if(!user) return;
+  const anyOn = Object.keys(ALL_APPS).some(k => apps[k]);
+  $('hcal-section').hidden = !anyOn;
+  if(!anyOn) return;
+  if(!hcal.month) hcal.month = todayStr().slice(0, 7);
+  const { from, to } = hcalRange();
+  const month = hcal.month;
+  const none = Promise.resolve({ data: [], error: null });
+  const [g, t, e, f, v] = await Promise.all([
+    apps.gift ? sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', from).lte('occasion_date', to) : none,
+    apps.keeper ? sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(from, -400)).lte('date', to).gt('withdrawal_days', 0) : none,
+    apps.keeper ? sb.from('eggs').select('owner_id,date,total').gte('date', from).lte('date', to) : none,
+    apps.fuel ? sb.from('fuel_fillups').select('id,vehicle_id,date,litres,total_cost').eq('owner_id', user.id).gte('date', from).lte('date', to) : none,
+    apps.fuel ? sb.from('fuel_vehicles').select('id,name').eq('owner_id', user.id) : none
+  ]);
+  if(hcal.month !== month) return;   // moved on while loading
+  hcal.gifts = g.error ? [] : g.data || [];
+  hcal.treatments = (t.error ? [] : t.data || [])
+    .filter(x => x.owner_id === home.flock || x.owner_id === user.id)
+    .map(x => ({ ...x, ends: addDays(x.date, Number(x.withdrawal_days)) }));
+  hcal.eggs = (e.error ? [] : e.data || []).filter(x => x.owner_id === home.flock);
+  hcal.fills = f.error ? [] : f.data || [];
+  hcal.vehicles = Object.fromEntries((v.error ? [] : v.data || []).map(x => [x.id, x.name]));
+  renderCalendar();
+}
+function hcalEvents(from, to){
+  const byDay = {};
+  const add = (date, ev) => { if(date >= from && date <= to) (byDay[date] = byDay[date] || []).push(ev); };
+  if(apps.todo) todo.items.map(decorate).forEach(t => {
+    if(t.deadline) add(t.deadline, { app: 'todo', title: t.title, sub: `Due · priority ${t.shown}${t.repeat_unit ? ' · repeats' : ''}`, order: 10 - t.shown });
+    futureRepeats(t, to).forEach(d => add(d, { app: 'todo', title: t.title, sub: 'Repeat (once the one before is done)', order: 20 }));
+  });
+  hcal.gifts.forEach(l => add(l.occasion_date, { app: 'gift', title: l.name, sub: 'Occasion', order: 0 }));
+  hcal.treatments.forEach(w => add(w.ends, { app: 'keeper', title: `Withdrawal ends: ${w.product}`, sub: `${w.withdrawal_days} days after treating on ${fmtDate(w.date)}`, order: 5 }));
+  const eggDays = {};
+  hcal.eggs.forEach(x => { eggDays[x.date] = (eggDays[x.date] || 0) + (Number(x.total) || 0); });
+  Object.entries(eggDays).forEach(([d, n]) => add(d, { app: 'eggs', title: `${n} egg${n === 1 ? '' : 's'} counted`, sub: 'Egg count logged', order: 30 }));
+  hcal.fills.forEach(x => add(x.date, { app: 'fuel', title: `Filled up${hcal.vehicles[x.vehicle_id] ? ': ' + hcal.vehicles[x.vehicle_id] : ''}`,
+    sub: `${Number(x.litres).toFixed(1)} litres · £${Number(x.total_cost).toFixed(2)}`, order: 31 }));
+  Object.values(byDay).forEach(l => l.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)));
+  return byDay;
+}
+const HCAL_TYPES = [['todo', 'To Do'], ['gift', 'Gift'], ['keeper', 'Withdrawal'], ['eggs', 'Eggs counted'], ['fuel', 'Fuel']];
+function renderCalendar(){
+  if(!hcal.month) return;
+  const today = todayStr();
+  const { first, start, cells, from, to } = hcalRange();
+  $('hcal-month').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  $('hcal-today').hidden = hcal.month === today.slice(0, 7);
+  const byDay = hcalEvents(from, to);
+  let html = '';
+  for(let i = 0; i < cells; i++){
+    const d = new Date(start + i * DAY);
+    const date = d.toISOString().slice(0, 10);
+    const list = byDay[date] || [];
+    const cls = ['hcal-cell'];
+    if(date.slice(0, 7) !== hcal.month) cls.push('other');
+    if(date === today) cls.push('today');
+    if(date === hcal.sel) cls.push('sel');
+    // One dot for each kind of thing on the day
+    const kinds = HCAL_TYPES.map(k => k[0]).filter(k => list.some(e => e.app === k));
+    html += `<button class="${cls.join(' ')}" onclick="hcalPick('${date}')" aria-label="${date}${list.length ? ', ' + plural(list.length, 'thing') : ''}">${d.getUTCDate()}<i>${kinds.map(k => `<b style="background:${APP_COLOUR[k]}"></b>`).join('')}</i></button>`;
+  }
+  $('hcal-grid').innerHTML = html;
+  const typeOn = { todo: apps.todo, gift: apps.gift, keeper: apps.keeper, eggs: apps.keeper, fuel: apps.fuel };
+  $('hcal-key').innerHTML = HCAL_TYPES.filter(k => typeOn[k[0]]).map(k => `<span><b style="background:${APP_COLOUR[k[0]]}"></b>${k[1]}</span>`).join('');
+
+  const dayEl = $('hcal-day');
+  if(!hcal.sel){ dayEl.innerHTML = ''; return; }
+  const list = (hcalEvents(hcal.sel, hcal.sel)[hcal.sel]) || [];
+  dayEl.innerHTML = `<div class="day-head">${escapeHtml(dayLabel(hcal.sel))}</div>` + (list.length
+    ? list.map(e => `<a class="ev" ${LINK[e.app]}><span class="bar" style="background:${APP_COLOUR[e.app]}"></span>
+        <span class="t"><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(e.sub)}</small></span>
+        <span class="app-tag" style="color:${APP_COLOUR[e.app]}">${APP_NAME[e.app]}</span></a>`).join('')
+    : '<div class="empty">Nothing on this day.</div>');
+}
+function hcalMove(n){
+  const [y, m] = hcal.month.split('-').map(Number);
+  const t = y * 12 + (m - 1) + n;
+  hcal.month = `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
+  hcal.sel = null;
+  renderCalendar();   // straight away from what's known, then with the month's data
+  loadCalendar();
+}
+function hcalToday(){ hcal.month = todayStr().slice(0, 7); hcal.sel = todayStr(); loadCalendar(); }
+function hcalPick(date){
+  hcal.sel = hcal.sel === date ? null : date;
+  if(date.slice(0, 7) !== hcal.month){ hcal.month = date.slice(0, 7); loadCalendar(); return; }
+  renderCalendar();
+}
+
 function eggTotal(date){ return home.eggs.filter(e => e.date === date).reduce((n, e) => n + (Number(e.total) || 0), 0); }
 function eggAlertKey(){ return 'hsEggAlertDismissed_' + (user ? user.id : ''); }
 function dismissEggAlert(){
@@ -770,7 +987,7 @@ function dismissEggAlert(){
 function renderEggs(){
   const today = todayStr();
   // Only for people who count eggs: something logged in the last 30 days.
-  if(!home.eggs.length){ $('eggs-section').hidden = true; $('egg-alert').hidden = true; return; }
+  if(!apps.keeper || !home.eggs.length){ $('eggs-section').hidden = true; $('egg-alert').hidden = true; return; }
   const countedToday = home.eggs.some(e => e.date === today);
   let dismissed = false;
   try{ dismissed = localStorage.getItem(eggAlertKey()) === today; } catch(e){}
@@ -799,6 +1016,7 @@ function renderEggs(){
 
 // ---------- START ----------
 document.querySelectorAll('#notifications input').forEach(el => el.addEventListener('change', saveNotificationSettings));
+document.querySelectorAll('#apps-card input').forEach(el => el.addEventListener('change', saveApps));
 
 async function init(){
   showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : 'home');
@@ -827,7 +1045,7 @@ init();
 document.addEventListener('visibilitychange', () => {
   if(document.hidden) return;
   paintGreeting();
-  if(user) loadHome();
+  if(user) loadApps().then(loadHome);
 });
 </script>
 </body>
