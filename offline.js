@@ -20,7 +20,9 @@
   const script = document.currentScript;
   const showBanner = !(script && script.dataset.banner === 'off');
 
-  const OUTBOX = 'hsOutbox', ERRORS = 'hsSyncErrors', LAST = 'hsLastSync', USER = 'hsOfflineUser';
+  const OUTBOX = 'hsOutbox', ERRORS = 'hsSyncErrors', LAST = 'hsLastSync', USER = 'hsOfflineUser', FILLED = 'hsFilledAt';
+  // Supabase sends at most this many rows at once.
+  const MAX_ROWS = 1000;
   // Tables whose rows are keyed by something other than "id".
   const PK = {
     todo_settings: 'owner_id', sales_settings: 'owner_id', livestock_sales_settings: 'owner_id',
@@ -115,7 +117,7 @@
     tables = {};
     try{ if(idb) idb.transaction('tables', 'readwrite').objectStore('tables').clear(); } catch(e){}
     dirty.clear();
-    ls.del(OUTBOX); ls.del(ERRORS); ls.del(LAST); ls.del(USER);
+    ls.del(OUTBOX); ls.del(ERRORS); ls.del(LAST); ls.del(USER); ls.del(FILLED);
     emit();
   }
 
@@ -228,8 +230,9 @@
       seen.add(k);
       t[k] = q.cols.trim() === '*' ? copy(r) : { ...(t[k] || {}), ...copy(r) };
     }
-    // Rows that should have come back but didn't have been deleted elsewhere.
-    if(q.ok && q.limit == null){
+    // Rows that should have come back but didn't have been deleted elsewhere
+    // (unless the answer was cut short at Supabase's limit).
+    if(q.ok && q.limit == null && rows.length < MAX_ROWS){
       for(const [k, r] of Object.entries(t)) if(!seen.has(k) && matches(r, q.filters)) delete t[k];
     }
     markDirty(q.table);
@@ -339,6 +342,7 @@
     const was = offlineSince;
     offlineSince = null;
     stopProbe();
+    fillAll(true);
     if(was && shownFromCopy){
       backOnline = true;
       setTimeout(() => { backOnline = false; emit(); }, 30000);
@@ -488,6 +492,42 @@
     ls.set(USER, id);
   }
 
+  // ---------- one app: fill the copy for every part at once ----------
+  // In the iPhone app all five parts share one copy, so whichever is opened
+  // first loads everything for the apps in use (Home → Account → Your apps),
+  // and any part then works offline without having been opened before.
+  const APP_TABLES = {
+    keeper: ['collaborators', 'eggs', 'chickens', 'health_checks', 'coops', 'breeds', 'customers', 'sales',
+      'customer_credits', 'sales_settings', 'livestock_sales_settings', 'livestock_sales', 'offspring_records',
+      'head_counts', 'treatments', 'egg_stock_checks', 'holding_movements', 'holding_movements_settings',
+      'purchases', 'purchase_items', 'purchases_settings', 'purchase_item_presets'],
+    fuel: ['fuel_vehicles', 'fuel_fillups'],
+    todo: ['todo_items', 'todo_categories', 'todo_settings'],
+    gift: ['gift_lists', 'gift_people', 'gift_items', 'gift_list_members']
+  };
+  let client = null, filling = false;
+  const inApp = () => window.HS_FILL_ALL === true || location.protocol === 'capacitor:'
+    || !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  async function fillAll(force){
+    if(filling || !client || !inApp() || probablyOffline()) return;
+    const s = storedSession();
+    if(!s) return;
+    if(!force && Date.now() - ls.get(FILLED, 0) < 5 * 60000) return;   // at most every 5 minutes
+    filling = true;
+    try{
+      const res = await client.from('homestead_apps').select('*').eq('user_id', s.user.id);
+      const on = { keeper: true, fuel: true, todo: true, gift: true, ...((res.data && res.data[0]) || {}) };
+      const list = ['homestead_notification_settings', ...Object.keys(APP_TABLES).filter(a => on[a]).flatMap(a => APP_TABLES[a])];
+      let i = 0;
+      const next = async () => { while(i < list.length && !probablyOffline()) await client.from(list[i++]).select('*'); };
+      await Promise.all([next(), next(), next()]);
+      if(!probablyOffline()){ ls.set(FILLED, Date.now()); emit(); }
+    } catch(e){ /* tried again next time */ }
+    finally { filling = false; }
+  }
+  addEventListener('load', () => setTimeout(() => fillAll(false), 2500));
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(() => fillAll(false), 1500); });
+
   function wrap(client, url, key){
     projectUrl = String(url).replace(/\/+$/, '');
     projectKey = key;
@@ -533,6 +573,7 @@
       }
       if(event === 'SIGNED_OUT') clearAll();
       else if(session && session.user) checkUser(session.user.id);
+      if(event === 'SIGNED_IN') setTimeout(() => fillAll(true), 2000);
       return cb(event, session);
     });
     const realSignOut = auth.signOut.bind(auth);
@@ -547,8 +588,8 @@
 
   const realCreate = S.createClient.bind(S);
   S.createClient = function(url, key, opts){
-    const client = realCreate(url, key, opts);
-    try{ return wrap(client, url, key); } catch(e){ return client; }
+    const c = realCreate(url, key, opts);
+    try{ return (client = wrap(c, url, key)); } catch(e){ return c; }
   };
   ready = loadStore();
 
