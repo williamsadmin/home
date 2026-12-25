@@ -242,7 +242,7 @@
   <section class="section" id="eggs-section" hidden>
     <div class="sec-head">
       <div><h2>Eggs</h2><div class="sum">Last 7 days</div></div>
-      <a href="https://keeper.williamsadmin.co.uk/">Open Keeper ↗</a>
+      <a href="https://keeper.williamsadmin.co.uk/#eggs">Egg count ↗</a>
     </div>
     <div class="card" id="eggs-card"></div>
   </section>
@@ -756,6 +756,9 @@ const LINK = {
   eggs: 'href="https://keeper.williamsadmin.co.uk/#eggs"',
   keeper: 'href="https://keeper.williamsadmin.co.uk/"'
 };
+// A gift occasion opens its own list.
+const giftLink = id => `href="https://gift.williamsadmin.co.uk/#list=${encodeURIComponent(id)}"`;
+const evLink = e => e.listId ? giftLink(e.listId) : LINK[e.app];
 const APP_COLOUR = { todo: '#A78BFA', gift: '#F472B6', keeper: '#A49F68', eggs: '#F2C94C', fuel: '#FF8A3D' };
 const APP_NAME = { todo: 'To Do', gift: 'Gift', keeper: 'Keeper', eggs: 'Keeper', fuel: 'Fuel' };
 
@@ -802,7 +805,7 @@ function renderWeek(){
   const events = [];
   todo.items.filter(t => t.deadline && t.deadline >= today && t.deadline <= end).map(decorate).forEach(t => events.push({
     date: t.deadline, app: 'todo', title: t.title, sub: `Priority ${t.shown} · ${PRI_LABELS[t.shown]}`, order: 10 - t.shown }));
-  home.gifts.forEach(l => events.push({ date: l.occasion_date, app: 'gift', title: l.name, sub: 'Occasion', order: 0 }));
+  home.gifts.forEach(l => events.push({ date: l.occasion_date, app: 'gift', title: l.name, sub: 'Occasion', order: 0, listId: l.id }));
   home.withdrawals.forEach(w => events.push({ date: w.ends, app: 'keeper', title: `Withdrawal ends: ${w.product}`,
     sub: `${w.withdrawal_days} days after treating on ${fmtDate(w.date)}`, order: 5 }));
   events.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order || a.title.localeCompare(b.title));
@@ -815,7 +818,7 @@ function renderWeek(){
   let html = '', last = null;
   for(const e of events){
     if(e.date !== last){ html += `<div class="day-head">${escapeHtml(dayLabel(e.date))}</div>`; last = e.date; }
-    html += `<a class="ev" ${LINK[e.app]}><span class="bar" style="background:${APP_COLOUR[e.app]}"></span>
+    html += `<a class="ev" ${evLink(e)}><span class="bar" style="background:${APP_COLOUR[e.app]}"></span>
       <span class="t"><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(e.sub)}</small></span>
       <span class="app-tag" style="color:${APP_COLOUR[e.app]}">${APP_NAME[e.app]}</span></a>`;
   }
@@ -926,7 +929,7 @@ function hcalEvents(from, to){
     if(t.deadline) add(t.deadline, { app: 'todo', title: t.title, sub: `Due · priority ${t.shown}${t.repeat_unit ? ' · repeats' : ''}`, order: 10 - t.shown });
     futureRepeats(t, to).forEach(d => add(d, { app: 'todo', title: t.title, sub: 'Repeat (once the one before is done)', order: 20 }));
   });
-  hcal.gifts.forEach(l => add(l.occasion_date, { app: 'gift', title: l.name, sub: 'Occasion', order: 0 }));
+  hcal.gifts.forEach(l => add(l.occasion_date, { app: 'gift', title: l.name, sub: 'Occasion', order: 0, listId: l.id }));
   hcal.treatments.forEach(w => add(w.ends, { app: 'keeper', title: `Withdrawal ends: ${w.product}`, sub: `${w.withdrawal_days} days after treating on ${fmtDate(w.date)}`, order: 5 }));
   const eggDays = {};
   hcal.eggs.forEach(x => { eggDays[x.date] = (eggDays[x.date] || 0) + (Number(x.total) || 0); });
@@ -965,7 +968,7 @@ function renderCalendar(){
   if(!hcal.sel){ dayEl.innerHTML = ''; return; }
   const list = (hcalEvents(hcal.sel, hcal.sel)[hcal.sel]) || [];
   dayEl.innerHTML = `<div class="day-head">${escapeHtml(dayLabel(hcal.sel))}</div>` + (list.length
-    ? list.map(e => `<a class="ev" ${LINK[e.app]}><span class="bar" style="background:${APP_COLOUR[e.app]}"></span>
+    ? list.map(e => `<a class="ev" ${evLink(e)}><span class="bar" style="background:${APP_COLOUR[e.app]}"></span>
         <span class="t"><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(e.sub)}</small></span>
         <span class="app-tag" style="color:${APP_COLOUR[e.app]}">${APP_NAME[e.app]}</span></a>`).join('')
     : '<div class="empty">Nothing on this day.</div>');
