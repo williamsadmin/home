@@ -179,16 +179,16 @@
   .foot a{color:var(--accent);}
   /* FAQs and contact, at the bottom of Account */
   #faqs{margin-top:22px;}
-  #faqs h2{font-size:17px;font-weight:800;margin:0 0 10px;}
+  #faqs h2, #contact h2{font-size:17px;font-weight:800;margin:0 0 10px;}
+  #contact{margin-top:22px;}
   .faq{border-bottom:1px solid var(--border);}
   .faq summary{list-style:none;cursor:pointer;padding:13px 0;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:12px;}
   .faq summary::-webkit-details-marker{display:none;}
   .faq summary::after{content:'+';color:var(--dim);font-weight:600;}
   .faq[open] summary::after{content:'–';}
   .faq p{margin:0 0 14px;color:var(--dim);font-size:14px;}
-  #faq-list:empty{display:none;}
-  #faq-list:empty + .contact-note{margin-top:0;}
-  #faqs .contact-note{color:var(--dim);font-size:13.5px;margin:14px 0 0;}
+  .faq:last-child{border-bottom:0;}
+  #faq-list .faq:first-child summary{padding-top:2px;}
   @media (max-width:340px){ .grid{grid-template-columns:1fr;} .app{min-height:0;} }
 </style>
 </head>
@@ -379,7 +379,13 @@
     <h2>FAQs</h2>
     <div class="card">
       <div id="faq-list"><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Gift and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details></div>
-      <p class="contact-note" id="contact-note">Having an issue? Email us: say what's going wrong, with as much detail and as many photos or screenshots as you can.</p>
+    </div>
+  </section>
+
+  <section id="contact">
+    <h2>Contact us</h2>
+    <div class="card">
+      <p>Something not working? Email us, with screenshots if you can.</p>
       <button class="btn" onclick="contactUs()">Contact us</button>
     </div>
   </section>
