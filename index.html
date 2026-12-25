@@ -177,6 +177,18 @@
 
   .foot{margin-top:28px;color:var(--dim);font-size:13px;text-align:center;line-height:1.6;}
   .foot a{color:var(--accent);}
+  /* FAQs and contact, at the bottom of Account */
+  #faqs{margin-top:22px;}
+  #faqs h2{font-size:17px;font-weight:800;margin:0 0 10px;}
+  .faq{border-bottom:1px solid var(--border);}
+  .faq summary{list-style:none;cursor:pointer;padding:13px 0;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:12px;}
+  .faq summary::-webkit-details-marker{display:none;}
+  .faq summary::after{content:'+';color:var(--dim);font-weight:600;}
+  .faq[open] summary::after{content:'–';}
+  .faq p{margin:0 0 14px;color:var(--dim);font-size:14px;}
+  #faq-list:empty{display:none;}
+  #faq-list:empty + .contact-note{margin-top:0;}
+  #faqs .contact-note{color:var(--dim);font-size:13.5px;margin:14px 0 0;}
   @media (max-width:340px){ .grid{grid-template-columns:1fr;} .app{min-height:0;} }
 </style>
 </head>
@@ -361,10 +373,16 @@
     </div>
   </section>
 
-  <p class="foot">
-    All the apps use the same email and password.<br>
-    Having any issues? Email <a href="mailto:contact@williamsadmin.co.uk">contact@williamsadmin.co.uk</a>
-  </p>
+  <!-- FAQs: add each one as
+       <details class="faq"><summary>Question?</summary><p>Answer.</p></details> -->
+  <section id="faqs">
+    <h2>FAQs</h2>
+    <div class="card">
+      <div id="faq-list"></div>
+      <p class="contact-note" id="contact-note">Having an issue? Email us: say what's going wrong, with as much detail and as many photos or screenshots as you can.</p>
+      <button class="btn" onclick="contactUs()">Contact us</button>
+    </div>
+  </section>
 </div>
 </div>
 
@@ -841,6 +859,24 @@ function renderWeek(){
       <span class="app-tag" style="color:${APP_COLOUR[e.app]}">${APP_NAME[e.app]}</span></a>`;
   }
   $('week-list').innerHTML = html;
+}
+
+// ---------- CONTACT ----------
+// Opens an email to us, set out so it's easy to say what's wrong.
+function contactUs(){
+  const where = document.documentElement.classList.contains('in-app') ? 'the Homestead iPhone app' : 'the website';
+  const body = [
+    'What are you having an issue with? (Keeper, Fuel, To Do, Gift, Home, widgets, notifications...)',
+    '', '',
+    'What happened, and what did you expect to happen?',
+    '', '',
+    'Please attach any photos or screenshots that show it.',
+    '', '---',
+    'Account: ' + (user ? user.email : 'not logged in'),
+    'Using: ' + where,
+    'Device: ' + navigator.userAgent
+  ].join('\n');
+  location.href = 'mailto:contact@williamsadmin.co.uk?subject=' + encodeURIComponent('Help with Williams Admin apps') + '&body=' + encodeURIComponent(body);
 }
 
 // ---------- YOUR APPS ----------
