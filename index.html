@@ -74,6 +74,18 @@
   .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;}
   .card p{margin:0;color:var(--dim);font-size:14px;}
   .card.danger{border-color:rgba(255,107,107,.35);}
+  /* Account → "Login and account": the less-used parts, folded away */
+  details.more{padding:0;overflow:hidden;}
+  details.more summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  details.more summary::-webkit-details-marker{display:none;}
+  details.more summary > span{min-width:0;}
+  details.more summary strong{display:block;font-size:15px;font-weight:800;}
+  details.more summary small{display:block;color:var(--dim);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  details.more summary::after{content:'';flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .2s;}
+  details.more[open] summary::after{transform:rotate(-135deg);}
+  details.more .part{padding:16px;border-top:1px solid var(--border);}
+  details.more .part.danger h3{color:var(--bad);}
+  details.more .part .card{background:none;border:0;padding:0;margin:0;}
   input{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;font-size:16px;padding:11px 12px;margin-top:10px;}
   input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent;}
   .btn{display:block;width:100%;background:var(--accent);color:#170B33;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-top:12px;}
@@ -287,10 +299,6 @@
 
     <!-- Logged in -->
     <div id="account-in" hidden>
-      <div class="card">
-        <p>Logged in as <strong id="acct-email" style="color:var(--text);"></strong>. The same login works in every app.</p>
-        <button class="btn ghost" onclick="logOut()">Log out of Home</button>
-      </div>
       <div class="card" id="apps-card" hidden>
         <h3>Your apps</h3>
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
@@ -321,21 +329,31 @@
         <div class="status" id="cal-status"></div>
         <p style="margin-top:12px;font-size:13px;">Shared the link by mistake? <button class="link" style="font-size:13px;" onclick="resetCalendar()">Make a new link</button>. The old one stops working.</p>
       </div>
-      <div class="card">
-        <h3>Change password</h3>
-        <p>Changes it for all the apps.</p>
-        <input type="password" id="new-pw" placeholder="New password" autocomplete="new-password">
-        <input type="password" id="new-pw2" placeholder="Confirm new password" autocomplete="new-password">
-        <button class="btn" onclick="changePassword()">Change password</button>
-        <div class="status" id="pw-status"></div>
-      </div>
-      <div class="card danger">
-        <h3 style="color:var(--bad);">Delete account</h3>
-        <p>Permanently deletes your login and everything you've saved in every app: Keeper, Fuel, To Do and Gift. Lists you've shared stop being shared. This cannot be undone.</p>
-        <input type="text" id="delete-confirm" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters">
-        <button class="btn danger" id="delete-btn" onclick="deleteAccount()">Delete my account</button>
-        <div class="status" id="delete-status"></div>
-      </div>
+      <!-- Less used: folded away at the bottom -->
+      <details class="card more" id="acct-more">
+        <summary><span><strong>Login and account</strong><small>Logged in as <span id="acct-email"></span></small></span></summary>
+        <div class="part">
+          <p>The same login works in every app.</p>
+          <button class="btn ghost" onclick="logOut()">Log out of Home</button>
+        </div>
+        <div class="part">
+          <h3>Change password</h3>
+          <p>Changes it for all the apps.</p>
+          <input type="password" id="new-pw" placeholder="New password" autocomplete="new-password">
+          <input type="password" id="new-pw2" placeholder="Confirm new password" autocomplete="new-password">
+          <button class="btn" onclick="changePassword()">Change password</button>
+          <div class="status" id="pw-status"></div>
+        </div>
+        <!-- The iPhone app puts its home screen widgets status here -->
+        <div class="part" id="hs-widgets-slot" hidden></div>
+        <div class="part danger">
+          <h3>Delete account</h3>
+          <p>Permanently deletes your login and everything you've saved in every app: Keeper, Fuel, To Do and Gift. Lists you've shared stop being shared. This cannot be undone.</p>
+          <input type="text" id="delete-confirm" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters">
+          <button class="btn danger" id="delete-btn" onclick="deleteAccount()">Delete my account</button>
+          <div class="status" id="delete-status"></div>
+        </div>
+      </details>
     </div>
 
     <div class="card" id="offline-card" hidden>
