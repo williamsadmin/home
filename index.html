@@ -686,19 +686,29 @@ function deadlineLevel(daysLeft){
 }
 function decorate(t){
   const daysLeft = t.deadline ? daysUntil(t.deadline) : null;
-  return { ...t, daysLeft, shown: Math.max(Number(t.priority) || 0, deadlineLevel(daysLeft)) };
+  const late = daysLeft != null && (daysLeft < 0 || (daysLeft === 0 && timePassed(t.deadline_time)));
+  return { ...t, daysLeft, late, shown: Math.max(Number(t.priority) || 0, deadlineLevel(daysLeft)) };
+}
+// "14:00" from the database's "14:00:00" (or nothing).
+function hhmm(t){ return t ? String(t).slice(0, 5) : ''; }
+function timePassed(time){
+  if(!time) return false;
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` >= hhmm(time);
 }
 function compareTasks(a, b){
   return (b.shown - a.shown)
     || ((a.daysLeft == null ? Infinity : a.daysLeft) - (b.daysLeft == null ? Infinity : b.daysLeft) || 0)
+    || String(a.deadline_time || '99').localeCompare(String(b.deadline_time || '99'))
     || (b.priority - a.priority)
     || String(a.created_at).localeCompare(String(b.created_at));
 }
 function deadlineText(t){
+  const at = t.deadline_time ? ` at ${hhmm(t.deadline_time)}` : '';
   if(t.daysLeft < 0) return `Overdue by ${plural(-t.daysLeft, 'day')}`;
-  if(t.daysLeft === 0) return 'Due today';
-  if(t.daysLeft === 1) return 'Due tomorrow';
-  return `Due in ${t.daysLeft} days · ${fmtDate(t.deadline)}`;
+  if(t.daysLeft === 0) return t.late ? `Overdue · was due at ${hhmm(t.deadline_time)}` : `Due today${at}`;
+  if(t.daysLeft === 1) return `Due tomorrow${at}`;
+  return `Due in ${t.daysLeft} days · ${fmtDate(t.deadline)}${t.deadline_time ? ', ' + hhmm(t.deadline_time) : ''}`;
 }
 async function loadTodo(){
   if(!user) return;
@@ -717,7 +727,7 @@ async function loadTodo(){
 }
 function renderTodo(){
   const tasks = todo.items.map(decorate).sort(compareTasks);
-  const late = tasks.filter(t => t.daysLeft != null && t.daysLeft < 0).length;
+  const late = tasks.filter(t => t.late).length;
   // Tile badges
   $('todo-badges').innerHTML = (late ? `<span class="badge late">${late} overdue</span>` : '')
     + `<span class="badge">${tasks.length ? `${tasks.length} to do` : 'All done'}</span>`;
@@ -747,7 +757,7 @@ function taskHtml(t){
   const meta = [];
   if(cat) meta.push(`<span class="cat"><i style="background:${escapeHtml(cat.colour)}"></i>${escapeHtml(cat.name)}</span>`);
   if(t.deadline){
-    const cls = t.daysLeft < 0 ? 'late' : (t.shown === 5 && t.priority < 5 ? 'soon' : '');
+    const cls = t.late ? 'late' : (t.shown === 5 && t.priority < 5 ? 'soon' : '');
     meta.push(`<span class="${cls}">${deadlineText(t)}</span>`);
   }
   return `<div class="task" data-id="${t.id}">
@@ -846,7 +856,7 @@ function renderWeek(){
   const end = addDays(today, 6);
   const events = [];
   todo.items.filter(t => t.deadline && t.deadline >= today && t.deadline <= end).map(decorate).forEach(t => events.push({
-    date: t.deadline, app: 'todo', title: t.title, sub: `Priority ${t.shown} · ${PRI_LABELS[t.shown]}`, order: 10 - t.shown }));
+    date: t.deadline, app: 'todo', title: t.title, sub: `${t.deadline_time ? 'Due ' + hhmm(t.deadline_time) + ' · ' : ''}Priority ${t.shown} · ${PRI_LABELS[t.shown]}`, order: 10 - t.shown }));
   home.gifts.forEach(l => events.push({ date: l.occasion_date, app: 'gift', title: l.name, sub: 'Occasion', order: 0, listId: l.id }));
   home.withdrawals.forEach(w => events.push({ date: w.ends, app: 'keeper', title: `Withdrawal ends: ${w.product}`,
     sub: `${w.withdrawal_days} days after treating on ${fmtDate(w.date)}`, order: 5 }));
