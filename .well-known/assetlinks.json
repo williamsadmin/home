@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.co.williamsadmin.app",
+      "sha256_cert_fingerprints": [
+        "6C:48:3C:9E:83:BD:62:D8:8E:B4:5D:B6:59:06:A5:23:2D:08:94:D0:12:D0:30:2B:F9:DB:0D:E9:8C:D3:08:E6"
+      ]
+    }
+  }
+]

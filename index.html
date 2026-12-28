@@ -626,7 +626,9 @@ function readAddLink(){
   history.replaceState(null, '', window.location.pathname + '#friends');
   return true;
 }
-function addLink(name){ return `https://home.williamsadmin.co.uk/#add=${encodeURIComponent(name)}`; }
+// Opens the Homestead app if it's installed (add/index.html sends anyone
+// else to #add= here).
+function addLink(name){ return `https://home.williamsadmin.co.uk/add/#${encodeURIComponent(name)}`; }
 function renderInvite(){
   const card = $('invite-card');
   let name = pendingFriend();

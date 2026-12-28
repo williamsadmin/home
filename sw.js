@@ -1,5 +1,5 @@
 // Home service worker: makes the app installable and lets it open offline.
-const CACHE = 'home-v23';
+const CACHE = 'home-v24';
 const SHELL = [
   './',
   './index.html',

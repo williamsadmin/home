@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101218">
+<title>Add a friend</title>
+<style>html,body{background:#101218;color:#EEF1F6;font-family:-apple-system,system-ui,sans-serif;}</style>
+<script>
+  // An "add me as a friend" link: /add/#username. Opens the Homestead app
+  // when it's installed; otherwise Home's Friends tab, here on the website.
+  var name = (location.hash.slice(1) || new URLSearchParams(location.search).get('u') || '').replace(/[^A-Za-z0-9._@]/g, '');
+  location.replace('/' + (name ? '#add=' + encodeURIComponent(name) : '#friends'));
+</script>
+</head>
+<body>
+<p><a href="/#friends" style="color:#A78BFA;">Open Friends in Home</a></p>
+</body>
+</html>
