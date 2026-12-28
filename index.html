@@ -35,6 +35,22 @@
   .tab{flex:1;background:none;border:0;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:6px 0;cursor:pointer;font-family:inherit;}
   .tab svg{width:23px;height:23px;}
   .tab.active{color:var(--accent);}
+  .tab{position:relative;}
+  .tab .dot{position:absolute;top:2px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:#FF6B6B;color:#fff;font-size:10.5px;font-weight:800;line-height:17px;padding:0 4px;box-sizing:border-box;}
+  .friend{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--border);}
+  .friend:first-of-type{border-top:0;}
+  .friend .av{flex:0 0 38px;height:38px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:800;color:var(--accent);text-transform:uppercase;}
+  .friend .who{flex:1;min-width:0;}
+  .friend .who strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .friend .who small{display:block;color:var(--dim);font-size:13px;line-height:1.3;overflow-wrap:anywhere;}
+  .friend .acts{display:flex;gap:8px;}
+  .pill{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;color:var(--text);font:inherit;font-weight:700;font-size:13.5px;padding:7px 12px;cursor:pointer;}
+  .pill.go{background:var(--accent);color:#170B33;border-color:var(--accent);}
+  .pill.quiet{color:var(--dim);}
+  .add-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
+  .add-row input{margin-top:0;flex:1;min-width:0;}
+  .add-row .btn{margin-top:0;width:auto;flex:0 0 auto;}
+  .handle{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:2px 0 4px;}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important;}
   .top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
   .top img{width:44px;height:44px;border-radius:12px;}
@@ -213,15 +229,15 @@
       <img src="icons/fuel.png" alt="">
       <div><div class="name">Fuel</div><div class="desc">Fill-ups, MPG and running costs.</div></div>
     </a>
-    <a class="app" data-app="todo" href="https://todo.williamsadmin.co.uk/">
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-      <img src="icons/todo.png" alt="">
-      <div><div class="name">To Do</div><div class="desc">Every task in priority order.</div><div class="badges" id="todo-badges" hidden></div></div>
-    </a>
     <a class="app" data-app="gift" href="https://gift.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/gift.png" alt="">
       <div><div class="name">Gift</div><div class="desc">Presents and budgets per occasion.</div></div>
+    </a>
+    <a class="app" data-app="todo" href="https://todo.williamsadmin.co.uk/">
+      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      <img src="icons/todo.png" alt="">
+      <div><div class="name">To Do</div><div class="desc">Every task in priority order.</div><div class="badges" id="todo-badges" hidden></div></div>
     </a>
   </div>
 
@@ -280,6 +296,39 @@
   </section>
 </div>
 
+<!-- FRIENDS TAB: people you can share with in the apps -->
+<div class="view" id="view-friends" hidden>
+  <h1>Friends</h1>
+  <div class="card" id="friends-out" hidden>
+    <p>Log in to add friends. You can then share with them in the apps: a Gift list, a vehicle in Fuel or your farm in Keeper.</p>
+    <button class="btn" onclick="showTab('account'); openLogin();">Log in</button>
+  </div>
+  <div class="card" id="friends-setup" hidden>
+    <h3>Almost ready</h3>
+    <p>Friends need a database update first: run homestead-friends.sql (or homestead-all.sql) in Supabase's SQL editor.</p>
+  </div>
+  <div id="friends-in" hidden>
+    <div class="card" id="me-card"></div>
+    <div class="card" id="add-card">
+      <h3>Add a friend</h3>
+      <p>Ask them for their username (it's here, in Home → Friends) and type it in. They'll be asked to accept.</p>
+      <div class="add-row">
+        <input id="friend-name" placeholder="Their username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button class="btn" onclick="addFriend()">Add</button>
+      </div>
+      <div class="status" id="friend-status"></div>
+    </div>
+    <div class="section" id="requests-section" hidden>
+      <div class="sec-head"><div><h2>Requests</h2></div></div>
+      <div class="card" id="requests-list"></div>
+    </div>
+    <div class="section">
+      <div class="sec-head"><div><h2>Your friends</h2><div class="sum" id="friends-sum"></div></div></div>
+      <div class="card" id="friends-list"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ACCOUNT TAB: one place for every app -->
 <div class="view" id="view-account" hidden>
   <h1>Account</h1>
@@ -316,8 +365,8 @@
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
         <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>Eggs, flock and animal records</small></span></label>
         <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Fill-ups, MPG and running costs</small></span></label>
-        <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
         <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Gift</strong><small>Presents and occasions</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
         <div class="status" id="apps-status"></div>
       </div>
       <div class="card" id="notifications">
@@ -397,6 +446,10 @@
     <button class="tab active" data-tab="home" onclick="showTab('home')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></svg>
       Home
+    </button>
+    <button class="tab" data-tab="friends" onclick="showTab('friends')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></svg>
+      Friends<span class="dot" id="friends-dot" hidden></span>
     </button>
     <button class="tab" data-tab="account" onclick="showTab('account')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -480,8 +533,10 @@ function showToast(msg, undo, isError){
 function showTab(name){
   $('view-home').hidden = name !== 'home';
   $('view-account').hidden = name !== 'account';
+  $('view-friends').hidden = name !== 'friends';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-  const hash = name === 'account' ? (window.location.hash === '#calendar' ? '#calendar' : '#account') : '';
+  const hash = name === 'account' ? (window.location.hash === '#calendar' ? '#calendar' : '#account') : name === 'friends' ? '#friends' : '';
+  if(name === 'friends' && user) loadFriends();
   if(window.location.hash !== hash) history.replaceState(null, '', window.location.pathname + hash);
   window.scrollTo(0, 0);
 }
@@ -501,6 +556,7 @@ function showLoggedOut(){
   applyApps();
   $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
+  friends = []; myProfile = null; renderFriends();
   // Sent here from an app's Settings: go straight to the login boxes.
   if(['#account', '#calendar'].includes(window.location.hash)) openLogin();
 }
@@ -513,12 +569,138 @@ function showLoggedIn(u){
   $('acct-email').textContent = u.email;
   loadNotificationSettings();
   loadApps().then(loadHome);
+  loadFriends();
 }
 function openLogin(){
   $('login-open').hidden = true;
   $('login-form').hidden = false;
   $('email').focus({ preventScroll: true });
 }
+
+// ---------- FRIENDS ----------
+// Each person chooses a username; you add a friend by typing theirs
+// exactly, and they accept. Friends can then be picked when sharing in
+// the apps (homestead-friends.sql).
+let friends = [], myProfile = null, friendsReady = true;
+const USERNAME = /^[a-z0-9][a-z0-9._]{2,19}$/;
+const cleanName = v => String(v || '').trim().replace(/^@+/, '').toLowerCase();
+async function loadFriends(){
+  if(!user || !sb) return;
+  const [prof, list] = await Promise.all([
+    sb.from('homestead_profiles').select('username, display_name').eq('user_id', user.id).maybeSingle(),
+    sb.rpc('homestead_friends_list')
+  ]);
+  const missing = e => e && /does not exist|schema cache|relation|Could not find/i.test(e.message);
+  if(missing(prof.error) || missing(list.error)){ friendsReady = false; renderFriends(); return; }
+  friendsReady = true;
+  if(!prof.error) myProfile = prof.data || null;
+  if(!list.error && Array.isArray(list.data)) friends = list.data;
+  renderFriends();
+}
+function friendName(f){ return f.display_name || (f.username ? '@' + f.username : 'Someone'); }
+function friendRow(f, acts){
+  const sub = f.display_name && f.username ? '@' + f.username : '';
+  return `<div class="friend"><div class="av">${escapeHtml((f.display_name || f.username || '?').slice(0, 1))}</div>
+    <div class="who"><strong>${escapeHtml(friendName(f))}</strong>${sub || acts.note ? `<small>${escapeHtml([sub, acts.note].filter(Boolean).join(' · '))}</small>` : ''}</div>
+    <div class="acts">${acts.html}</div></div>`;
+}
+function renderFriends(){
+  $('friends-out').hidden = !!user;
+  $('friends-setup').hidden = !user || friendsReady;
+  $('friends-in').hidden = !user || !friendsReady;
+  const incoming = friends.filter(f => f.direction === 'in');
+  const dot = $('friends-dot');
+  dot.hidden = !incoming.length;
+  dot.textContent = incoming.length || '';
+  if(!user || !friendsReady) return;
+  // You: your username, or choosing one.
+  const me = $('me-card');
+  if(myProfile && myProfile.username && !me.dataset.editing){
+    me.innerHTML = `<h3>Your username</h3>
+      <div class="handle">@${escapeHtml(myProfile.username)}</div>
+      <p>${myProfile.display_name ? `Friends see you as ${escapeHtml(myProfile.display_name)}. ` : ''}Give this to people so they can add you.</p>
+      <div class="add-row" style="margin-top:12px;"><button class="btn" style="flex:1;" onclick="shareUsername()">Share my username</button><button class="btn ghost" onclick="editUsername()">Change</button></div>`;
+  } else {
+    me.innerHTML = `<h3>${myProfile && myProfile.username ? 'Change your username' : 'Choose a username'}</h3>
+      <p>Friends add you with it. 3 to 20 letters, numbers, dots or underscores.</p>
+      <input id="my-username" placeholder="e.g. ryan.w" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(myProfile && myProfile.username || '')}">
+      <input id="my-name" placeholder="Your name, as friends see it (optional)" autocomplete="name" value="${escapeHtml(myProfile && myProfile.display_name || '')}">
+      <button class="btn" onclick="saveUsername()">Save</button>
+      ${myProfile && myProfile.username ? '<button class="btn ghost" onclick="cancelUsername()">Cancel</button>' : ''}
+      <div class="status" id="me-status"></div>`;
+  }
+  $('add-card').hidden = !(myProfile && myProfile.username);
+  // Requests: to you (accept or decline), and yours waiting.
+  const outgoing = friends.filter(f => f.direction === 'out');
+  $('requests-section').hidden = !incoming.length && !outgoing.length;
+  $('requests-list').innerHTML =
+    incoming.map(f => friendRow(f, { note: 'Wants to be friends', html: `<button class="pill go" onclick="acceptFriend('${f.id}')">Accept</button><button class="pill quiet" onclick="endFriend('${f.id}', 'decline')">Decline</button>` })).join('')
+    + outgoing.map(f => friendRow(f, { note: 'Waiting for them to accept', html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'cancel')">Cancel</button>` })).join('');
+  const list = friends.filter(f => f.status === 'accepted');
+  $('friends-sum').textContent = list.length ? plural(list.length, 'friend') : '';
+  $('friends-list').innerHTML = list.length
+    ? list.map(f => friendRow(f, { html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'remove')">Remove</button>` })).join('')
+      + '<p style="margin-top:12px;font-size:13px;">Pick them when sharing a Gift list, a vehicle in Fuel or your farm in Keeper.</p>'
+    : '<p>No friends yet. Add someone by their username above, or share yours so they can add you.</p>';
+}
+function editUsername(){ $('me-card').dataset.editing = '1'; renderFriends(); $('my-username').focus(); }
+function cancelUsername(){ delete $('me-card').dataset.editing; renderFriends(); }
+async function saveUsername(){
+  const username = cleanName($('my-username').value);
+  const display_name = $('my-name').value.trim().slice(0, 40) || null;
+  if(!USERNAME.test(username)){ setStatus('me-status', 'Use 3 to 20 letters, numbers, dots or underscores, starting with a letter or number.', true); return; }
+  setStatus('me-status', 'Saving…', false);
+  const { error } = await sb.from('homestead_profiles').upsert({ user_id: user.id, username, display_name, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+  if(error){
+    setStatus('me-status', /duplicate|unique/i.test(error.message) ? `Someone already has @${username}. Try another.` : error.message, true);
+    return;
+  }
+  delete $('me-card').dataset.editing;
+  myProfile = { username, display_name };
+  renderFriends();
+  showToast(`You're @${username}`);
+}
+async function shareUsername(){
+  const text = `Add me as a friend in Williams Admin's apps: my username is @${myProfile.username}. Open Home → Friends: https://home.williamsadmin.co.uk/#friends`;
+  try{
+    if(navigator.share){ await navigator.share({ text }); return; }
+    await navigator.clipboard.writeText(text);
+    showToast('Copied: paste it into a message');
+  } catch(e){ /* closed the share sheet */ }
+}
+async function addFriend(){
+  const name = cleanName($('friend-name').value);
+  if(!name){ setStatus('friend-status', 'Type their username.', true); return; }
+  setStatus('friend-status', 'Adding…', false);
+  const { data, error } = await sb.rpc('homestead_friend_request', { p_username: name });
+  if(error){ setStatus('friend-status', error.message.replace(/\.?$/, '.'), true); return; }
+  $('friend-name').value = '';
+  setStatus('friend-status', {
+    asked: `Asked @${name}. They'll see it in their Friends tab.`,
+    accepted: `They'd already asked you, so you're now friends with @${name}.`,
+    'already asked': `You've already asked @${name}. Waiting for them to accept.`,
+    'already friends': `You're already friends with @${name}.`
+  }[data] || 'Done.', false);
+  loadFriends();
+}
+async function acceptFriend(id){
+  const { error } = await sb.rpc('homestead_friend_accept', { p_id: id });
+  if(error){ showToast(friendlyError(error.message), null, true); return; }
+  const f = friends.find(x => x.id === id);
+  showToast(`You're now friends with ${f ? friendName(f) : 'them'}`);
+  loadFriends();
+}
+async function endFriend(id, how){
+  const f = friends.find(x => x.id === id);
+  const who = f ? friendName(f) : 'them';
+  const ask = { remove: `Remove ${who} from your friends? Anything you've already shared with them stays shared until you stop it in that app.`, decline: `Decline ${who}'s request?`, cancel: `Cancel your request to ${who}?` }[how];
+  if(!confirm(ask)) return;
+  const { error } = await sb.from('homestead_friends').delete().eq('id', id);
+  if(error){ showToast(friendlyError(error.message), null, true); return; }
+  friends = friends.filter(x => x.id !== id);
+  renderFriends();
+}
+document.getElementById('friend-name').addEventListener('keydown', e => { if(e.key === 'Enter') addFriend(); });
 
 // ---------- LOG IN / OUT ----------
 async function logIn(){
@@ -1141,7 +1323,7 @@ document.querySelectorAll('#notifications input').forEach(el => el.addEventListe
 document.querySelectorAll('#apps-card input').forEach(el => el.addEventListener('change', saveApps));
 
 async function init(){
-  showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : 'home');
+  showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : window.location.hash === '#friends' ? 'friends' : 'home');
   if(!sb){ $('offline-card').hidden = false; return; }
   ['email', 'password'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key === 'Enter') logIn(); }));
   const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -1167,7 +1349,7 @@ init();
 document.addEventListener('visibilitychange', () => {
   if(document.hidden) return;
   paintGreeting();
-  if(user) loadApps().then(loadHome);
+  if(user){ loadApps().then(loadHome); loadFriends(); }
 });
 </script>
 </body>
