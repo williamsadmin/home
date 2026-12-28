@@ -1021,7 +1021,7 @@ async function setDone(id, done){
 }
 
 // ---------- NEXT 7 DAYS, EGGS ----------
-// Today and the six days after: To Do deadlines, Occasions dates and Keeper
+// Today and the seven days after (so "in 7 days" is in it): To Do deadlines, Occasions dates and Keeper
 // withdrawal end dates. Plus Keeper's egg counts for the last 7 days, and
 // its "egg count needs doing" reminder.
 let home = { gifts: [], withdrawals: [], eggs: [], loaded: false };
@@ -1050,7 +1050,7 @@ async function loadExtras(){
   const today = todayStr();
   const none = Promise.resolve({ data: [], error: null });
   const [gRes, tRes, eRes] = await Promise.all([
-    apps.gift ? sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', today).lte('occasion_date', addDays(today, 6)) : none,
+    apps.gift ? sb.from('gift_lists').select('id,name,occasion_date').gte('occasion_date', today).lte('occasion_date', addDays(today, 7)) : none,
     apps.keeper ? sb.from('treatments').select('id,owner_id,date,product,withdrawal_days').gte('date', addDays(today, -400)).gt('withdrawal_days', 0) : none,
     apps.keeper ? sb.from('eggs').select('id,owner_id,date,total').gte('date', addDays(today, -30)) : none
   ]);
@@ -1066,7 +1066,7 @@ async function loadExtras(){
   home.withdrawals = treatments
     .filter(t => !flock || t.owner_id === flock || t.owner_id === user.id)
     .map(t => ({ ...t, ends: addDays(t.date, Number(t.withdrawal_days)) }))
-    .filter(t => t.ends >= today && t.ends <= addDays(today, 6));
+    .filter(t => t.ends >= today && t.ends <= addDays(today, 7));
   home.loaded = true;
   renderWeek();
   renderEggs();
@@ -1080,7 +1080,7 @@ function dayLabel(date){
 function renderWeek(){
   if(!user || !home.loaded) return;
   const today = todayStr();
-  const end = addDays(today, 6);
+  const end = addDays(today, 7);
   const events = [];
   todo.items.filter(t => t.deadline && t.deadline >= today && t.deadline <= end).map(decorate).forEach(t => events.push({
     date: t.deadline, app: 'todo', title: t.title, sub: `${t.deadline_time ? 'Due ' + hhmm(t.deadline_time) + ' · ' : ''}Priority ${t.shown} · ${PRI_LABELS[t.shown]}`, order: 10 - t.shown }));
