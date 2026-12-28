@@ -50,6 +50,13 @@
   .add-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
   .add-row input{margin-top:0;flex:1;min-width:0;}
   .add-row .btn{margin-top:0;width:auto;flex:0 0 auto;}
+  .remove-warn{border:1px solid rgba(255,107,107,.45);background:rgba(255,107,107,.08);border-radius:12px;padding:12px 14px;margin:0 0 12px;}
+  .remove-warn strong{display:block;color:#FF8A8A;margin-bottom:4px;}
+  .card .remove-warn p{color:var(--text);font-size:14px;}
+  .remove-warn ul{margin:8px 0 0;padding-left:18px;font-size:14px;}
+  .remove-warn li{margin:3px 0;}
+  .remove-warn li small{color:var(--dim);}
+  .remove-warn .btn{margin-top:12px;}
   .handle{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:2px 0 4px;}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important;}
   .top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
@@ -232,7 +239,7 @@
     <a class="app" data-app="gift" href="https://gift.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <img src="icons/gift.png" alt="">
-      <div><div class="name">Gift</div><div class="desc">Presents and budgets per occasion.</div></div>
+      <div><div class="name">Occasions</div><div class="desc">Presents and budgets per occasion.</div></div>
     </a>
     <a class="app" data-app="todo" href="https://todo.williamsadmin.co.uk/">
       <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -300,7 +307,7 @@
 <div class="view" id="view-friends" hidden>
   <h1>Friends</h1>
   <div class="card" id="friends-out" hidden>
-    <p>Log in to add friends. You can then share with them in the apps: a Gift list, a vehicle in Fuel or your farm in Keeper.</p>
+    <p>Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>
     <button class="btn" onclick="showTab('account'); openLogin();">Log in</button>
   </div>
   <div class="card" id="friends-setup" hidden>
@@ -365,7 +372,7 @@
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
         <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>Eggs, flock and animal records</small></span></label>
         <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Fill-ups, MPG and running costs</small></span></label>
-        <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Gift</strong><small>Presents and occasions</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Occasions</strong><small>Presents and budgets per occasion</small></span></label>
         <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
         <div class="status" id="apps-status"></div>
       </div>
@@ -375,14 +382,14 @@
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_due"><span><strong>Due tomorrow</strong><small>To Do tasks due tomorrow, from 6pm</small></span></label>
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>To Do tasks that went overdue, the next morning</small></span></label>
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_priority"><span><strong>Priority 5</strong><small>When a deadline moves a task up to ASAP</small></span></label>
-        <label class="opt" data-for="gift"><input type="checkbox" data-n="gift"><span><strong>Gift occasions</strong><small>14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
+        <label class="opt" data-for="gift"><input type="checkbox" data-n="gift"><span><strong>Occasions coming up</strong><small>14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
         <label class="opt"><input type="checkbox" data-n="summary"><span><strong>Morning summary</strong><small>What's due, overdue and coming up</small></span>
           <input type="time" id="n-time" value="07:30" step="300"></label>
         <div class="status" id="n-status"></div>
       </div>
       <div class="card" id="calendar">
         <h3>Calendar</h3>
-        <p>Put your To Do deadlines, Gift occasions and Keeper withdrawal dates in your calendar. It keeps itself up to date.</p>
+        <p>Put your To Do deadlines, occasions and Keeper withdrawal dates in your calendar. It keeps itself up to date.</p>
         <button class="btn" onclick="addCalendar('apple')">Add to iPhone / Apple Calendar</button>
         <button class="btn ghost" onclick="addCalendar('google')">Add to Google Calendar</button>
         <button class="btn ghost" onclick="addCalendar('copy')">Copy calendar link</button>
@@ -409,7 +416,7 @@
         <div class="part" id="hs-widgets-slot" hidden></div>
         <div class="part danger">
           <h3>Delete account</h3>
-          <p>Permanently deletes your login and everything you've saved in every app: Keeper, Fuel, To Do and Gift. Lists you've shared stop being shared. This cannot be undone.</p>
+          <p>Permanently deletes your login and everything you've saved in every app: Keeper, Fuel, To Do and Occasions. Lists you've shared stop being shared. This cannot be undone.</p>
           <input type="text" id="delete-confirm" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters">
           <button class="btn danger" id="delete-btn" onclick="deleteAccount()">Delete my account</button>
           <div class="status" id="delete-status"></div>
@@ -427,7 +434,7 @@
   <section id="faqs">
     <h2>FAQs</h2>
     <div class="card">
-      <div id="faq-list"><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Gift and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details></div>
+      <div id="faq-list"><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details></div>
     </div>
   </section>
 
@@ -556,7 +563,7 @@ function showLoggedOut(){
   applyApps();
   $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
-  friends = []; myProfile = null; renderFriends();
+  friends = []; myProfile = null; removing = null; renderFriends();
   // Sent here from an app's Settings: go straight to the login boxes.
   if(['#account', '#calendar'].includes(window.location.hash)) openLogin();
 }
@@ -582,6 +589,9 @@ function openLogin(){
 // exactly, and they accept. Friends can then be picked when sharing in
 // the apps (homestead-friends.sql).
 let friends = [], myProfile = null, friendsReady = true;
+// The friend you've tapped Remove on: { id, shared } (shared is null while
+// checking what you share).
+let removing = null;
 const USERNAME = /^[a-z0-9][a-z0-9._]{2,19}$/;
 const cleanName = v => String(v || '').trim().replace(/^@+/, '').toLowerCase();
 async function loadFriends(){
@@ -639,8 +649,10 @@ function renderFriends(){
   const list = friends.filter(f => f.status === 'accepted');
   $('friends-sum').textContent = list.length ? plural(list.length, 'friend') : '';
   $('friends-list').innerHTML = list.length
-    ? list.map(f => friendRow(f, { html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'remove')">Remove</button>` })).join('')
-      + '<p style="margin-top:12px;font-size:13px;">Pick them when sharing a Gift list, a vehicle in Fuel or your farm in Keeper.</p>'
+    ? list.map(f => removing && removing.id === f.id
+        ? friendRow(f, { html: '' }) + removeWarning(f)
+        : friendRow(f, { html: `<button class="pill quiet" onclick="askRemoveFriend('${f.id}')">Remove</button>` })).join('')
+      + '<p style="margin-top:12px;font-size:13px;">Pick them when sharing an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>'
     : '<p>No friends yet. Add someone by their username above, or share yours so they can add you.</p>';
 }
 function editUsername(){ $('me-card').dataset.editing = '1'; renderFriends(); $('my-username').focus(); }
@@ -690,10 +702,43 @@ async function acceptFriend(id){
   showToast(`You're now friends with ${f ? friendName(f) : 'them'}`);
   loadFriends();
 }
+// Removing a friend also stops everything shared between you, both ways,
+// so first show exactly what that is.
+async function askRemoveFriend(id){
+  removing = { id, shared: null };
+  renderFriends();
+  const { data, error } = await sb.rpc('homestead_friend_shared', { p_id: id });
+  if(!removing || removing.id !== id) return;
+  if(error){ removing = null; renderFriends(); showToast(friendlyError(error.message), null, true); return; }
+  removing.shared = Array.isArray(data) ? data : [];
+  renderFriends();
+}
+function removeWarning(f){
+  const who = escapeHtml(friendName(f));
+  const sh = removing.shared;
+  const what = sh === null ? '<p>Checking what you share…</p>'
+    : !sh.length ? `<p>You don't share anything with ${who} at the moment.</p>`
+    : `<p>This also stops everything you share with each other:</p><ul>${sh.map(x =>
+        `<li>${escapeHtml(x.name)} <small>· ${escapeHtml(x.app)} · ${x.yours ? `yours, ${who} loses access` : `theirs, you lose access`}</small></li>`).join('')}</ul>`;
+  return `<div class="remove-warn"><strong>Remove ${who}?</strong>${what}
+    ${sh && sh.length ? '<p style="margin-top:8px;color:var(--dim);font-size:13px;">Nothing is deleted: lists, vehicles and farm records stay with whoever made them. You can share with them again later.</p>' : ''}
+    <button class="btn danger" ${sh === null ? 'disabled' : ''} onclick="removeFriend('${f.id}')">${sh && sh.length ? 'Remove and stop sharing' : 'Remove friend'}</button>
+    <button class="btn ghost" onclick="removing = null; renderFriends();">Keep ${who}</button></div>`;
+}
+async function removeFriend(id){
+  const f = friends.find(x => x.id === id);
+  const { data, error } = await sb.rpc('homestead_friend_remove', { p_id: id });
+  if(error){ showToast(friendlyError(error.message), null, true); return; }
+  removing = null;
+  friends = friends.filter(x => x.id !== id);
+  renderFriends();
+  const n = Array.isArray(data) ? data.length : 0;
+  showToast(`Removed ${f ? friendName(f) : 'them'}${n ? ` and stopped sharing ${plural(n, 'thing')}` : ''}`);
+}
 async function endFriend(id, how){
   const f = friends.find(x => x.id === id);
   const who = f ? friendName(f) : 'them';
-  const ask = { remove: `Remove ${who} from your friends? Anything you've already shared with them stays shared until you stop it in that app.`, decline: `Decline ${who}'s request?`, cancel: `Cancel your request to ${who}?` }[how];
+  const ask = { decline: `Decline ${who}'s request?`, cancel: `Cancel your request to ${who}?` }[how];
   if(!confirm(ask)) return;
   const { error } = await sb.from('homestead_friends').delete().eq('id', id);
   if(error){ showToast(friendlyError(error.message), null, true); return; }
@@ -839,7 +884,7 @@ async function deleteAccount(){
   if($('delete-confirm').value.trim().toUpperCase() !== 'DELETE'){
     setStatus('delete-status', 'Type DELETE in the box first.', true); return;
   }
-  if(!confirm('Delete your account and everything in Keeper, Fuel, To Do and Gift? This cannot be undone.')) return;
+  if(!confirm('Delete your account and everything in Keeper, Fuel, To Do and Occasions? This cannot be undone.')) return;
   $('delete-btn').disabled = true;
   setStatus('delete-status', 'Deleting your account…', false);
   const { error } = await sb.rpc('delete_own_account');
@@ -976,7 +1021,7 @@ async function setDone(id, done){
 }
 
 // ---------- NEXT 7 DAYS, EGGS ----------
-// Today and the six days after: To Do deadlines, Gift occasions and Keeper
+// Today and the six days after: To Do deadlines, Occasions dates and Keeper
 // withdrawal end dates. Plus Keeper's egg counts for the last 7 days, and
 // its "egg count needs doing" reminder.
 let home = { gifts: [], withdrawals: [], eggs: [], loaded: false };
@@ -994,7 +1039,7 @@ const LINK = {
 const giftLink = id => `href="https://gift.williamsadmin.co.uk/#list=${encodeURIComponent(id)}"`;
 const evLink = e => e.listId ? giftLink(e.listId) : LINK[e.app];
 const APP_COLOUR = { todo: '#A78BFA', gift: '#F472B6', keeper: '#A49F68', eggs: '#F2C94C', fuel: '#FF8A3D' };
-const APP_NAME = { todo: 'To Do', gift: 'Gift', keeper: 'Keeper', eggs: 'Keeper', fuel: 'Fuel' };
+const APP_NAME = { todo: 'To Do', gift: 'Occasions', keeper: 'Keeper', eggs: 'Keeper', fuel: 'Fuel' };
 
 async function loadHome(){
   await loadTodo();
@@ -1064,7 +1109,7 @@ function renderWeek(){
 function contactUs(){
   const where = document.documentElement.classList.contains('in-app') ? 'the Homestead iPhone app' : 'the website';
   const body = [
-    'What are you having an issue with? (Keeper, Fuel, To Do, Gift, Home, widgets, notifications...)',
+    'What are you having an issue with? (Keeper, Fuel, To Do, Occasions, Home, widgets, notifications...)',
     '', '',
     'What happened, and what did you expect to happen?',
     '', '',
@@ -1113,7 +1158,7 @@ async function saveApps(){
 
 // ---------- CALENDAR ----------
 // A month of everything: To Do deadlines (and the next repeats of repeating
-// tasks), Gift occasions, Keeper withdrawal end dates and egg counts, and
+// tasks), Occasions dates, Keeper withdrawal end dates and egg counts, and
 // Fuel fill-ups. Only apps in use.
 let hcal = { month: null, sel: null, gifts: [], treatments: [], eggs: [], fills: [], vehicles: {} };
 // As in To Do: the next date a task repeats on (months keep the same day,
@@ -1191,7 +1236,7 @@ function hcalEvents(from, to){
   Object.values(byDay).forEach(l => l.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)));
   return byDay;
 }
-const HCAL_TYPES = [['todo', 'To Do'], ['gift', 'Gift'], ['keeper', 'Withdrawal'], ['eggs', 'Eggs counted'], ['fuel', 'Fuel']];
+const HCAL_TYPES = [['todo', 'To Do'], ['gift', 'Occasions'], ['keeper', 'Withdrawal'], ['eggs', 'Eggs counted'], ['fuel', 'Fuel']];
 function renderCalendar(){
   if(!hcal.month) return;
   const today = todayStr();

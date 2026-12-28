@@ -1,7 +1,7 @@
 # Home
 
 The launcher for the Williams Administration apps: one icon on the phone's home
-screen that opens Keeper, Fuel, To Do and Gift. Logged in, it also shows your
+screen that opens Keeper, Fuel, To Do and Occasions. Logged in, it also shows your
 To Do list, and it's where the account is managed (password, deleting it) for
 every app.
 Live at https://home.williamsadmin.co.uk
