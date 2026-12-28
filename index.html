@@ -50,6 +50,8 @@
   .add-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
   .add-row input{margin-top:0;flex:1;min-width:0;}
   .add-row .btn{margin-top:0;width:auto;flex:0 0 auto;}
+  .card.invite{border-color:var(--accent);}
+  .card.invite .add-row .btn{flex:1;}
   .remove-warn{border:1px solid rgba(255,107,107,.45);background:rgba(255,107,107,.08);border-radius:12px;padding:12px 14px;margin:0 0 12px;}
   .remove-warn strong{display:block;color:#FF8A8A;margin-bottom:4px;}
   .card .remove-warn p{color:var(--text);font-size:14px;}
@@ -307,14 +309,15 @@
 <div class="view" id="view-friends" hidden>
   <h1>Friends</h1>
   <div class="card" id="friends-out" hidden>
-    <p>Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>
-    <button class="btn" onclick="showTab('account'); openLogin();">Log in</button>
+    <p id="friends-out-text">Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>
+    <button class="btn" onclick="showTab('account'); openLogin();">Log in or create an account</button>
   </div>
   <div class="card" id="friends-setup" hidden>
     <h3>Almost ready</h3>
     <p>Friends need a database update first: run homestead-friends.sql (or homestead-all.sql) in Supabase's SQL editor.</p>
   </div>
   <div id="friends-in" hidden>
+    <div class="card invite" id="invite-card" hidden></div>
     <div class="card" id="me-card"></div>
     <div class="card" id="add-card">
       <h3>Add a friend</h3>
@@ -349,7 +352,8 @@
         <input type="email" id="email" placeholder="Email" autocomplete="email">
         <input type="password" id="password" placeholder="Password" autocomplete="current-password">
         <button class="btn" id="login-btn" onclick="logIn()">Log in</button>
-        <p style="margin-top:12px;text-align:center;"><button class="link" onclick="forgotPassword()">Forgot password?</button></p>
+        <p style="margin-top:12px;text-align:center;" id="forgot-row"><button class="link" onclick="forgotPassword()">Forgot password?</button></p>
+        <p style="margin-top:12px;text-align:center;" id="signup-row"><span id="signup-q">New here?</span> <button class="link" id="signup-toggle" onclick="toggleSignup()">Create an account</button></p>
       </div>
       <div class="status" id="login-status"></div>
     </div>
@@ -577,6 +581,7 @@ function showLoggedIn(u){
   loadNotificationSettings();
   loadApps().then(loadHome);
   loadFriends();
+  if(pendingFriend()) showTab('friends');
 }
 function openLogin(){
   $('login-open').hidden = true;
@@ -607,6 +612,45 @@ async function loadFriends(){
   if(!list.error && Array.isArray(list.data)) friends = list.data;
   renderFriends();
 }
+// Someone's "add me" link (#add=username): remembered on this phone until
+// you're logged in, even through signing up and confirming your email.
+const PENDING_FRIEND = 'hsAddFriend';
+function pendingFriend(){ try{ return localStorage.getItem(PENDING_FRIEND); } catch(e){ return null; } }
+function setPendingFriend(n){ try{ n ? localStorage.setItem(PENDING_FRIEND, n) : localStorage.removeItem(PENDING_FRIEND); } catch(e){} }
+function readAddLink(){
+  const m = window.location.hash.match(/^#add=([^&]+)/) || window.location.search.match(/[?&]add=([^&#]+)/);
+  if(!m) return false;
+  let name = '';
+  try{ name = cleanName(decodeURIComponent(m[1])); } catch(e){}
+  if(USERNAME.test(name)) setPendingFriend(name);
+  history.replaceState(null, '', window.location.pathname + '#friends');
+  return true;
+}
+function addLink(name){ return `https://home.williamsadmin.co.uk/#add=${encodeURIComponent(name)}`; }
+function renderInvite(){
+  const card = $('invite-card');
+  let name = pendingFriend();
+  if(name && myProfile && myProfile.username === name){ setPendingFriend(null); name = null; }
+  if(name && friends.some(f => f.username === name)){ setPendingFriend(null); name = null; }
+  card.hidden = !name;
+  if(!name) return;
+  const n = escapeHtml(name);
+  card.innerHTML = myProfile && myProfile.username
+    ? `<h3>Add @${n} as a friend?</h3><p>You followed their link. They'll be asked to accept, then you can share with each other in the apps.</p>
+       <div class="add-row" style="margin-top:12px;"><button class="btn" onclick="addPendingFriend()">Add @${n}</button><button class="btn ghost" onclick="setPendingFriend(null); renderFriends();">Not now</button></div>
+       <div class="status" id="invite-status"></div>`
+    : `<h3>@${n} wants to be friends</h3><p>First choose your own username below, so they know it's you. Then you can add them.</p>`;
+}
+async function addPendingFriend(){
+  const name = pendingFriend();
+  if(!name) return;
+  setStatus('invite-status', 'Adding…', false);
+  const { data, error } = await sb.rpc('homestead_friend_request', { p_username: name });
+  if(error){ setStatus('invite-status', error.message.replace(/\.?$/, '.'), true); return; }
+  setPendingFriend(null);
+  showToast(data === 'accepted' || data === 'already friends' ? `You're now friends with @${name}` : `Asked @${name}. They'll see it in their Friends tab.`);
+  loadFriends();
+}
 function friendName(f){ return f.display_name || (f.username ? '@' + f.username : 'Someone'); }
 function friendRow(f, acts){
   const sub = f.display_name && f.username ? '@' + f.username : '';
@@ -616,6 +660,10 @@ function friendRow(f, acts){
 }
 function renderFriends(){
   $('friends-out').hidden = !!user;
+  const waiting = pendingFriend();
+  $('friends-out-text').textContent = waiting
+    ? `@${waiting} wants to be friends. Log in, or create an account if you're new (it's free, and the same login works in all the apps). Then you can add them.`
+    : 'Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your farm in Keeper.';
   $('friends-setup').hidden = !user || friendsReady;
   $('friends-in').hidden = !user || !friendsReady;
   const incoming = friends.filter(f => f.direction === 'in');
@@ -633,13 +681,14 @@ function renderFriends(){
   } else {
     me.innerHTML = `<h3>${myProfile && myProfile.username ? 'Change your username' : 'Choose a username'}</h3>
       <p>Friends add you with it. 3 to 20 letters, numbers, dots or underscores.</p>
-      <input id="my-username" placeholder="e.g. ryan.w" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(myProfile && myProfile.username || '')}">
+      <input id="my-username" placeholder="e.g. alex.smith" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(myProfile && myProfile.username || '')}">
       <input id="my-name" placeholder="Your name, as friends see it (optional)" autocomplete="name" value="${escapeHtml(myProfile && myProfile.display_name || '')}">
       <button class="btn" onclick="saveUsername()">Save</button>
       ${myProfile && myProfile.username ? '<button class="btn ghost" onclick="cancelUsername()">Cancel</button>' : ''}
       <div class="status" id="me-status"></div>`;
   }
   $('add-card').hidden = !(myProfile && myProfile.username);
+  renderInvite();
   // Requests: to you (accept or decline), and yours waiting.
   const outgoing = friends.filter(f => f.direction === 'out');
   $('requests-section').hidden = !incoming.length && !outgoing.length;
@@ -673,7 +722,7 @@ async function saveUsername(){
   showToast(`You're @${username}`);
 }
 async function shareUsername(){
-  const text = `Add me as a friend in Williams Admin's apps: my username is @${myProfile.username}. Open Home → Friends: https://home.williamsadmin.co.uk/#friends`;
+  const text = `Add me as a friend in Williams Admin's apps (my username is @${myProfile.username}): ${addLink(myProfile.username)}`;
   try{
     if(navigator.share){ await navigator.share({ text }); return; }
     await navigator.clipboard.writeText(text);
@@ -748,10 +797,23 @@ async function endFriend(id, how){
 document.getElementById('friend-name').addEventListener('keydown', e => { if(e.key === 'Enter') addFriend(); });
 
 // ---------- LOG IN / OUT ----------
+// The same card makes a new account: one login for all the apps.
+let isSignup = false;
+function toggleSignup(){
+  isSignup = !isSignup;
+  $('login-btn').textContent = isSignup ? 'Create account' : 'Log in';
+  $('password').placeholder = isSignup ? 'Choose a password (at least 6 characters)' : 'Password';
+  $('password').autocomplete = isSignup ? 'new-password' : 'current-password';
+  $('signup-q').textContent = isSignup ? 'Already have an account?' : 'New here?';
+  $('signup-toggle').textContent = isSignup ? 'Log in' : 'Create an account';
+  $('forgot-row').hidden = isSignup;
+  $('login-status').textContent = '';
+}
 async function logIn(){
   const email = $('email').value.trim().toLowerCase();
   const password = $('password').value;
   if(!email || !password){ setStatus('login-status', 'Enter both your email and password.', true); return; }
+  if(isSignup) return signUp(email, password);
   $('login-status').textContent = '';
   $('login-btn').disabled = true;
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -759,6 +821,17 @@ async function logIn(){
   if(error){ setStatus('login-status', error.message, true); return; }
   $('password').value = '';
   showLoggedIn(data.session.user);
+}
+async function signUp(email, password){
+  if(password.length < 6){ setStatus('login-status', 'Choose a password of at least 6 characters.', true); return; }
+  setStatus('login-status', 'Creating your account…', false);
+  $('login-btn').disabled = true;
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+  $('login-btn').disabled = false;
+  if(error){ setStatus('login-status', error.message, true); return; }
+  $('password').value = '';
+  if(data.session){ toggleSignup(); showLoggedIn(data.session.user); return; }
+  setStatus('login-status', `Account created. We've sent a link to ${email}: tap it to confirm, and you'll be brought back here logged in. (Check your spam folder if it's not there.)`, false);
 }
 async function logOut(){
   await sb.auth.signOut();
@@ -1368,7 +1441,8 @@ document.querySelectorAll('#notifications input').forEach(el => el.addEventListe
 document.querySelectorAll('#apps-card input').forEach(el => el.addEventListener('change', saveApps));
 
 async function init(){
-  showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : window.location.hash === '#friends' ? 'friends' : 'home');
+  const fromLink = readAddLink();
+  showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : fromLink || window.location.hash === '#friends' ? 'friends' : 'home');
   if(!sb){ $('offline-card').hidden = false; return; }
   ['email', 'password'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key === 'Enter') logIn(); }));
   const hash = new URLSearchParams(window.location.hash.slice(1));
