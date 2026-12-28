@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9N9978JTPW.uk.co.williamsadmin.app"],
+        "components": [
+          { "/": "/add", "comment": "Add a friend" },
+          { "/": "/add/*", "comment": "Add a friend" }
+        ]
+      }
+    ]
+  }
+}
