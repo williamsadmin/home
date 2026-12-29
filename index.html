@@ -63,6 +63,31 @@
   .remove-warn li small{color:var(--dim);}
   .remove-warn .btn{margin-top:12px;}
   .btn.danger-text{color:#FF8A8A;}
+  /* Admin tab: admins and test accounts only */
+  .admin-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+  .admin-sum div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center;}
+  .admin-sum b{display:block;font-size:20px;}
+  .admin-sum small{color:var(--dim);font-size:11.5px;line-height:1.2;display:block;}
+  .test-note{border:1px solid rgba(167,139,250,.5);background:rgba(167,139,250,.1);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;}
+  #admin-list .friend{cursor:pointer;}
+  #admin-list .friend .chev{color:var(--dim);font-size:18px;transition:transform .15s;}
+  #admin-list .friend.open .chev{transform:rotate(90deg);}
+  .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:var(--surface-2);border:1px solid var(--border);color:var(--dim);}
+  .tag.admin{color:var(--accent);border-color:rgba(167,139,250,.5);}
+  .tag.test{color:#F2C94C;border-color:rgba(242,201,76,.45);}
+  .tag.warn{color:#FF8A8A;border-color:rgba(255,107,107,.45);}
+  .admin-detail{padding:4px 0 14px 50px;}
+  .admin-detail h4{margin:16px 0 4px;font-size:14px;}
+  .admin-detail p.hint{color:var(--dim);font-size:13px;margin:4px 0 0;}
+  .admin-detail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:14px;}
+  .admin-detail dt{color:var(--dim);}
+  .admin-detail dd{margin:0;overflow-wrap:anywhere;}
+  .admin-detail .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .admin-detail .opt{margin-top:8px;padding-top:8px;}
+  .admin-detail fieldset{border:0;padding:0;margin:0;min-width:0;}
+  .admin-detail fieldset:disabled{opacity:.55;}
+  .pill.on{background:var(--accent);color:#170B33;border-color:var(--accent);}
+  @media (max-width:420px){ .admin-detail{padding-left:0;} }
   /* First time in: choose apps, then friends, then Home */
   .setup-card{border-color:rgba(167,139,250,.55);background:linear-gradient(180deg,rgba(167,139,250,.12),rgba(167,139,250,.03));}
   .setup-card .step{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
@@ -317,6 +342,15 @@
   </section>
 </div>
 
+<!-- ADMIN TAB: only for admins and test accounts (homestead_roles) -->
+<div class="view" id="view-admin" hidden>
+  <h1>Admin</h1>
+  <div class="test-note" id="admin-test-note" hidden><strong>Test account.</strong> You can see everything an admin sees, but other people's email addresses and names are hidden, and nothing can be changed. Only an admin can change accounts or delete them.</div>
+  <div class="admin-sum" id="admin-sum"></div>
+  <input id="admin-q" type="search" placeholder="Search by email, username or name" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="admin.q = this.value; renderAdmin();" style="margin:0 0 12px;">
+  <div class="card" style="padding-top:6px;padding-bottom:6px;"><div id="admin-list"><p style="color:var(--dim);">Loading…</p></div></div>
+</div>
+
 <!-- FRIENDS TAB: people you can share with in the apps -->
 <div class="view" id="view-friends" hidden>
   <h1>Friends</h1>
@@ -493,6 +527,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></svg>
       Friends<span class="dot" id="friends-dot" hidden></span>
     </button>
+    <button class="tab" data-tab="admin" id="admin-tab" onclick="showTab('admin')" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>
+      Admin
+    </button>
     <button class="tab" data-tab="account" onclick="showTab('account')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       Account
@@ -576,9 +614,11 @@ function showTab(name){
   $('view-home').hidden = name !== 'home';
   $('view-account').hidden = name !== 'account';
   $('view-friends').hidden = name !== 'friends';
+  $('view-admin').hidden = name !== 'admin';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-  const hash = name === 'account' ? (window.location.hash === '#calendar' ? '#calendar' : '#account') : name === 'friends' ? '#friends' : '';
+  const hash = name === 'account' ? (window.location.hash === '#calendar' ? '#calendar' : '#account') : name === 'friends' ? '#friends' : name === 'admin' ? '#admin' : '';
   if(name === 'friends' && user) loadFriends();
+  if(name === 'admin' && user) loadAdmin();
   if(window.location.hash !== hash) history.replaceState(null, '', window.location.pathname + hash);
   window.scrollTo(0, 0);
 }
@@ -602,6 +642,8 @@ function showLoggedOut(){
   $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
   friends = []; myProfile = null; removing = null; renderFriends();
+  myRole = null; admin.users = []; $('admin-tab').hidden = true;
+  if(!$('view-admin').hidden) showTab('home');
   // Sent here from an app's Settings: go straight to the login boxes.
   if(['#account', '#calendar'].includes(window.location.hash)) openLogin();
 }
@@ -615,6 +657,7 @@ function showLoggedIn(u){
   loadNotificationSettings();
   loadApps().then(loadHome);
   loadFriends();
+  loadRole();
   if(pendingFriend()) showTab('friends');
 }
 function openLogin(){
@@ -1297,6 +1340,155 @@ function applyApps(){
   document.querySelectorAll('#apps-card input[data-app]').forEach(i => { i.checked = !!apps[i.dataset.app]; });
   document.querySelectorAll('#notifications [data-for]').forEach(l => { l.hidden = !apps[l.dataset.for]; });
 }
+// ---------- ADMIN ----------
+// A tab for admins and test accounts (homestead-admin.sql). Admins see
+// every account and can fix things for people, change roles and delete
+// accounts. Test accounts (for Apple's and Google's reviewers) see the
+// same screens, with other people's details hidden and nothing changeable.
+let myRole = null;
+const startedOnAdmin = window.location.hash === '#admin';
+const admin = { users: [], open: null, deleting: null, q: '', loaded: false };
+async function loadRole(){
+  if(!user) return;
+  const { data, error } = await sb.rpc('homestead_my_role');
+  myRole = error ? null : data || null;
+  $('admin-tab').hidden = !myRole;
+  if(!myRole && !$('view-admin').hidden) showTab('home');
+  else if(myRole && startedOnAdmin && !setupStep) showTab('admin');
+}
+async function loadAdmin(){
+  if(!user || !myRole) return;
+  const { data, error } = await sb.rpc('homestead_admin_users');
+  if(error){ $('admin-list').innerHTML = `<p class="status err">${escapeHtml(friendlyError(error.message))}</p>`; return; }
+  admin.users = data || []; admin.loaded = true;
+  renderAdmin();
+}
+function when(ts, withTime){
+  if(!ts) return 'Never';
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + (withTime ? ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+}
+const APP_NAMES = { keeper: 'Keeper', fuel: 'Fuel', todo: 'To Do', gift: 'Occasions' };
+function renderAdmin(){
+  const test = myRole === 'test', us = admin.users;
+  $('admin-test-note').hidden = !test;
+  const month = Date.now() - 30 * 86400000;
+  $('admin-sum').innerHTML = [[us.length, 'accounts'], [us.filter(u => Date.parse(u.created_at) > month).length, 'new in 30 days'],
+    [us.filter(u => u.role === 'admin').length, 'admins'], [us.filter(u => !u.confirmed).length, 'not confirmed']]
+    .map(([n, l]) => `<div><b>${n}</b><small>${l}</small></div>`).join('');
+  const q = admin.q.trim().toLowerCase().replace(/^@/, '');
+  const shown = us.filter(u => !q || [u.email, u.username, u.display_name].some(v => v && v.toLowerCase().includes(q)));
+  if(!shown.length){ $('admin-list').innerHTML = `<p style="color:var(--dim);">${us.length ? 'No one matches that.' : 'No accounts yet.'}</p>`; return; }
+  $('admin-list').innerHTML = shown.map(u => {
+    const open = admin.open === u.id;
+    const name = u.display_name || (u.username ? '@' + u.username : u.email);
+    const tags = (u.me ? '<span class="tag">You</span>' : '') + (u.role === 'admin' ? '<span class="tag admin">Admin</span>' : u.role === 'test' ? '<span class="tag test">Test</span>' : '') + (u.confirmed ? '' : '<span class="tag warn">Not confirmed</span>');
+    return `<div class="friend${open ? ' open' : ''}" onclick="adminOpen('${u.id}')">
+      <div class="av">${escapeHtml((name || '?').replace('@', '').slice(0, 1))}</div>
+      <div class="who"><strong>${escapeHtml(name)}${tags}</strong><small>${escapeHtml(u.username && u.display_name ? '@' + u.username + ' · ' : '')}${escapeHtml(u.email)}</small><small>Joined ${when(u.created_at)} · last in ${u.last_sign_in_at ? when(u.last_sign_in_at) : 'never'}</small></div>
+      <span class="chev">›</span></div>${open ? adminDetail(u) : ''}`;
+  }).join('');
+}
+function adminOpen(id){
+  admin.open = admin.open === id ? null : id; admin.deleting = null;
+  renderAdmin();
+}
+function adminDetail(u){
+  const test = myRole === 'test', id = u.id;
+  const apps = u.apps ? Object.keys(APP_NAMES).filter(k => u.apps[k]).map(k => APP_NAMES[k]).join(', ') || 'None' : 'All (not chosen yet)';
+  const only = what => test ? `<p class="hint">Only an admin can ${what}.</p>` : '';
+  const role = u.role || 'none';
+  let del;
+  if(test) del = '<p class="hint">Only an admin can delete accounts.</p>';
+  else if(u.me) del = '<p class="hint">This is you. To delete your own account, use Delete my account in Account.</p>';
+  else if(u.role === 'admin') del = '<p class="hint">They\'re an admin. Take their admin away first.</p>';
+  else if(admin.deleting === id) del = `<div class="remove-warn"><strong>Delete this account for good?</strong>
+      This deletes their login and everything they've made in Keeper, Fuel, To Do and Occasions, and takes them off anything shared with them. It can't be undone.
+      <input id="del-confirm" placeholder="Type their email address to confirm" autocomplete="off" autocapitalize="none" spellcheck="false" data-email="${escapeHtml(String(u.email).toLowerCase())}" oninput="$('del-go').disabled = this.value.trim().toLowerCase() !== this.dataset.email">
+      <div class="row"><button class="btn danger" id="del-go" disabled onclick="adminDelete('${id}')" style="flex:1;margin-top:0;">Delete forever</button><button class="btn ghost" onclick="admin.deleting = null; renderAdmin();" style="flex:1;margin-top:0;">Cancel</button></div></div>`;
+  else del = `<button class="btn danger" onclick="admin.deleting = '${id}'; renderAdmin(); $('del-confirm').focus();">Delete account…</button>`;
+  return `<div class="admin-detail" onclick="event.stopPropagation()">
+    <dl>
+      <dt>Email</dt><dd>${escapeHtml(u.email)}</dd>
+      <dt>Joined</dt><dd>${when(u.created_at, true)}</dd>
+      <dt>Last in</dt><dd>${when(u.last_sign_in_at, true)}</dd>
+      <dt>Confirmed</dt><dd>${u.confirmed ? 'Yes' : 'No: they can\'t log in until they are'}</dd>
+      <dt>Apps</dt><dd>${apps}</dd>
+      <dt>Using</dt><dd>${plural(u.animals, 'animal')}, ${plural(u.vehicles, 'vehicle')}, ${plural(u.tasks, 'task')} to do, ${plural(u.lists, 'occasion list')}</dd>
+      <dt>Friends</dt><dd>${u.friends}</dd>
+      <dt>Phones</dt><dd>${u.devices ? `${plural(u.devices, 'phone')} with the app, ${u.push} with notifications on` : 'Not using the phone app'}</dd>
+    </dl>
+    <fieldset ${test ? 'disabled' : ''}>
+      <h4>Help with a problem</h4>
+      <div class="row">
+        ${u.confirmed ? '' : `<button class="pill" onclick="adminConfirm('${id}')">Confirm their email</button>`}
+        <button class="pill" onclick="adminReset('${id}')">Send a password reset email</button>
+      </div>
+      <p class="hint">Confirm their email if the confirmation email never arrived. A reset email lets them choose a new password.</p>
+      ${only('do these')}
+      <h4>Username and name</h4>
+      <input id="ad-user" placeholder="Username" value="${escapeHtml(test ? '' : u.username || '')}" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <input id="ad-name" placeholder="Name, as friends see it (optional)" value="${escapeHtml(test ? '' : u.display_name || '')}" autocomplete="off">
+      <div class="row"><button class="pill go" onclick="adminSaveProfile('${id}')">Save</button></div>
+      ${only('change these')}
+      <h4>Their apps</h4>
+      ${Object.keys(APP_NAMES).map(k => `<label class="opt"><input type="checkbox" data-ad-app="${k}" ${!u.apps || u.apps[k] ? 'checked' : ''}><span><strong>${APP_NAMES[k]}</strong></span></label>`).join('')}
+      <div class="row"><button class="pill go" onclick="adminSaveApps('${id}')">Save apps</button></div>
+      ${only('change these')}
+    </fieldset>
+    <h4>Role</h4>
+    <fieldset ${test || u.me ? 'disabled' : ''}><div class="row">
+      ${[['none', 'Normal'], ['test', 'Test account'], ['admin', 'Admin']].map(([r, l]) => `<button class="pill${role === r ? ' on' : ''}" onclick="adminRole('${id}', '${r}')">${l}</button>`).join('')}
+    </div></fieldset>
+    <p class="hint">${u.me ? 'You can\'t change your own role. Another admin can.' : test ? 'Only an admin can change roles.' : 'Admins can see and change every account. Test accounts are for Apple\'s and Google\'s reviewers: they see this tab with other people\'s details hidden, and can\'t change anything.'}</p>
+    <h4>Delete account</h4>
+    ${del}
+  </div>`;
+}
+const adminUser = id => admin.users.find(u => u.id === id) || {};
+const adminLabel = u => u.username ? '@' + u.username : u.email;
+async function adminRun(fn, args, done){
+  const { error } = await sb.rpc(fn, args);
+  if(error){ showToast(friendlyError(error.message), null, true); return false; }
+  showToast(done);
+  await loadAdmin();
+  return true;
+}
+function adminConfirm(id){
+  adminRun('homestead_admin_confirm_email', { p_user: id }, `${adminLabel(adminUser(id))} can log in now`);
+}
+async function adminReset(id){
+  const u = adminUser(id);
+  if(!confirm(`Send a password reset email to ${u.email}?`)) return;
+  const { error } = await sb.auth.resetPasswordForEmail(u.email, { redirectTo: 'https://home.williamsadmin.co.uk/' });
+  showToast(error ? friendlyError(error.message) : `Reset email sent to ${u.email}`, null, !!error);
+}
+function adminSaveProfile(id){
+  adminRun('homestead_admin_save_profile', { p_user: id, p_username: $('ad-user').value, p_display_name: $('ad-name').value }, 'Saved');
+}
+function adminSaveApps(id){
+  const v = k => document.querySelector(`[data-ad-app=${k}]`).checked;
+  adminRun('homestead_admin_save_apps', { p_user: id, p_keeper: v('keeper'), p_fuel: v('fuel'), p_todo: v('todo'), p_gift: v('gift') }, 'Apps saved');
+}
+function adminRole(id, role){
+  const u = adminUser(id), who = adminLabel(u);
+  if((u.role || 'none') === role) return;
+  const ask = role === 'admin' ? `Make ${who} an admin?\n\nThey'll see every account, and can change them, delete them and make other admins.`
+    : role === 'test' ? `Make ${who} a test account?\n\nFor Apple's and Google's reviewers: they'll see the Admin tab, with other people's details hidden, and can't change anything.`
+    : `Make ${who} a normal account?\n\nThey'll lose the Admin tab.`;
+  if(!confirm(ask)) return;
+  adminRun('homestead_admin_set_role', { p_user: id, p_role: role === 'none' ? null : role },
+    role === 'admin' ? `${who} is an admin now` : role === 'test' ? `${who} is a test account now` : `${who} is a normal account now`);
+}
+async function adminDelete(id){
+  const u = adminUser(id), typed = $('del-confirm').value;
+  if(!confirm(`Last check: delete ${adminLabel(u)} and everything in their account? This can't be undone.`)) return;
+  $('del-go').disabled = true;
+  const ok = await adminRun('homestead_admin_delete_user', { p_user: id, p_confirm: typed }, `${adminLabel(u)}'s account has been deleted`);
+  if(ok){ admin.open = null; admin.deleting = null; renderAdmin(); }
+  else if($('del-go')) $('del-go').disabled = false;
+}
+
 // ---------- FIRST TIME IN ----------
 // 1: choose your apps (Account). 2: add friends (skippable). Then Home.
 // Saving the app choice marks the account as set up on every device.
