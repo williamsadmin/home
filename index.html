@@ -63,6 +63,14 @@
   .remove-warn li small{color:var(--dim);}
   .remove-warn .btn{margin-top:12px;}
   .btn.danger-text{color:#FF8A8A;}
+  /* First time in: choose apps, then friends, then Home */
+  .setup-card{border-color:rgba(167,139,250,.55);background:linear-gradient(180deg,rgba(167,139,250,.12),rgba(167,139,250,.03));}
+  .setup-card .step{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
+  .setup-card h3{font-size:20px;}
+  body.setup .tabbar{display:none;}
+  body.setup #account-in > :not(#setup-apps):not(#apps-card):not(#setup-apps-next),
+  body.setup #offline-card, body.setup #faqs, body.setup #contact{display:none !important;}
+  body.setup #apps-card > p{display:none;}
   .handle{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:2px 0 4px;}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important;}
   .top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
@@ -312,8 +320,14 @@
 <!-- FRIENDS TAB: people you can share with in the apps -->
 <div class="view" id="view-friends" hidden>
   <h1>Friends</h1>
+  <div class="card setup-card" id="setup-friends" hidden>
+    <span class="step">Welcome · Step 2 of 2</span>
+    <h3>Add your family</h3>
+    <p>Choose a username below, then add family and friends by theirs. You can then share an Occasions list, a car in Fuel or your smallholding in Keeper with them.</p>
+    <button class="btn ghost" id="setup-friends-btn" onclick="finishSetup()" style="margin-top:12px;">Skip for now</button>
+  </div>
   <div class="card" id="friends-out" hidden>
-    <p id="friends-out-text">Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>
+    <p id="friends-out-text">Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your smallholding in Keeper.</p>
     <button class="btn" onclick="showTab('account'); openLogin();">Log in or create an account</button>
   </div>
   <div class="card" id="friends-setup" hidden>
@@ -379,6 +393,11 @@
 
     <!-- Logged in -->
     <div id="account-in" hidden>
+      <div class="card setup-card" id="setup-apps" hidden>
+        <span class="step">Welcome · Step 1 of 2</span>
+        <h3>Choose your apps</h3>
+        <p>Homestead has four apps, and they're all on. Untick any you won't use, or keep them all. Nothing is deleted, and you can change this any time here in Account.</p>
+      </div>
       <div class="card" id="apps-card" hidden>
         <h3>Your apps</h3>
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
@@ -387,6 +406,9 @@
         <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Occasions</strong><small>Presents and budgets per occasion</small></span></label>
         <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
         <div class="status" id="apps-status"></div>
+      </div>
+      <div id="setup-apps-next" hidden style="margin:0 0 16px;">
+        <button class="btn" id="setup-apps-btn" onclick="setupAppsDone()">Keep all four on</button>
       </div>
       <div class="card" id="notifications">
         <h3>Notifications</h3>
@@ -564,6 +586,9 @@ function showTab(name){
 // ---------- SCREENS ----------
 function showLoggedOut(){
   user = null;
+  setupStep = null;
+  document.body.classList.remove('setup');
+  ['setup-apps', 'setup-apps-next', 'setup-friends'].forEach(id => { $(id).hidden = true; });
   $('login-card').hidden = false;
   $('account-in').hidden = true;
   $('reset-card').hidden = true;
@@ -678,10 +703,15 @@ function renderFriends(){
   const waiting = pendingFriend();
   $('friends-out-text').textContent = waiting
     ? `@${waiting} wants to be friends. Log in, or create an account if you're new (it's free, and the same login works in all the apps). Then you can add them.`
-    : 'Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your farm in Keeper.';
+    : 'Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your smallholding in Keeper.';
   $('friends-setup').hidden = !user || friendsReady;
   $('friends-in').hidden = !user || !friendsReady;
   const incoming = friends.filter(f => f.direction === 'in');
+  if(setupStep === 'friends'){
+    const did = (myProfile && myProfile.username) || friends.length;
+    $('setup-friends-btn').textContent = did ? 'Continue to Home' : 'Skip for now';
+    $('setup-friends-btn').classList.toggle('ghost', !did);
+  }
   const dot = $('friends-dot');
   dot.hidden = !incoming.length;
   dot.textContent = incoming.length || '';
@@ -716,7 +746,7 @@ function renderFriends(){
     ? list.map(f => removing && removing.id === f.id
         ? friendRow(f, { html: '' }) + removeWarning(f)
         : friendRow(f, { html: `<button class="pill quiet" onclick="askRemoveFriend('${f.id}')">Remove</button>` })).join('')
-      + '<p style="margin-top:12px;font-size:13px;">Pick them when sharing an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>'
+      + '<p style="margin-top:12px;font-size:13px;">Pick them when sharing an Occasions list, a vehicle in Fuel or your smallholding in Keeper.</p>'
     : '<p>No friends yet. Add someone by their username above, or share yours so they can add you.</p>';
   $('blocked-section').hidden = !blocked.length;
   $('blocked-list').innerHTML = blocked.map(b => friendRow(b, { note: 'Blocked', html: `<button class="pill quiet" onclick="unblock('${b.user_id}')">Unblock</button>` })).join('');
@@ -787,7 +817,7 @@ function removeWarning(f){
     : `<p>This also stops everything you share with each other:</p><ul>${sh.map(x =>
         `<li>${escapeHtml(x.name)} <small>· ${escapeHtml(x.app)} · ${x.yours ? `yours, ${who} loses access` : `theirs, you lose access`}</small></li>`).join('')}</ul>`;
   return `<div class="remove-warn"><strong>Remove ${who}?</strong>${what}
-    ${sh && sh.length ? '<p style="margin-top:8px;color:var(--dim);font-size:13px;">Nothing is deleted: lists, vehicles and farm records stay with whoever made them. You can share with them again later.</p>' : ''}
+    ${sh && sh.length ? '<p style="margin-top:8px;color:var(--dim);font-size:13px;">Nothing is deleted: lists, vehicles and smallholding records stay with whoever made them. You can share with them again later.</p>' : ''}
     <button class="btn danger" ${sh === null ? 'disabled' : ''} onclick="removeFriend('${f.id}')">${sh && sh.length ? 'Remove and stop sharing' : 'Remove friend'}</button>
     ${canBlock ? `<button class="btn ghost danger-text" ${sh === null ? 'disabled' : ''} onclick="blockFriend('${f.id}')">Remove and block</button>` : ''}
     <button class="btn ghost" onclick="removing = null; renderFriends();">Keep ${who}</button></div>`;
@@ -1256,17 +1286,67 @@ async function loadApps(){
   apps = { ...ALL_APPS, ...((data && data[0]) || {}) };
   try{ localStorage.setItem(appsKey(), JSON.stringify(apps)); } catch(e){}
   applyApps();
+  // No choice saved yet on this account: first time in. Closed halfway
+  // through? Carry on from the same step.
+  const step = setupSaved();
+  if(step === 'friends') setupFriends();
+  else if(step === 'apps' || (!(data && data[0]) && !setupDone())) startSetup();
 }
 function applyApps(){
   document.querySelectorAll('.app[data-app]').forEach(a => { a.hidden = !apps[a.dataset.app]; });
   document.querySelectorAll('#apps-card input[data-app]').forEach(i => { i.checked = !!apps[i.dataset.app]; });
   document.querySelectorAll('#notifications [data-for]').forEach(l => { l.hidden = !apps[l.dataset.for]; });
 }
+// ---------- FIRST TIME IN ----------
+// 1: choose your apps (Account). 2: add friends (skippable). Then Home.
+// Saving the app choice marks the account as set up on every device.
+let setupStep = null;
+function setupKey(){ return 'hsSetupDone_' + (user ? user.id : ''); }
+function setupDone(){ try{ return localStorage.getItem(setupKey()) === '1'; } catch(e){ return false; } }
+function setupSaved(){ try{ const v = localStorage.getItem(setupKey()); return v === 'apps' || v === 'friends' ? v : null; } catch(e){ return null; } }
+function setupRemember(v){ try{ localStorage.setItem(setupKey(), v); } catch(e){} }
+function startSetup(){
+  setupStep = 'apps';
+  setupRemember('apps');
+  document.body.classList.add('setup');
+  $('setup-apps').hidden = false;
+  $('setup-apps-next').hidden = false;
+  updateSetupAppsBtn();
+  showTab('account');
+}
+function updateSetupAppsBtn(){
+  const on = Object.keys(ALL_APPS).filter(k => apps[k]).length;
+  const b = $('setup-apps-btn');
+  b.disabled = !on;
+  b.textContent = on === 4 ? 'Keep all four on' : !on ? 'Choose at least one app' : `Continue with ${on} app${on === 1 ? '' : 's'}`;
+}
+async function setupAppsDone(){
+  await saveApps();
+  setupFriends();
+}
+function setupFriends(){
+  setupStep = 'friends';
+  setupRemember('friends');
+  document.body.classList.add('setup');
+  $('setup-apps').hidden = true;
+  $('setup-apps-next').hidden = true;
+  $('setup-friends').hidden = false;
+  showTab('friends');
+}
+function finishSetup(){
+  setupStep = null;
+  setupRemember('1');
+  document.body.classList.remove('setup');
+  $('setup-apps').hidden = $('setup-apps-next').hidden = $('setup-friends').hidden = true;
+  showTab('home');
+}
+
 async function saveApps(){
   const row = { user_id: user.id, updated_at: new Date().toISOString() };
   document.querySelectorAll('#apps-card input[data-app]').forEach(i => { row[i.dataset.app] = i.checked; apps[i.dataset.app] = i.checked; });
   if(!Object.keys(ALL_APPS).some(k => apps[k])) setStatus('apps-status', 'Saved. With every app off, Home has nothing to show.', false);
   applyApps();
+  if(setupStep === 'apps') updateSetupAppsBtn();
   try{ localStorage.setItem(appsKey(), JSON.stringify(apps)); } catch(e){}
   const { error } = await sb.from('homestead_apps').upsert(row);
   if(error){ setStatus('apps-status', friendlyError(error.message), true); return; }
