@@ -608,7 +608,7 @@ async function readOnPhone(url){
     if(!r || r.status < 200 || r.status >= 300 || typeof r.data !== 'string') return null;
     // Only what's needed to find the name, price and picture: much less to send.
     const html = r.data
-      .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<script\b(?![^>]*json)[^>]*>[\s\S]*?<\/script>/gi, '')   // keeps the shop's data, drops its code
       .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
       .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '')
       .replace(/<!--[\s\S]*?-->/g, '')
