@@ -97,7 +97,10 @@
   body.setup .tabbar{display:none;}
   body.setup #account-in > :not(#setup-apps):not(#apps-card):not(#setup-apps-next),
   body.setup #offline-card, body.setup #faqs, body.setup #contact{display:none !important;}
-  body.setup #apps-card > p{display:none;}
+  body.setup #apps-card .part > p{display:none;}
+  body.setup #apps-card summary{display:none;}
+  body.setup #apps-card .part{border-top:0;padding-top:4px;}
+  body.setup #apps-card .opt:first-of-type{border-top:0;margin-top:0;}
   /* Step 3: just the FAQs */
   body.setup.setup-faqs #faqs{display:block !important;}
   body.setup.setup-faqs #account, body.setup.setup-faqs #view-account > h1{display:none !important;}
@@ -161,6 +164,9 @@
   .card.danger{border-color:rgba(255,107,107,.35);}
   /* Account → "Login and account": the less-used parts, folded away */
   details.more{padding:0;overflow:hidden;}
+  /* Not the dashed "Show all" button, which is also .more */
+  details.card.more{display:block;width:auto;margin-top:0;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);font-weight:400;font-size:inherit;cursor:auto;}
+  details.card.more[open]{border-color:rgba(167,139,250,.4);}
   details.more summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
   details.more summary::-webkit-details-marker{display:none;}
   details.more summary > span{min-width:0;}
@@ -468,20 +474,23 @@
         <h3>Choose your apps</h3>
         <p>Homestead has four apps, and they're all on. Untick any you won't use, or keep them all. Nothing is deleted, and you can change this any time here in Account.</p>
       </div>
-      <div class="card" id="apps-card" hidden>
-        <h3>Your apps</h3>
+      <details class="card more" id="apps-card" hidden>
+        <summary><span><strong>Your apps</strong><small id="apps-sum">All four on</small></span></summary>
+        <div class="part">
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
         <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>Eggs, flock and animal records</small></span></label>
         <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Fill-ups, MPG and running costs</small></span></label>
         <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Occasions</strong><small>Presents and budgets per occasion</small></span></label>
         <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
         <div class="status" id="apps-status"></div>
-      </div>
+        </div>
+      </details>
       <div id="setup-apps-next" hidden style="margin:0 0 16px;">
         <button class="btn" id="setup-apps-btn" onclick="setupAppsDone()">Keep all four on</button>
       </div>
-      <div class="card" id="notifications">
-        <h3>Notifications</h3>
+      <details class="card more" id="notifications">
+        <summary><span><strong>Notifications</strong><small id="n-sum">Reminders on your phone</small></span></summary>
+        <div class="part">
         <p>Sent to your phone by the Homestead app (allow notifications when it asks). Nothing comes before 7am or after 9:30pm.</p>
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_due"><span><strong>Due tomorrow</strong><small>To Do tasks due tomorrow, from 6pm</small></span></label>
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>To Do tasks that went overdue, the next morning</small></span></label>
@@ -490,9 +499,11 @@
         <label class="opt"><input type="checkbox" data-n="summary"><span><strong>Morning summary</strong><small>What's due, overdue and coming up</small></span>
           <input type="time" id="n-time" value="07:30" step="300"></label>
         <div class="status" id="n-status"></div>
-      </div>
-      <div class="card" id="calendar">
-        <h3>Calendar</h3>
+        </div>
+      </details>
+      <details class="card more" id="calendar">
+        <summary><span><strong>Calendar</strong><small>Your dates in your phone's calendar</small></span></summary>
+        <div class="part">
         <p>Put your To Do deadlines, occasions and Keeper withdrawal dates in your calendar. It keeps itself up to date.</p>
         <button class="btn" onclick="addCalendar('apple')">Add to iPhone / Apple Calendar</button>
         <button class="btn ghost" onclick="addCalendar('google')">Add to Google Calendar</button>
@@ -500,7 +511,8 @@
         <input type="text" id="cal-link" readonly hidden onclick="this.select()">
         <div class="status" id="cal-status"></div>
         <p style="margin-top:12px;font-size:13px;">Shared the link by mistake? <button class="link" style="font-size:13px;" onclick="resetCalendar()">Make a new link</button>. The old one stops working.</p>
-      </div>
+        </div>
+      </details>
       <!-- Less used: folded away at the bottom -->
       <details class="card more" id="acct-more">
         <summary><span><strong>Login and account</strong><small>Logged in as <span id="acct-email"></span></small></span></summary>
@@ -1112,12 +1124,14 @@ async function loadNotificationSettings(){
   const s = (data && data[0]) || {};
   N_KEYS.forEach(k => { document.querySelector(`[data-n="${k}"]`).checked = s[k] !== false; });
   $('n-time').value = (s.summary_time || '07:30').slice(0, 5);
+  sumNotifications();
 }
 async function saveNotificationSettings(){
   const row = { user_id: user.id, summary_time: $('n-time').value || '07:30', updated_at: new Date().toISOString() };
   N_KEYS.forEach(k => { row[k] = document.querySelector(`[data-n="${k}"]`).checked; });
   const { error } = await sb.from('homestead_notification_settings').upsert(row);
   setStatus('n-status', error ? error.message : 'Saved.', !!error);
+  sumNotifications();
 }
 
 // ---------- DELETE ACCOUNT ----------
@@ -1392,6 +1406,22 @@ function applyApps(){
   document.querySelectorAll('.app[data-app]').forEach(a => { a.hidden = !apps[a.dataset.app]; });
   document.querySelectorAll('#apps-card input[data-app]').forEach(i => { i.checked = !!apps[i.dataset.app]; });
   document.querySelectorAll('#notifications [data-for]').forEach(l => { l.hidden = !apps[l.dataset.for]; });
+  sumApps(); sumNotifications();
+}
+// The one-line summaries on Account's fold-down rows.
+function sumApps(){
+  const on = [...document.querySelectorAll('#apps-card input[data-app]')].filter(i => i.checked).map(i => i.closest('label').querySelector('strong').textContent);
+  $('apps-sum').textContent = !on.length ? 'All off' : on.length === 4 ? 'All four on' : 'On: ' + on.join(', ');
+}
+function sumNotifications(){
+  const on = [...document.querySelectorAll('#notifications input[data-n]')].filter(i => i.checked && !i.closest('label').hidden);
+  const summary = on.some(i => i.dataset.n === 'summary');
+  $('n-sum').textContent = !on.length ? 'All off'
+    : `${on.length} on` + (summary ? ` · morning summary at ${clock($('n-time').value || '07:30')}` : '');
+}
+function clock(hm){   // '07:30' → '7:30am'
+  const [h, m] = hm.split(':').map(Number);
+  return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`;
 }
 // ---------- ADMIN ----------
 // A tab for admins and test accounts (homestead-admin.sql). Admins see
@@ -1557,6 +1587,7 @@ function startSetup(){
   document.body.classList.add('setup');
   $('setup-apps').hidden = false;
   $('setup-apps-next').hidden = false;
+  $('apps-card').open = true;   // shown in full for step 1
   updateSetupAppsBtn();
   showTab('account');
 }
@@ -1576,6 +1607,7 @@ function setupFriends(){
   document.body.classList.add('setup');
   $('setup-apps').hidden = true;
   $('setup-apps-next').hidden = true;
+  $('apps-card').open = false;
   $('setup-friends').hidden = false;
   $('setup-faqs').hidden = $('setup-faqs-next').hidden = true;
   document.body.classList.remove('setup-faqs');
@@ -1608,6 +1640,7 @@ async function saveApps(){
   const { error } = await sb.from('homestead_apps').upsert(row);
   if(error){ setStatus('apps-status', friendlyError(error.message), true); return; }
   if(Object.keys(ALL_APPS).some(k => apps[k])) setStatus('apps-status', 'Saved.', false);
+  sumApps();
   loadHome();
 }
 
@@ -1814,7 +1847,7 @@ function syncTapped(){
     return;
   }
   if(s.state === 'syncing'){ showToast('Sending changes made offline…'); return; }
-  showToast(user ? `Everything's up to date${s.lastSync ? ' (synced ' + syncTime(s.lastSync) + ')' : ''}.` : 'Online.');
+  showToast(user ? `Everything's saved${s.lastSync ? ' (synced ' + syncTime(s.lastSync) + ')' : ''}.` : 'Online.');
 }
 if(window.hsSync) window.hsSync.on(paintSync);
 
@@ -1842,7 +1875,7 @@ async function init(){
   const u = data && data.session && data.session.user;
   if(u && inPasswordRecovery){ showReset(u); return; }
   if(u) showLoggedIn(u); else showLoggedOut();
-  if(window.location.hash === '#calendar' && u) $('calendar').scrollIntoView();
+  if(window.location.hash === '#calendar' && u){ $('calendar').open = true; $('calendar').scrollIntoView(); }
 }
 init();
 
