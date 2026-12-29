@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Homestead: your farm, car, jobs and presents in one app</title>
+<meta name="description" content="Homestead brings Keeper, Fuel, To Do and Occasions together under one login: eggs and flock records, fuel costs, jobs in priority order and present lists, shared with family.">
+<meta name="theme-color" content="#0B0C11">
+<link rel="icon" href="img/homestead.png">
+<meta property="og:title" content="Homestead">
+<meta property="og:description" content="Your farm, car, jobs and presents, all in one app.">
+<meta property="og:image" content="https://home.williamsadmin.co.uk/about/img/homestead.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0B0C11;--surface:#15171F;--border:#262A35;--text:#EEF1F6;--dim:#9AA1B2;
+    --keeper:#C9C27E;--fuel:#FF8A3D;--todo:#A78BFA;--gift:#F472B6;--good:#3DDC97;}
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  a{color:var(--todo);}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px;}
+  /* Top */
+  .hero{position:relative;overflow:hidden;padding:calc(56px + env(safe-area-inset-top)) 0 40px;text-align:center;
+    background:radial-gradient(circle at 10% 10%,#A49F6833,transparent 40%),radial-gradient(circle at 90% 5%,#FF8A3D2e,transparent 40%),
+               radial-gradient(circle at 15% 95%,#A78BFA30,transparent 45%),radial-gradient(circle at 90% 90%,#F472B630,transparent 45%);}
+  .hero img.icon{width:96px;height:96px;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.5);}
+  .hero h1{font-size:clamp(44px,9vw,72px);line-height:1;margin:20px 0 12px;letter-spacing:-.03em;font-weight:800;}
+  .hero p.lead{font-size:clamp(19px,3.6vw,24px);color:#C9CDD8;margin:0 auto;max-width:640px;}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px 0 28px;}
+  .chips a{font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px;background:#ffffff12;text-decoration:none;}
+  .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .btn{display:inline-block;font-weight:700;font-size:16px;padding:13px 22px;border-radius:14px;text-decoration:none;}
+  .btn.main{background:var(--todo);color:#170B33;}
+  .btn.ghost{border:1px solid var(--border);color:var(--text);background:#ffffff08;}
+  .hero .shot{margin:44px auto 0;max-width:270px;}
+  /* Sections */
+  section.app{display:grid;grid-template-columns:1fr;gap:28px;align-items:center;padding:56px 0;border-top:1px solid var(--border);}
+  @media (min-width:800px){
+    section.app{grid-template-columns:1fr 1fr;gap:56px;}
+    section.app.flip .shot{order:2;}
+  }
+  .tag{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;}
+  .tag img{width:34px;height:34px;border-radius:9px;}
+  h2{font-size:clamp(30px,5vw,42px);line-height:1.1;margin:12px 0 12px;letter-spacing:-.02em;}
+  section p{color:#C9CDD8;margin:0 0 14px;}
+  ul.ticks{list-style:none;padding:0;margin:16px 0 0;}
+  ul.ticks li{position:relative;padding-left:30px;margin:9px 0;color:#DCE0E8;}
+  ul.ticks li::before{content:'';position:absolute;left:0;top:7px;width:16px;height:16px;border-radius:50%;background:var(--c,var(--todo));opacity:.9;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8'/%3E%3C/svg%3E");}
+  ul.ticks li::after{content:'';position:absolute;left:5px;top:10px;width:5px;height:8px;border:solid #0B0C11;border-width:0 2px 2px 0;transform:rotate(45deg);}
+  /* Phone frame */
+  .shot{max-width:290px;margin:0 auto;width:100%;}
+  .phone{background:#000;border-radius:44px;padding:9px;box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1.5px #2B2F3A;}
+  .phone img{display:block;width:100%;height:auto;border-radius:36px;}
+  /* Extras */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:22px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px 18px 16px;}
+  .card h3{margin:0 0 6px;font-size:18px;}
+  .card p{margin:0;font-size:15.5px;color:var(--dim);}
+  .card .em{font-size:26px;display:block;margin-bottom:8px;}
+  .block{padding:56px 0;border-top:1px solid var(--border);}
+  .steps{counter-reset:s;display:grid;gap:12px;margin-top:20px;}
+  .steps .card{position:relative;padding-left:62px;}
+  .steps .card::before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:16px;width:30px;height:30px;border-radius:50%;
+    background:var(--todo);color:#170B33;font-weight:800;display:grid;place-items:center;font-size:15px;}
+  footer{border-top:1px solid var(--border);padding:30px 0 calc(40px + env(safe-area-inset-bottom));color:var(--dim);font-size:14.5px;text-align:center;}
+  footer a{color:var(--dim);}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="icon" src="img/homestead.png" alt="">
+    <h1>Homestead</h1>
+    <p class="lead">Your farm, car, jobs and presents, all in one app, shared with the people you live with.</p>
+    <div class="chips">
+      <a href="#keeper" style="color:var(--keeper)">Keeper</a>
+      <a href="#fuel" style="color:var(--fuel)">Fuel</a>
+      <a href="#todo" style="color:var(--todo)">To Do</a>
+      <a href="#occasions" style="color:var(--gift)">Occasions</a>
+    </div>
+    <div class="btns">
+      <a class="btn main" href="#get">How to get it</a>
+      <a class="btn ghost" href="https://home.williamsadmin.co.uk/">Open in your browser</a>
+    </div>
+    <div class="shot"><div class="phone"><img src="img/1-home.jpg" alt="Homestead's home screen: the four apps and the next 7 days" width="780" height="1594"></div></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="block" style="border-top:0;padding-top:24px;text-align:center;">
+    <h2>Four apps, one login</h2>
+    <p style="max-width:640px;margin:0 auto;">Homestead keeps the everyday things in one place: the hens and their eggs, what the car really costs, the jobs that need doing and the presents for every birthday. Use it on your phone or any computer, and everything stays in step.</p>
+  </section>
+
+  <section class="app" id="keeper">
+    <div class="shot"><div class="phone"><img src="img/4-keeper.jpg" alt="Keeper: a coop with each hen's breed, age and expected eggs" width="780" height="1594" loading="lazy"></div></div>
+    <div style="--c:var(--keeper)">
+      <span class="tag" style="color:var(--keeper)"><img src="../icons/keeper.png" alt="">Keeper</span>
+      <h2>Look after your flock</h2>
+      <p>Everything about your animals, from the first egg to the vet's visit.</p>
+      <ul class="ticks">
+        <li>A record for every hen, duck, sheep, goat or cow: breed, age, tag and parents</li>
+        <li>Log each day's eggs and see weekly totals and averages</li>
+        <li>Egg sales, customers and who still owes you</li>
+        <li>Health checks, treatments and withdrawal dates</li>
+        <li>Purchases and running costs</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="app flip" id="fuel">
+    <div class="shot"><div class="phone"><img src="img/3-fuel.jpg" alt="Fuel: average MPG, cost per mile and totals" width="780" height="1594" loading="lazy"></div></div>
+    <div style="--c:var(--fuel)">
+      <span class="tag" style="color:var(--fuel)"><img src="../icons/fuel.png" alt="">Fuel</span>
+      <h2>Know what your car really costs</h2>
+      <p>Log a fill-up at the pump in a few seconds; Fuel works out the rest.</p>
+      <ul class="ticks">
+        <li>Average MPG, best and worst tanks</li>
+        <li>Cost per mile, per fill and per month</li>
+        <li>More than one car, shared with whoever drives it</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="app" id="todo">
+    <div class="shot"><div class="phone"><img src="img/2-todo.jpg" alt="To Do: tasks in priority order, with deadlines" width="780" height="1594" loading="lazy"></div></div>
+    <div style="--c:var(--todo)">
+      <span class="tag" style="color:var(--todo)"><img src="../icons/todo.png" alt="">To Do</span>
+      <h2>Every job, in the right order</h2>
+      <p>Give a task a deadline and To Do moves it up the list as the day gets closer, so the urgent things are always at the top.</p>
+      <ul class="ticks">
+        <li>Categories, deadlines with times, and repeating jobs like bin day</li>
+        <li>A calendar of everything that's due</li>
+        <li>Add your deadlines to your phone's own calendar</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="app flip" id="occasions">
+    <div class="shot"><div class="phone"><img src="img/5-occasions.jpg" alt="Occasions: a Christmas list with budget, spent and left" width="780" height="1594" loading="lazy"></div></div>
+    <div style="--c:var(--gift)">
+      <span class="tag" style="color:var(--gift)"><img src="../icons/gift.png" alt="">Occasions</span>
+      <h2>Presents sorted for every occasion</h2>
+      <p>A list for each birthday, Christmas or celebration, with a budget for everyone on it.</p>
+      <ul class="ticks">
+        <li>Ideas, what's bought, wrapped and delivered</li>
+        <li>See how much is left in each person's budget</li>
+        <li>Share a list so nobody buys the same present twice</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="app" id="friends">
+    <div class="shot"><div class="phone"><img src="img/6-friends.jpg" alt="Friends: add family by username" width="780" height="1594" loading="lazy"></div></div>
+    <div style="--c:var(--good)">
+      <span class="tag" style="color:var(--good)"><img src="img/homestead.png" alt="">Friends</span>
+      <h2>Share with your family</h2>
+      <p>Choose a username and add each other as friends. Then share with a tap: an Occasions list, a car in Fuel or your farm in Keeper.</p>
+      <ul class="ticks">
+        <li>Only the people you choose see what you share</li>
+        <li>Remove a friend and the sharing stops straight away</li>
+        <li>Block anyone you don't want requests from</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>And on your phone</h2>
+    <div class="grid">
+      <div class="card"><span class="em">📅</span><h3>Next 7 days</h3><p>Everything coming up from every app, on one screen.</p></div>
+      <div class="card"><span class="em">🔔</span><h3>Reminders</h3><p>A daily summary, and a nudge before deadlines and birthdays.</p></div>
+      <div class="card"><span class="em">🧩</span><h3>Widgets</h3><p>Eggs, fuel, jobs and the week ahead on your home screen.</p></div>
+      <div class="card"><span class="em">📶</span><h3>Works without signal</h3><p>Keep logging in the field; it catches up when you're back online.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="get">
+    <h2>How to get it</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Android</h3>
+        <p>Homestead is being tested on Google Play. Send the Gmail address your phone uses to whoever shared this page with you. Once you're added, open the tester link they send, tap <b>Accept</b>, then <b>Download it on Google Play</b>.</p>
+      </div>
+      <div class="card">
+        <h3>iPhone</h3>
+        <p>The iPhone app is still being tested. Until it's in the App Store, open <a href="https://home.williamsadmin.co.uk/">home.williamsadmin.co.uk</a> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. It does everything except widgets and reminders.</p>
+      </div>
+      <div class="card">
+        <h3>Computer</h3>
+        <p>Go to <a href="https://home.williamsadmin.co.uk/">home.williamsadmin.co.uk</a> in any browser. It's the same account and the same information.</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:48px;">Getting started</h2>
+    <div class="steps">
+      <div class="card"><h3>Create your account</h3><p>Open Homestead and go to <b>Account</b>. One email and password works in every app.</p></div>
+      <div class="card"><h3>Pick the apps you want</h3><p>Turn on just the ones you'll use: Keeper, Fuel, To Do or Occasions.</p></div>
+      <div class="card"><h3>Choose a username</h3><p>In <b>Friends</b>, choose a username and share it, so family can add you.</p></div>
+      <div class="card"><h3>Share</h3><p>Open a list, a car or your farm and pick a friend to share it with.</p></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Free, with no adverts and no tracking.
+    <a href="../privacy/">Privacy policy</a> · <a href="mailto:contact@williamsadmin.co.uk">contact@williamsadmin.co.uk</a><br>
+    Homestead by Williams Administration
+  </div>
+</footer>
+
+</body>
+</html>

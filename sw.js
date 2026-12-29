@@ -1,5 +1,5 @@
 // Home service worker: makes the app installable and lets it open offline.
-const CACHE = 'home-v28';
+const CACHE = 'home-v29';
 const SHELL = [
   './',
   './index.html',
@@ -47,15 +47,21 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
 
   // Pages: network first so updates show straight away, cached copy when offline.
+  // Only Home itself is saved as Home: other pages (privacy, about, add/)
+  // are kept under their own address.
   if (req.mode === 'navigate') {
+    const scope = new URL(self.registration.scope).pathname;
+    const isHome = url.pathname === scope || url.pathname === scope + 'index.html';
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(isHome ? './index.html' : req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(isHome ? './index.html' : req).then((r) => r || caches.match('./index.html')))
     );
     return;
   }
