@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Wishlists</title>
+<meta name="description" content="Make a wishlist and send it to anyone. They reserve what they're buying, so nothing gets bought twice.">
+<meta name="theme-color" content="#0C1214">
+<link rel="icon" href="../icons/wishlist.png">
+<link rel="apple-touch-icon" href="../icons/wishlist.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wishlists">
+<meta property="og:title" content="A wishlist for you">
+<meta property="og:description" content="Have a look, and reserve what you're getting so nobody buys the same thing.">
+<meta property="og:image" content="https://home.williamsadmin.co.uk/icons/wishlist.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../offline.js"></script>
+<style>
+  :root{
+    --bg:#0C1214; --surface:#131C1E; --surface-2:#1A2628; --border:#273638;
+    --text:#EEF5F4; --dim:#93A5A6; --accent:#2DD4BF; --accent-soft:rgba(45,212,191,.13);
+    --ink:#04211D; --good:#3DDC97; --bad:#FF6B6B; --gold:#F5C451;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;}
+  h1{font-size:28px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em;overflow-wrap:anywhere;}
+  h2{font-size:18px;font-weight:700;margin:0 0 12px;}
+  h3{font-size:15px;font-weight:800;margin:0 0 6px;}
+  .sub{color:var(--dim);margin:0 0 14px;font-size:14px;}
+  button{font-family:inherit;}
+  a{color:var(--accent);}
+  [hidden]{display:none !important;}
+
+  .app-header{position:sticky;top:0;z-index:20;background:rgba(12,18,20,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;}
+  .app-header-inner{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;}
+  .brand img{width:28px;height:28px;border-radius:8px;}
+  .head-link{background:none;border:0;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0;text-decoration:none;}
+  .main{max-width:560px;margin:0 auto;padding:16px 16px calc(60px + env(safe-area-inset-bottom));}
+  .back{background:none;border:0;color:var(--accent);font-weight:700;font-size:15px;padding:4px 0;margin:0 0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}
+  .back svg{width:18px;height:18px;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;}
+  .section-title{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:22px 2px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .section-title button{letter-spacing:0;text-transform:none;}
+  .empty{color:var(--dim);text-align:center;padding:24px 8px;font-size:14px;}
+
+  .field{margin-bottom:12px;min-width:0;}
+  label.lbl{display:block;font-size:13px;color:var(--dim);margin:0 0 6px;font-weight:600;}
+  input,select,textarea{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;font-size:16px;padding:11px 12px;}
+  input::placeholder,textarea::placeholder{color:#5F7374;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent;}
+  input[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px;}
+  textarea{min-height:64px;resize:vertical;}
+  .money{position:relative;}
+  .money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim);font-weight:600;pointer-events:none;}
+  .money input{padding-left:26px;}
+  .with-btn{display:grid;grid-template-columns:1fr auto;gap:8px;}
+  .check{display:flex;gap:10px;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-bottom:12px;cursor:pointer;font-weight:600;font-size:14px;}
+  .check input{width:20px;height:20px;margin:0;accent-color:var(--accent);flex-shrink:0;}
+  .check small{display:block;color:var(--dim);font-weight:500;font-size:12.5px;}
+  .btn{display:block;width:100%;background:var(--accent);color:var(--ink);border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;text-align:center;text-decoration:none;}
+  .btn:active{transform:translateY(1px);}
+  .btn:disabled{opacity:.55;cursor:default;}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn.danger{background:transparent;color:var(--bad);border:1px solid rgba(255,107,107,.4);}
+  .btn.small{display:inline-block;width:auto;padding:8px 14px;font-size:14px;border-radius:10px;}
+  .btn + .btn{margin-top:10px;}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+  .btn-row .btn + .btn{margin-top:0;}
+  .link-btn{background:none;border:0;color:var(--accent);font-weight:700;font-size:14px;padding:6px 0;cursor:pointer;}
+  .status{font-size:13.5px;min-height:18px;margin-top:10px;}
+  .note{color:var(--dim);font-size:13px;margin-top:6px;}
+  .seg{display:flex;gap:3px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:3px;margin-bottom:14px;}
+  .seg button{flex:1;background:none;border:0;border-radius:7px;color:var(--dim);font-size:14px;font-weight:700;padding:9px 4px;cursor:pointer;}
+  .seg button.active{background:var(--accent);color:var(--ink);}
+
+  /* Lists */
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:8px;color:var(--text);cursor:pointer;font-size:15px;}
+  .row-main{flex:1;min-width:0;}
+  .row-title{font-weight:800;overflow-wrap:anywhere;}
+  .row-meta{color:var(--dim);font-size:13px;margin-top:2px;}
+  .row-right{flex-shrink:0;color:var(--dim);font-size:13px;font-weight:700;text-align:right;}
+  .row svg.chev{width:18px;height:18px;color:var(--dim);flex-shrink:0;}
+
+  /* Items */
+  .item{display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:8px;}
+  .item.tap{cursor:pointer;}
+  .thumb{width:64px;height:64px;border-radius:10px;background:#fff;flex-shrink:0;object-fit:contain;}
+  .thumb.none{background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--dim);}
+  .thumb.none svg{width:26px;height:26px;}
+  .item-main{flex:1;min-width:0;}
+  .item-title{font-weight:700;overflow-wrap:anywhere;}
+  .item-meta{color:var(--dim);font-size:13px;margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 10px;}
+  .item-meta b{color:var(--text);font-weight:800;}
+  .item-meta a{font-weight:700;text-decoration:none;}
+  .item-note{color:var(--dim);font-size:13px;margin-top:4px;overflow-wrap:anywhere;}
+  .item-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;vertical-align:2px;}
+  .tag.want{background:rgba(245,196,81,.14);color:var(--gold);}
+  .tag.res{background:var(--accent-soft);color:var(--accent);}
+  .reserve{background:var(--accent);color:var(--ink);border:0;border-radius:999px;font-weight:800;font-size:13.5px;padding:7px 14px;cursor:pointer;}
+  .reserve.mine{background:transparent;color:var(--accent);border:1px solid rgba(45,212,191,.5);}
+  .item.taken{opacity:.55;}
+  .item.taken .item-title{text-decoration:line-through;}
+  .item.yours{border-color:rgba(45,212,191,.45);}
+  details.taken-group{margin-top:14px;}
+  details.taken-group summary{cursor:pointer;color:var(--dim);font-size:13px;font-weight:700;list-style:none;padding:8px 2px;}
+  details.taken-group summary::-webkit-details-marker{display:none;}
+
+  /* Sharing and surprise */
+  .share-link{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0;}
+  .share-link input{font-size:13.5px;color:var(--dim);}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .chip{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;color:var(--text);font-size:13.5px;font-weight:600;padding:6px 12px;cursor:pointer;}
+  .chip.sent{border-color:rgba(45,212,191,.5);color:var(--accent);cursor:default;}
+  .switch{display:flex;align-items:center;gap:12px;cursor:pointer;}
+  .switch span{flex:1;}
+  .switch small{display:block;color:var(--dim);font-size:13px;margin-top:2px;}
+  .switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);position:relative;cursor:pointer;flex-shrink:0;padding:0;transition:background .15s;}
+  .switch input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;}
+  .switch input:checked{background:var(--accent);border-color:var(--accent);}
+  .switch input:checked::after{transform:translateX(20px);}
+  .banner{background:var(--accent-soft);border:1px solid rgba(45,212,191,.35);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;}
+  .banner.warn{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.4);color:#FFC2C2;}
+  .pic-preview{display:flex;align-items:center;gap:10px;margin-top:8px;}
+  .pic-preview img{width:72px;height:72px;border-radius:10px;background:#fff;object-fit:contain;}
+  .fill-note{font-size:13px;margin-top:6px;color:var(--dim);}
+  .fill-note.ok{color:var(--accent);}
+
+  /* The list as givers see it */
+  .wl-head{margin-bottom:16px;}
+  .wl-head .from{color:var(--dim);font-size:14px;}
+  .wl-head .when{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:4px 10px;}
+  .wl-note{white-space:pre-wrap;}
+
+  /* Sheet */
+  .sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;}
+  .sheet{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--border);border-bottom:0;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;}
+  @media (min-width:600px){ .sheet-bg{align-items:center;} .sheet{border-radius:20px;border-bottom:1px solid var(--border);} }
+  .sheet .or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12.5px;font-weight:700;margin:14px 0;}
+  .sheet .or::before,.sheet .or::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));width:min(92vw,420px);background:#1F2E30;border:1px solid #33494B;border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
+  .toast.error{border-color:rgba(255,107,107,.5);color:#FFC2C2;}
+
+  .auth{max-width:400px;margin:0 auto;padding:calc(56px + env(safe-area-inset-top)) 18px 40px;}
+  .auth .logo{width:64px;height:64px;border-radius:18px;margin-bottom:18px;}
+  .auth-links{display:flex;justify-content:center;gap:6px;margin-top:14px;color:var(--dim);font-size:14px;flex-wrap:wrap;}
+  .auth-links a{color:var(--accent);font-weight:700;cursor:pointer;}
+  #auth-screen,#app-screen,#view-screen{display:none;}
+</style>
+</head>
+<body>
+
+<!-- LOG IN (for your own lists) -->
+<div id="auth-screen" class="auth">
+  <img src="../icons/wishlist.png" alt="" class="logo">
+  <h1 id="auth-title">Log in</h1>
+  <p class="sub">Make a wishlist and send it to anyone. They reserve what they're buying, so nothing gets bought twice.</p>
+  <div class="card">
+    <form id="auth-form" method="post" action="#" onsubmit="event.preventDefault(); submitAuth('auth');">
+      <div class="field"><label class="lbl" for="auth-email">Email</label><input type="email" id="auth-email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label class="lbl" for="auth-password">Password</label><input type="password" id="auth-password" name="password" autocomplete="current-password"></div>
+      <button class="btn" id="auth-submit-btn" type="submit">Log in</button>
+    </form>
+    <div class="status" id="auth-status"></div>
+    <div class="auth-links" id="auth-toggle">Don't have an account? <a onclick="toggleAuthMode()">Sign up</a></div>
+    <div class="auth-links"><a href="https://home.williamsadmin.co.uk/#account">Forgot password?</a></div>
+  </div>
+  <p class="sub" style="text-align:center;font-size:13px;">Already use Homestead or another Williams Administration app? Log in with the same email and password.</p>
+</div>
+
+<!-- YOUR LISTS -->
+<div id="app-screen">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="brand"><img src="../icons/wishlist.png" alt="">Wishlists</div>
+      <button class="head-link" onclick="logout()" id="logout-btn">Log out</button>
+    </div>
+  </header>
+  <main class="main">
+    <!-- Lists -->
+    <section id="v-lists">
+      <h1>Wishlists</h1>
+      <p class="sub">Make a list, send it to anyone, and let them reserve what they're getting.</p>
+      <div class="seg" role="tablist">
+        <button class="active" id="seg-mine" onclick="showLists('mine')">My lists</button>
+        <button id="seg-sent" onclick="showLists('sent')">Sent to me</button>
+      </div>
+      <div id="lists-mine">
+        <button class="btn" onclick="editList(null)">+ New wishlist</button>
+        <div id="my-lists" style="margin-top:14px;"></div>
+      </div>
+      <div id="lists-sent" hidden>
+        <div id="sent-lists"></div>
+      </div>
+    </section>
+
+    <!-- One of your lists -->
+    <section id="v-list" hidden>
+      <button class="back" onclick="go('lists')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Wishlists</button>
+      <div id="list-head"></div>
+      <div class="card" id="share-card"></div>
+      <div class="card">
+        <label class="switch"><span><strong>Keep it a surprise</strong><small id="surprise-note">You won't see what's been reserved, or by whom.</small></span><input type="checkbox" id="surprise" onchange="setSurprise(this.checked)"></label>
+      </div>
+      <div class="section-title"><span id="items-count">Items</span><button class="link-btn" onclick="editItem(null)">+ Add</button></div>
+      <div id="items"></div>
+    </section>
+
+    <!-- New or edit list -->
+    <section id="v-list-form" hidden>
+      <button class="back" onclick="cancelListForm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</button>
+      <h1 id="lf-title">New wishlist</h1>
+      <div class="card">
+        <div class="field"><label class="lbl" for="lf-name">Name</label><input id="lf-name" maxlength="120" placeholder="e.g. My birthday, Christmas"></div>
+        <div class="field"><label class="lbl" for="lf-date">Date (optional)</label><input type="date" id="lf-date"></div>
+        <div class="field"><label class="lbl" for="lf-note">A note for everyone (optional)</label><textarea id="lf-note" maxlength="1000" placeholder="e.g. Sizes: shoes 9, tops medium"></textarea></div>
+        <button class="btn" id="lf-save" onclick="saveList()">Save</button>
+        <button class="btn danger" id="lf-delete" onclick="deleteList()" hidden>Delete this wishlist</button>
+        <div class="status" id="lf-status"></div>
+      </div>
+    </section>
+
+    <!-- New or edit item -->
+    <section id="v-item-form" hidden>
+      <button class="back" onclick="go('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</button>
+      <h1 id="if-title">Add something</h1>
+      <div class="card">
+        <div class="field">
+          <label class="lbl" for="if-url">Link (optional)</label>
+          <div class="with-btn"><input id="if-url" type="url" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="Paste a link from Amazon, eBay or any shop"><button class="btn small ghost" id="if-fill" onclick="fillFromLink(true)">Fill in</button></div>
+          <div class="fill-note" id="if-fill-note">Paste a link and the name, price and picture fill in by themselves.</div>
+        </div>
+        <div class="field"><label class="lbl" for="if-name">What is it?</label><input id="if-name" maxlength="200" placeholder="e.g. Walking boots"></div>
+        <div class="field"><label class="lbl" for="if-price">Price (optional)</label><div class="money"><span>£</span><input id="if-price" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div></div>
+        <div class="field"><label class="lbl" for="if-note">Size, colour or anything else (optional)</label><input id="if-note" maxlength="500" placeholder="e.g. Size 9, any colour but pink"></div>
+        <div class="field" id="if-pic-field" hidden>
+          <label class="lbl">Picture</label>
+          <div class="pic-preview"><img id="if-pic" alt=""><button class="link-btn" onclick="setPicture(null)">Remove picture</button></div>
+        </div>
+        <label class="check"><input type="checkbox" id="if-want"><span>Most wanted<small>Shown at the top, with a star</small></span></label>
+        <button class="btn" id="if-save" onclick="saveItem()">Save</button>
+        <button class="btn danger" id="if-delete" onclick="deleteItem()" hidden>Remove from the list</button>
+        <div class="status" id="if-status"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- A LIST SENT TO YOU (anyone with the link, logged in or not) -->
+<div id="view-screen">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="brand"><img src="../icons/wishlist.png" alt="">Wishlists</div>
+      <button class="head-link" id="view-mine-btn" onclick="leaveView()">Your lists</button>
+    </div>
+  </header>
+  <main class="main" id="view-main"></main>
+</div>
+
+<div id="sheet" class="sheet-bg" hidden onclick="if(event.target === this) closeSheet()"><div class="sheet" id="sheet-body"></div></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+// ---------- SUPABASE ----------
+const SUPABASE_URL = 'https://hiaqlvjsbxhiqgxkyclt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Yge5Ho0X4NPg6UK4aEfcgw_XJhN3Mpa';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// The address people are sent (the website, even from inside the app).
+const SHARE_BASE = 'https://home.williamsadmin.co.uk/wishlist/?l=';
+
+// ---------- STATE ----------
+let user = null, isSignup = false;
+let lists = [], items = [], counts = {};
+let currentList = null, editingList = null, editingItem = null;
+let picture = null;          // the item form's picture address
+let reservations = [];       // who reserved what (surprise off only)
+let sentTo = [];             // who a list has been sent to
+let friends = null;          // Home → Friends
+let viewCode = null, view = null;   // a list opened from its link
+
+// ---------- HELPERS ----------
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function plural(n, w, many){ return `${n} ${n === 1 ? w : (many || w + 's')}`; }
+function money(n){
+  if(n == null || n === '') return '';
+  const v = Number(n);
+  return '£' + (Number.isInteger(v) ? v.toLocaleString('en-GB') : v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+}
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function daysUntil(s){ return Math.round((Date.parse(s + 'T00:00:00Z') - Date.parse(todayStr() + 'T00:00:00Z')) / 86400000); }
+function fmtDate(s){
+  const d = new Date(s + 'T00:00:00Z');
+  const o = x => d.toLocaleDateString('en-GB', { ...x, timeZone: 'UTC' });
+  return `${o({ weekday: 'short' })} ${d.getUTCDate()} ${o({ month: 'long' })}${s.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + s.slice(0, 4) : ''}`;
+}
+function whenText(s){
+  if(!s) return '';
+  const d = daysUntil(s);
+  return fmtDate(s) + (d === 0 ? ' · today' : d === 1 ? ' · tomorrow' : d > 1 && d <= 60 ? ` · in ${d} days` : '');
+}
+function safeUrl(u){ return /^https?:\/\//i.test(u || '') ? u : ''; }
+function siteName(u){ try{ return new URL(u).hostname.replace(/^www\./, ''); } catch(e){ return ''; } }
+function setStatus(id, msg, bad){ const el = $(id); el.textContent = msg || ''; el.style.color = bad ? 'var(--bad)' : 'var(--dim)'; }
+let toastTimer;
+function toast(msg, bad){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' error' : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+function errText(e){
+  const m = (e && e.message) || String(e || '');
+  if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
+  return m.replace(/^.*?: /, '') || 'Something went wrong. Try again.';
+}
+const ICON_GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+function thumb(url){
+  return safeUrl(url)
+    ? `<img class="thumb" src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;thumb none&quot;>${ICON_GIFT.replace(/"/g, '&quot;')}</div>'">`
+    : `<div class="thumb none">${ICON_GIFT}</div>`;
+}
+
+// ---------- SCREENS ----------
+function screen(which){
+  $('auth-screen').style.display = which === 'auth' ? 'block' : 'none';
+  $('app-screen').style.display = which === 'app' ? 'block' : 'none';
+  $('view-screen').style.display = which === 'view' ? 'block' : 'none';
+}
+function go(v){
+  ['lists', 'list', 'list-form', 'item-form'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  window.scrollTo(0, 0);
+  if(v === 'lists') renderLists();
+  if(v === 'list') renderList();
+}
+
+// ---------- LOG IN ----------
+function toggleAuthMode(){
+  isSignup = !isSignup;
+  $('auth-title').textContent = isSignup ? 'Sign up' : 'Log in';
+  $('auth-submit-btn').textContent = isSignup ? 'Sign up' : 'Log in';
+  $('auth-password').autocomplete = isSignup ? 'new-password' : 'current-password';   // phones suggest a strong one
+  $('auth-toggle').innerHTML = isSignup
+    ? 'Already have an account? <a onclick="toggleAuthMode()">Log in</a>'
+    : "Don't have an account? <a onclick=\"toggleAuthMode()\">Sign up</a>";
+  setStatus('auth-status', '');
+}
+// From the log in screen, or the log in box when reserving ('rs').
+async function submitAuth(where){
+  const email = $(where + '-email').value.trim().toLowerCase();
+  const password = $(where + '-password').value;
+  const st = where + '-status';
+  const signup = where === 'auth' && isSignup;
+  if(!email || !password){ setStatus(st, 'Enter both your email and password.', true); return false; }
+  setStatus(st, signup ? 'Signing up…' : 'Logging in…');
+  const r = signup
+    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: 'https://home.williamsadmin.co.uk/' } })
+    : await sb.auth.signInWithPassword({ email, password });
+  if(r.error){ setStatus(st, r.error.message, true); return false; }
+  if(signup && !r.data.session){ setStatus(st, 'Account created. Check your email to confirm it, then log in.'); return false; }
+  user = r.data.session.user;
+  setStatus(st, '');
+  if(where === 'auth') await openMine();
+  return true;
+}
+async function logout(){
+  await sb.auth.signOut();
+  user = null; lists = []; items = [];
+  screen('auth');
+}
+
+// ---------- YOUR LISTS ----------
+async function openMine(){
+  if(viewCode){ viewCode = null; history.replaceState(null, '', location.pathname); }
+  screen('app');
+  await loadMine();
+  go('lists');
+  // Straight to one list: #list=<id>
+  const m = location.hash.match(/^#list=([\w-]+)$/);
+  if(m && lists.some(l => l.id === m[1])){ history.replaceState(null, '', location.pathname); openList(m[1]); }
+}
+async function loadMine(){
+  const [l, i] = await Promise.all([
+    sb.from('wishlists').select('*').eq('owner_id', user.id),
+    sb.from('wishlist_items').select('*').eq('owner_id', user.id)
+  ]);
+  if(l.error){ toast(/wishlists/.test(l.error.message) ? 'Wishlists isn\'t set up yet. Run homestead-wishlists.sql in Supabase.' : errText(l.error), true); }
+  lists = l.data || [];
+  items = i.data || [];
+  const c = await sb.rpc('wishlist_reserved_counts');
+  counts = c.error ? {} : (c.data || {});
+}
+function sortLists(a, b){
+  const ad = a.occasion_date && daysUntil(a.occasion_date) >= 0 ? a.occasion_date : '9999';
+  const bd = b.occasion_date && daysUntil(b.occasion_date) >= 0 ? b.occasion_date : '9999';
+  return ad.localeCompare(bd) || a.title.localeCompare(b.title);
+}
+function showLists(which){
+  $('seg-mine').classList.toggle('active', which === 'mine');
+  $('seg-sent').classList.toggle('active', which === 'sent');
+  $('lists-mine').hidden = which !== 'mine';
+  $('lists-sent').hidden = which !== 'sent';
+  if(which === 'sent') loadSent();
+}
+function renderLists(){
+  const box = $('my-lists');
+  if(!lists.length){ box.innerHTML = '<div class="empty">No wishlists yet. Make one for a birthday, Christmas or anything else.</div>'; return; }
+  box.innerHTML = [...lists].sort(sortLists).map(l => {
+    const n = items.filter(i => i.list_id === l.id).length;
+    const r = counts[l.id] || 0;
+    const meta = [plural(n, 'thing'), l.occasion_date ? whenText(l.occasion_date) : ''].filter(Boolean).join(' · ');
+    const right = l.surprise ? '' : r ? `${r} reserved` : '';
+    return `<button class="row" onclick="openList('${l.id}')"><span class="row-main"><span class="row-title">${esc(l.title)}</span><div class="row-meta">${esc(meta)}</div></span>${right ? `<span class="row-right">${right}</span>` : ''}${CHEV}</button>`;
+  }).join('');
+}
+async function loadSent(){
+  const box = $('sent-lists');
+  box.innerHTML = '<div class="empty">Loading…</div>';
+  const { data, error } = await sb.rpc('wishlist_sent_to_me');
+  if(error){ box.innerHTML = `<div class="empty">${esc(errText(error))}</div>`; return; }
+  box.innerHTML = !data.length
+    ? '<div class="empty">Wishlists people send you appear here: from a link, or sent to you as a Homestead friend.</div>'
+    : data.map(l => `<button class="row" onclick="openView('${esc(l.share_code)}')"><span class="row-main"><span class="row-title">${esc(l.title)}</span><div class="row-meta">${esc(['From ' + l.owner_name, l.occasion_date ? whenText(l.occasion_date) : ''].filter(Boolean).join(' · '))}</div></span>${l.mine ? `<span class="row-right" style="color:var(--accent)">${l.mine} reserved<br>by you</span>` : ''}${CHEV}</button>`).join('');
+}
+
+// ---------- ONE LIST ----------
+async function openList(id){
+  currentList = lists.find(l => l.id === id);
+  if(!currentList) return;
+  reservations = []; sentTo = [];
+  go('list');
+  const [r, s] = await Promise.all([
+    currentList.surprise ? Promise.resolve({ data: [] }) : sb.rpc('wishlist_owner_reservations', { p_list: id }),
+    sb.rpc('wishlist_sent_to', { p_list: id })
+  ]);
+  if(currentList && currentList.id === id){
+    reservations = r.error ? [] : (r.data || []);
+    sentTo = s.error ? [] : (s.data || []);
+    renderList();
+  }
+}
+function listItems(id){
+  return items.filter(i => i.list_id === id).sort((a, b) => (b.most_wanted - a.most_wanted) || (a.sort - b.sort) || a.created_at.localeCompare(b.created_at));
+}
+function renderList(){
+  const l = currentList;
+  if(!l) return;
+  $('list-head').innerHTML = `<h1>${esc(l.title)}</h1>
+    <p class="sub">${esc(l.occasion_date ? whenText(l.occasion_date) : 'No date')} · <button class="link-btn" onclick="editList('${l.id}')">Edit</button></p>
+    ${l.note ? `<p class="sub wl-note">${esc(l.note)}</p>` : ''}`;
+  renderShare();
+  $('surprise').checked = l.surprise;
+  $('surprise-note').textContent = l.surprise ? "You won't see what's been reserved, or by whom." : 'You can see who has reserved what. Turn this back on to hide it.';
+  const its = listItems(l.id);
+  $('items-count').textContent = its.length ? plural(its.length, 'thing') : 'Items';
+  $('items').innerHTML = its.length ? its.map(i => {
+    const r = reservations.find(x => x.item_id === i.id);
+    return `<div class="item tap${r ? ' yours' : ''}" onclick="editItem('${i.id}')">${thumb(i.image_url)}
+      <div class="item-main"><div class="item-title">${i.most_wanted ? '<span class="tag want">★ Most wanted</span> ' : ''}${esc(i.title)}</div>
+      <div class="item-meta">${i.price != null ? `<b>${money(i.price)}</b>` : ''}${safeUrl(i.url) ? `<span>${esc(siteName(i.url))}</span>` : ''}</div>
+      ${i.note ? `<div class="item-note">${esc(i.note)}</div>` : ''}
+      ${r ? `<div class="item-actions"><span class="tag res">Reserved by ${esc(r.name)}${r.guest ? ' (guest)' : ''}</span></div>` : ''}</div></div>`;
+  }).join('') : '<div class="empty">Nothing on it yet. Tap + Add, and paste a link from any shop to fill it in.</div>';
+}
+function renderShare(){
+  const l = currentList;
+  const link = SHARE_BASE + l.share_code;
+  const fr = (friends || []);
+  const sentIds = sentTo.map(s => s.user_id);
+  $('share-card').innerHTML = `<h3>Send it to people</h3>
+    <p class="sub" style="margin:0;">Anyone with the link can see it and reserve things. They don't need an account.</p>
+    <div class="share-link"><input readonly value="${esc(link)}" onclick="this.select()" aria-label="Link to this wishlist"><button class="btn small" onclick="shareLink()">${navigator.share ? 'Share' : 'Copy'}</button></div>
+    <div id="friend-chips">${friends === null ? '' : fr.length ? '<div class="note">Or send it to a Homestead friend:</div><div class="chips">' + fr.map(f => {
+      const sent = sentTo.some(s => s.name === (f.display_name || f.username));
+      return `<button class="chip${sent ? ' sent' : ''}" ${sent ? 'disabled' : ''} onclick="sendToFriend('${f.id}', this)">${sent ? '✓ ' : ''}${esc(f.display_name || '@' + f.username)}</button>`;
+    }).join('') + '</div>' : '<div class="note">Add family in Home → Friends to send it to them here too.</div>'}</div>
+    ${sentTo.length ? `<div class="note">It's in Wishlists for: ${esc(sentTo.map(s => s.name).join(', '))}.</div>` : ''}
+    <div class="note"><button class="link-btn" style="font-size:13px;" onclick="newLink()">Make a new link</button> if it went to the wrong person. The old one stops working.</div>`;
+  if(friends === null) loadFriends();
+}
+async function loadFriends(){
+  const { data, error } = await sb.rpc('homestead_friends_list');
+  friends = error || !Array.isArray(data) ? [] : data.filter(f => f.status === 'accepted');
+  if(currentList && !$('v-list').hidden) renderShare();
+}
+async function shareLink(){
+  const l = currentList, link = SHARE_BASE + l.share_code;
+  if(navigator.share){
+    try{ await navigator.share({ title: l.title, text: `My wishlist: ${l.title}. Reserve what you're getting so nobody buys the same thing.`, url: link }); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  try{ await navigator.clipboard.writeText(link); toast('Link copied. Paste it into a message.'); }
+  catch(e){ toast('Press and hold the link to copy it.'); }
+}
+async function sendToFriend(fid, btn){
+  btn.disabled = true;
+  const { data, error } = await sb.rpc('wishlist_send', { p_list: currentList.id, p_friend: fid });
+  if(error){ btn.disabled = false; toast(errText(error), true); return; }
+  toast(`Sent to ${data.name}. It's in their Wishlists now.`);
+  const s = await sb.rpc('wishlist_sent_to', { p_list: currentList.id });
+  if(!s.error) sentTo = s.data || [];
+  renderShare();
+}
+async function newLink(){
+  if(!confirm('Make a new link for this list?\n\nThe old link stops working, so send the new one to everyone who should have it.')) return;
+  const { data, error } = await sb.rpc('wishlist_new_link', { p_list: currentList.id });
+  if(error){ toast(errText(error), true); return; }
+  currentList.share_code = data;
+  renderShare();
+  toast('New link made.');
+}
+async function setSurprise(on){
+  const l = currentList;
+  if(!on && !confirm("Show who's reserved what?\n\nThis spoils the surprise: you'll see what people are getting you.")){ $('surprise').checked = true; return; }
+  const { error } = await sb.from('wishlists').update({ surprise: on, updated_at: new Date().toISOString() }).eq('id', l.id);
+  if(error){ $('surprise').checked = l.surprise; toast(errText(error), true); return; }
+  l.surprise = on;
+  reservations = [];
+  if(!on){ const r = await sb.rpc('wishlist_owner_reservations', { p_list: l.id }); reservations = r.error ? [] : (r.data || []); }
+  renderList();
+}
+
+// ---------- LIST FORM ----------
+function editList(id){
+  editingList = id ? lists.find(l => l.id === id) : null;
+  $('lf-title').textContent = editingList ? 'Edit wishlist' : 'New wishlist';
+  $('lf-name').value = editingList ? editingList.title : '';
+  $('lf-date').value = editingList && editingList.occasion_date ? editingList.occasion_date : '';
+  $('lf-note').value = editingList && editingList.note ? editingList.note : '';
+  $('lf-delete').hidden = !editingList;
+  setStatus('lf-status', '');
+  go('list-form');
+  if(!editingList) $('lf-name').focus();
+}
+function cancelListForm(){ go(editingList ? 'list' : 'lists'); }
+async function saveList(){
+  const title = $('lf-name').value.trim();
+  if(!title){ setStatus('lf-status', 'Give it a name.', true); return; }
+  const row = { title, occasion_date: $('lf-date').value || null, note: $('lf-note').value.trim() || null, updated_at: new Date().toISOString() };
+  $('lf-save').disabled = true;
+  let res;
+  if(editingList) res = await sb.from('wishlists').update(row).eq('id', editingList.id).select();
+  else res = await sb.from('wishlists').insert({ ...row, owner_id: user.id }).select();
+  $('lf-save').disabled = false;
+  if(res.error){ setStatus('lf-status', errText(res.error), true); return; }
+  const saved = res.data && res.data[0];
+  if(editingList){ Object.assign(editingList, row); openList(editingList.id); }
+  else if(saved && saved.share_code){ lists.push(saved); openList(saved.id); }
+  else { await loadMine(); const l = lists.find(x => x.title === title); l ? openList(l.id) : go('lists'); }
+}
+async function deleteList(){
+  const l = editingList;
+  const n = items.filter(i => i.list_id === l.id).length;
+  if(!confirm(`Delete "${l.title}"${n ? ` and the ${plural(n, 'thing')} on it` : ''}?\n\nAnyone you sent it to won't be able to see it any more.`)) return;
+  const { error } = await sb.from('wishlists').delete().eq('id', l.id);
+  if(error){ setStatus('lf-status', errText(error), true); return; }
+  lists = lists.filter(x => x.id !== l.id);
+  items = items.filter(i => i.list_id !== l.id);
+  currentList = null;
+  go('lists');
+  toast('Wishlist deleted.');
+}
+
+// ---------- ITEM FORM ----------
+function editItem(id){
+  editingItem = id ? items.find(i => i.id === id) : null;
+  const i = editingItem || {};
+  $('if-title').textContent = editingItem ? 'Edit' : 'Add something';
+  $('if-url').value = i.url || '';
+  $('if-name').value = i.title || '';
+  $('if-price').value = i.price != null ? i.price : '';
+  $('if-note').value = i.note || '';
+  $('if-want').checked = !!i.most_wanted;
+  setPicture(i.image_url || null);
+  $('if-delete').hidden = !editingItem;
+  $('if-fill-note').className = 'fill-note';
+  $('if-fill-note').textContent = 'Paste a link and the name, price and picture fill in by themselves.';
+  setStatus('if-status', '');
+  lastFilled = i.url || '';
+  go('item-form');
+}
+function setPicture(url){
+  picture = safeUrl(url) ? url : null;
+  $('if-pic-field').hidden = !picture;
+  if(picture) $('if-pic').src = picture; else $('if-pic').removeAttribute('src');
+}
+// Reads the shop's page (the link-preview function) and fills in the gaps.
+let lastFilled = '', filling = false;
+async function fillFromLink(force){
+  let url = $('if-url').value.trim();
+  if(!url) { if(force) $('if-url').focus(); return; }
+  if(!/^https?:\/\//i.test(url)){ url = 'https://' + url; $('if-url').value = url; }
+  if(filling || (!force && url === lastFilled)) return;
+  filling = true; lastFilled = url;
+  const note = $('if-fill-note');
+  note.className = 'fill-note'; note.textContent = 'Looking at the page…';
+  $('if-fill').disabled = true;
+  try{
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(SUPABASE_URL + '/functions/v1/link-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (session ? session.access_token : '') },
+      body: JSON.stringify({ url })
+    });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.error || (r.status === 404 ? 'not set up' : 'failed'));
+    const got = [];
+    if(d.title && (force || !$('if-name').value.trim())){ $('if-name').value = d.title; got.push('name'); }
+    if(d.price != null && (!d.currency || d.currency === 'GBP') && (force || !$('if-price').value)){ $('if-price').value = d.price; got.push('price'); }
+    if(d.image && (force || !picture)){ setPicture(d.image); got.push('picture'); }
+    if(d.url && d.url !== url){ $('if-url').value = d.url; lastFilled = d.url; }
+    note.className = got.length ? 'fill-note ok' : 'fill-note';
+    note.textContent = got.length
+      ? `Filled in the ${got.length === 3 ? 'name, price and picture' : got.join(' and ')} from ${d.site || 'the page'}. Check they're right.`
+      : `${d.site || 'That shop'} didn't share the details, so fill them in yourself.`;
+    if(d.blocked && got.length && !got.includes('price')) note.textContent += ' (The shop didn\'t let us see the price.)';
+  }catch(e){
+    note.className = 'fill-note';
+    note.textContent = /not set up/.test(e.message) ? "Filling in from links isn't switched on yet. Fill in the details yourself."
+      : /fetch|network/i.test(e.message) ? 'No connection, so fill in the details yourself.'
+      : "Couldn't read that page. Fill in the details yourself.";
+  }
+  filling = false;
+  $('if-fill').disabled = false;
+}
+$('if-url').addEventListener('paste', () => setTimeout(() => fillFromLink(false), 50));
+$('if-url').addEventListener('change', () => fillFromLink(false));
+async function saveItem(){
+  const title = $('if-name').value.trim();
+  if(!title){ setStatus('if-status', 'Say what it is.', true); return; }
+  const priceRaw = $('if-price').value.trim();
+  const price = priceRaw === '' ? null : Math.round(Number(priceRaw) * 100) / 100;
+  if(price != null && !(price >= 0)){ setStatus('if-status', 'That price isn\'t a number.', true); return; }
+  let url = $('if-url').value.trim();
+  if(url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const row = { title, price, url: url || null, note: $('if-note').value.trim() || null, image_url: picture, most_wanted: $('if-want').checked };
+  $('if-save').disabled = true;
+  let res;
+  if(editingItem) res = await sb.from('wishlist_items').update(row).eq('id', editingItem.id).select();
+  else res = await sb.from('wishlist_items').insert({ ...row, list_id: currentList.id, owner_id: user.id }).select();
+  $('if-save').disabled = false;
+  if(res.error){ setStatus('if-status', errText(res.error), true); return; }
+  if(editingItem) Object.assign(editingItem, row);
+  else items.push((res.data && res.data[0]) || { ...row, id: 'new-' + Date.now(), list_id: currentList.id, sort: 0, created_at: new Date().toISOString() });
+  go('list');
+  toast(editingItem ? 'Saved.' : `Added to ${currentList.title}.`);
+}
+async function deleteItem(){
+  if(!confirm(`Remove "${editingItem.title}" from the list?`)) return;
+  const { error } = await sb.from('wishlist_items').delete().eq('id', editingItem.id);
+  if(error){ setStatus('if-status', errText(error), true); return; }
+  items = items.filter(i => i.id !== editingItem.id);
+  go('list');
+}
+
+// ---------- A LIST FROM ITS LINK ----------
+// Guests get a random key, kept on their phone, so they can undo their own
+// reservations; and their name, so they don't type it twice.
+function guestKey(){
+  let k = localStorage.getItem('wlGuestKey');
+  if(!k){
+    const b = new Uint8Array(18); crypto.getRandomValues(b);
+    k = 'g' + [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    try{ localStorage.setItem('wlGuestKey', k); } catch(e){}
+  }
+  return k;
+}
+async function openView(code){
+  viewCode = code;
+  history.replaceState(null, '', location.pathname + '?l=' + encodeURIComponent(code));
+  screen('view');
+  $('view-mine-btn').textContent = user ? 'Your lists' : 'Make your own';
+  $('view-main').innerHTML = '<div class="empty">Loading…</div>';
+  await loadView();
+}
+async function loadView(){
+  const { data, error } = await sb.rpc('wishlist_view', { p_code: viewCode, p_guest_key: user ? null : guestKey() });
+  if(error){ $('view-main').innerHTML = `<div class="banner warn">${esc(errText(error))}</div>`; return; }
+  view = data;
+  renderView();
+}
+function renderView(){
+  const v = view, box = $('view-main');
+  if(!v){
+    box.innerHTML = `<div class="card" style="text-align:center;"><h2>This link doesn't work any more</h2><p class="sub" style="margin:0;">The list may have been deleted, or its owner made a new link. Ask them to send it again.</p></div>`;
+    return;
+  }
+  document.title = v.title + ' · Wishlists';
+  const its = v.items || [];
+  const open = its.filter(i => !i.reserved || i.mine);
+  const taken = its.filter(i => i.reserved && !i.mine);
+  const card = i => `<div class="item${i.mine ? ' yours' : ''}${i.reserved && !i.mine ? ' taken' : ''}">${thumb(i.image_url)}
+    <div class="item-main"><div class="item-title">${i.most_wanted ? '<span class="tag want">★ Most wanted</span> ' : ''}${esc(i.title)}</div>
+    <div class="item-meta">${i.price != null ? `<b>${money(i.price)}</b>` : ''}${safeUrl(i.url) ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">See it on ${esc(siteName(i.url))} ↗</a>` : ''}</div>
+    ${i.note ? `<div class="item-note">${esc(i.note)}</div>` : ''}
+    ${v.is_owner ? '' : `<div class="item-actions">${i.mine
+      ? `<span class="tag res">Reserved by you</span><button class="reserve mine" onclick="unreserve('${i.id}')">Undo</button>`
+      : i.reserved ? `<span class="tag res" style="opacity:.8">Reserved${i.by ? ' by ' + esc(i.by) : ''}</span>`
+      : `<button class="reserve" onclick="askReserve('${i.id}')">Reserve</button>`}</div>`}</div></div>`;
+  box.innerHTML = `
+    ${v.is_owner ? `<div class="banner">This is your list, as the people you send it to see it.${v.surprise ? " You can't see what's reserved: it's a surprise." : ''} <button class="link-btn" onclick="leaveView('${v.id}')">Edit it</button></div>` : ''}
+    <div class="wl-head"><h1>${esc(v.title)}</h1><div class="from">From ${esc(v.owner_name)}</div>
+      ${v.occasion_date ? `<span class="when">${esc(whenText(v.occasion_date))}</span>` : ''}
+      ${v.note ? `<p class="sub wl-note" style="margin:10px 0 0;">${esc(v.note)}</p>` : ''}</div>
+    ${v.is_owner ? '' : `<p class="sub">Reserve what you're getting, and it's hidden from everyone else so nobody buys the same thing. ${esc(v.owner_name)} won't see who reserved what.</p>`}
+    ${open.length ? open.map(card).join('') : its.length ? '<div class="empty">Everything has been reserved.</div>' : '<div class="empty">Nothing on this list yet.</div>'}
+    ${taken.length ? `<details class="taken-group"><summary>Already reserved by others (${taken.length}) ▾</summary>${taken.map(card).join('')}</details>` : ''}
+    ${user ? '' : `<p class="note" style="text-align:center;margin-top:24px;">Want your own wishlist? <a href="https://home.williamsadmin.co.uk/about/#wishlists">Homestead</a> is free.</p>`}`;
+}
+function leaveView(listId){
+  if(!user){ viewCode = null; history.replaceState(null, '', location.pathname); screen('auth'); return; }
+  if(listId) history.replaceState(null, '', location.pathname + '#list=' + listId);
+  openMine();
+}
+
+// Reserving: logged in, just confirm; otherwise log in, or carry on as a guest.
+function askReserve(id){
+  const i = view.items.find(x => x.id === id);
+  if(!i) return;
+  const name = localStorage.getItem('wlGuestName') || '';
+  $('sheet-body').innerHTML = user ? `
+    <h2>Reserve ${esc(i.title)}?</h2>
+    <p class="sub">It'll be hidden from everyone else on the list, so nobody else buys it. ${esc(view.owner_name)} won't see who reserved it.</p>
+    <button class="btn" id="rs-go" onclick="reserve('${id}')">Reserve it</button>
+    <button class="btn ghost" onclick="closeSheet()">Cancel</button>
+    <div class="status" id="rs-status"></div>` : `
+    <h2>Reserve ${esc(i.title)}</h2>
+    <p class="sub">It'll be hidden from everyone else on the list, so nobody else buys it. ${esc(view.owner_name)} won't see who reserved it.</p>
+    <div class="field"><label class="lbl" for="rs-name">Your name</label><input id="rs-name" maxlength="60" autocomplete="name" placeholder="So the others know it's taken" value="${esc(name)}"></div>
+    <button class="btn" id="rs-go" onclick="reserve('${id}', true)">Reserve as a guest</button>
+    <div class="or">or</div>
+    <form method="post" action="#" onsubmit="event.preventDefault(); loginAndReserve('${id}');">
+      <p class="sub" style="margin:0 0 10px;">Log in to Homestead, and it's kept with your account: you'll find this list in your Wishlists.</p>
+      <div class="field"><input type="email" id="rs-email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email"></div>
+      <div class="field"><input type="password" id="rs-password" name="password" autocomplete="current-password" placeholder="Password"></div>
+      <button class="btn ghost" type="submit">Log in and reserve</button>
+    </form>
+    <div class="status" id="rs-status"></div>
+    <p class="note" style="text-align:center;"><button class="link-btn" onclick="closeSheet()">Cancel</button></p>`;
+  $('sheet').hidden = false;
+}
+function closeSheet(){ $('sheet').hidden = true; $('sheet-body').innerHTML = ''; }
+async function loginAndReserve(id){
+  if(await submitAuth('rs')){
+    $('view-mine-btn').textContent = 'Your lists';
+    await reserve(id);
+  }
+}
+async function reserve(id, asGuest){
+  let name = null;
+  if(asGuest){
+    name = $('rs-name').value.trim();
+    if(!name){ setStatus('rs-status', 'Enter your name, so the others know it\'s taken.', true); $('rs-name').focus(); return; }
+    try{ localStorage.setItem('wlGuestName', name); } catch(e){}
+  }
+  const b = $('rs-go'); if(b) b.disabled = true;
+  const { error } = await sb.rpc('wishlist_reserve', { p_code: viewCode, p_item: id, p_name: name, p_guest_key: user ? null : guestKey() });
+  if(b) b.disabled = false;
+  if(error){ setStatus('rs-status', errText(error), true); if(/just reserved/.test(error.message)) loadView(); return; }
+  closeSheet();
+  toast("Reserved. It's hidden from everyone else now.");
+  await loadView();
+}
+async function unreserve(id){
+  const i = view.items.find(x => x.id === id);
+  if(!confirm(`Undo your reservation of ${i ? i.title : 'this'}?\n\nOthers will be able to reserve it again.`)) return;
+  const { error } = await sb.rpc('wishlist_unreserve', { p_code: viewCode, p_item: id, p_guest_key: user ? null : guestKey() });
+  if(error){ toast(errText(error), true); return; }
+  toast('Reservation undone.');
+  await loadView();
+}
+
+// ---------- START ----------
+async function init(){
+  const code = new URLSearchParams(location.search).get('l');
+  const { data } = await sb.auth.getSession();
+  user = data && data.session ? data.session.user : null;
+  if(code) await openView(code);
+  else if(user) await openMine();
+  else screen('auth');
+}
+// Back to the app: someone may have reserved something meanwhile.
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden) return;
+  if(viewCode && $('sheet').hidden) loadView();
+});
+init();
+</script>
+</body>
+</html>

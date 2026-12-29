@@ -13,6 +13,14 @@
           {
             "/": "/add/*",
             "comment": "Add a friend"
+          },
+          {
+            "/": "/wishlist",
+            "comment": "A wishlist"
+          },
+          {
+            "/": "/wishlist/*",
+            "comment": "A wishlist"
           }
         ]
       }
