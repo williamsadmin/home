@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Homestead: your smallholding, car, jobs and presents in one app</title>
-<meta name="description" content="Homestead brings Keeper, Fuel, To Do and Occasions together under one login: eggs and flock records, fuel costs, jobs in priority order and present lists, shared with family.">
+<title>Homestead: your smallholding, car, jobs, presents and wishlists in one app</title>
+<meta name="description" content="Homestead brings Keeper, Fuel, To Do, Occasions and Wishlists together under one login: eggs and flock records, fuel costs, jobs in priority order, present lists and wishlists to share, all shared with family.">
 <meta name="theme-color" content="#0B0C11">
 <link rel="icon" href="img/homestead.png">
 <meta property="og:title" content="Homestead">
@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#0B0C11;--surface:#15171F;--border:#262A35;--text:#EEF1F6;--dim:#9AA1B2;
-    --keeper:#C9C27E;--fuel:#FF8A3D;--todo:#A78BFA;--gift:#F472B6;--good:#3DDC97;}
+    --keeper:#C9C27E;--fuel:#FF8A3D;--todo:#A78BFA;--gift:#F472B6;--wish:#2DD4BF;--good:#3DDC97;}
   *{box-sizing:border-box;}
   html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
   body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;}
@@ -53,6 +53,22 @@
   .shot{max-width:290px;margin:0 auto;width:100%;}
   .phone{background:#000;border-radius:44px;padding:9px;box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1.5px #2B2F3A;}
   .phone img{display:block;width:100%;height:auto;border-radius:36px;}
+  /* Wishlists: drawn, not a screenshot */
+  .mock{aspect-ratio:780/1594;border-radius:36px;background:#101218;padding:34px 16px 16px;overflow:hidden;font-size:13px;display:flex;flex-direction:column;gap:8px;}
+  .mock .m-top{display:flex;align-items:center;gap:8px;font-size:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  .mock .m-top img{width:22px;height:22px;border-radius:6px;}
+  .mock .m-title{font-size:22px;font-weight:800;margin-top:6px;letter-spacing:-.01em;}
+  .mock .m-sub{color:var(--dim);font-size:12px;margin:-6px 0 4px;}
+  .mock .m-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 10px;}
+  .mock .m-item i{font-style:normal;font-size:20px;}
+  .mock .m-item span{flex:1;min-width:0;}
+  .mock .m-item b{display:block;font-size:13.5px;}
+  .mock .m-item small{display:block;color:var(--dim);font-size:11.5px;}
+  .mock .m-item em{font-style:normal;font-weight:800;font-size:11.5px;color:var(--dim);border:1px solid var(--border);border-radius:999px;padding:4px 9px;}
+  .mock .m-item em.go{background:var(--wish);color:#05201C;border-color:var(--wish);}
+  .mock .m-item.done{opacity:.5;}
+  .mock .m-item.done b{text-decoration:line-through;}
+  .mock .m-note{margin-top:auto;color:var(--dim);font-size:11.5px;text-align:center;line-height:1.4;}
   /* Extras */
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:22px;}
   .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px 18px 16px;}
@@ -80,20 +96,21 @@
       <a href="#fuel" style="color:var(--fuel)">Fuel</a>
       <a href="#todo" style="color:var(--todo)">To Do</a>
       <a href="#occasions" style="color:var(--gift)">Occasions</a>
+      <a href="#wishlists" style="color:var(--wish)">Wishlists</a>
     </div>
     <div class="btns">
       <a class="btn main" href="#get">How to get it</a>
       <a class="btn ghost" href="https://home.williamsadmin.co.uk/">Open in your browser</a>
     </div>
-    <div class="shot"><div class="phone"><img src="img/1-home.jpg" alt="Homestead's home screen: the four apps and the next 7 days" width="780" height="1594"></div></div>
+    <div class="shot"><div class="phone"><img src="img/1-home.jpg" alt="Homestead's home screen: the apps and the next 7 days" width="780" height="1594"></div></div>
   </div>
 </header>
 
 <main class="wrap">
 
   <section class="block" style="border-top:0;padding-top:24px;text-align:center;">
-    <h2>Four apps, one login</h2>
-    <p style="max-width:640px;margin:0 auto;">Homestead keeps the everyday things in one place: the hens and their eggs, what the car really costs, the jobs that need doing and the presents for every birthday. Use it on your phone or any computer, and everything stays in step.</p>
+    <h2>Five apps, one login</h2>
+    <p style="max-width:640px;margin:0 auto;">Homestead keeps the everyday things in one place: the hens and their eggs, what the car really costs, the jobs that need doing, the presents for every birthday and the wishlists that tell everyone what you'd like. Use it on your phone or any computer, and everything stays in step.</p>
   </section>
 
   <section class="app" id="keeper">
@@ -154,12 +171,36 @@
     </div>
   </section>
 
-  <section class="app" id="friends">
+  <section class="app" id="wishlists">
+    <div class="shot"><div class="phone"><div class="mock" role="img" aria-label="Wishlists: a birthday wishlist shared with family, with one present reserved">
+      <div class="m-top"><img src="../icons/wishlist.png" alt=""><b>Wishlists</b></div>
+      <div class="m-title">Sam's birthday</div>
+      <div class="m-sub">From Sam · 5 things</div>
+      <div class="m-item"><i>🥾</i><span><b>Walking boots</b><small>Size 9 · £85</small></span><em class="go">Reserve</em></div>
+      <div class="m-item"><i>📚</i><span><b>Bird book</b><small>About £18</small></span><em class="go">Reserve</em></div>
+      <div class="m-item done"><i>☕</i><span><b>Coffee grinder</b><small>Someone's getting this</small></span><em>Reserved</em></div>
+      <div class="m-item"><i>🎟️</i><span><b>Cinema vouchers</b><small>Any amount</small></span><em class="go">Reserve</em></div>
+      <div class="m-note">Reserve something and it's hidden from everyone else, so no one buys it twice.</div>
+    </div></div></div>
+    <div style="--c:var(--wish)">
+      <span class="tag" style="color:var(--wish)"><img src="../icons/wishlist.png" alt="">Wishlists</span>
+      <h2>Tell everyone what you'd like</h2>
+      <p>Make a wishlist for a birthday, Christmas or anything else, and send it to whoever you like.</p>
+      <ul class="ticks">
+        <li>Add anything, with a link, price, size or note</li>
+        <li>Send it to anyone, with a link: they don't need a Homestead account to see it</li>
+        <li>They reserve what they're buying, and it's hidden from everyone else, so nothing gets bought twice</li>
+        <li>Keep it a surprise: you don't have to see what's been reserved</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="app flip" id="friends">
     <div class="shot"><div class="phone"><img src="img/6-friends.jpg" alt="Friends: add family by username" width="780" height="1594" loading="lazy"></div></div>
     <div style="--c:var(--good)">
       <span class="tag" style="color:var(--good)"><img src="img/homestead.png" alt="">Friends</span>
       <h2>Share with your family</h2>
-      <p>Choose a username and add each other as friends. Then share with a tap: an Occasions list, a car in Fuel or your smallholding in Keeper.</p>
+      <p>Choose a username and add each other as friends. Then share with a tap: an Occasions list, a wishlist, a car in Fuel or your smallholding in Keeper.</p>
       <ul class="ticks">
         <li>Only the people you choose see what you share</li>
         <li>Remove a friend and the sharing stops straight away</li>
@@ -198,7 +239,7 @@
     <h2 style="margin-top:48px;">Getting started</h2>
     <div class="steps">
       <div class="card"><h3>Create your account</h3><p>Open Homestead and go to <b>Account</b>. One email and password works in every app.</p></div>
-      <div class="card"><h3>Pick the apps you want</h3><p>Turn on just the ones you'll use: Keeper, Fuel, To Do or Occasions.</p></div>
+      <div class="card"><h3>Pick the apps you want</h3><p>Turn on just the ones you'll use: Keeper, Fuel, To Do, Occasions or Wishlists.</p></div>
       <div class="card"><h3>Choose a username</h3><p>In <b>Friends</b>, choose a username and share it, so family can add you.</p></div>
       <div class="card"><h3>Share</h3><p>Open a list, a car or your smallholding and pick a friend to share it with.</p></div>
     </div>
