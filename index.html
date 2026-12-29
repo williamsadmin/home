@@ -59,6 +59,7 @@
   .remove-warn li{margin:3px 0;}
   .remove-warn li small{color:var(--dim);}
   .remove-warn .btn{margin-top:12px;}
+  .btn.danger-text{color:#FF8A8A;}
   .handle{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:2px 0 4px;}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important;}
   .top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
@@ -336,6 +337,10 @@
       <div class="sec-head"><div><h2>Your friends</h2><div class="sum" id="friends-sum"></div></div></div>
       <div class="card" id="friends-list"></div>
     </div>
+    <div class="section" id="blocked-section" hidden>
+      <div class="sec-head"><div><h2>Blocked</h2><div class="sum">They can't send you friend requests, and aren't told.</div></div></div>
+      <div class="card" id="blocked-list"></div>
+    </div>
   </div>
 </div>
 
@@ -594,7 +599,7 @@ function openLogin(){
 // Each person chooses a username; you add a friend by typing theirs
 // exactly, and they accept. Friends can then be picked when sharing in
 // the apps (homestead-friends.sql).
-let friends = [], myProfile = null, friendsReady = true;
+let friends = [], myProfile = null, friendsReady = true, blocked = [], canBlock = false;
 // The friend you've tapped Remove on: { id, shared } (shared is null while
 // checking what you share).
 let removing = null;
@@ -602,10 +607,14 @@ const USERNAME = /^[a-z0-9][a-z0-9._]{2,19}$/;
 const cleanName = v => String(v || '').trim().replace(/^@+/, '').toLowerCase();
 async function loadFriends(){
   if(!user || !sb) return;
-  const [prof, list] = await Promise.all([
+  const [prof, list, bl] = await Promise.all([
     sb.from('homestead_profiles').select('username, display_name').eq('user_id', user.id).maybeSingle(),
-    sb.rpc('homestead_friends_list')
+    sb.rpc('homestead_friends_list'),
+    sb.rpc('homestead_blocked_list')
   ]);
+  // Blocking needs homestead-friends-block.sql: without it, no Block buttons.
+  canBlock = !bl.error;
+  blocked = !bl.error && Array.isArray(bl.data) ? bl.data : [];
   const missing = e => e && /does not exist|schema cache|relation|Could not find/i.test(e.message);
   if(missing(prof.error) || missing(list.error)){ friendsReady = false; renderFriends(); return; }
   friendsReady = true;
@@ -696,7 +705,7 @@ function renderFriends(){
   const outgoing = friends.filter(f => f.direction === 'out');
   $('requests-section').hidden = !incoming.length && !outgoing.length;
   $('requests-list').innerHTML =
-    incoming.map(f => friendRow(f, { note: 'Wants to be friends', html: `<button class="pill go" onclick="acceptFriend('${f.id}')">Accept</button><button class="pill quiet" onclick="endFriend('${f.id}', 'decline')">Decline</button>` })).join('')
+    incoming.map(f => friendRow(f, { note: 'Wants to be friends', html: `<button class="pill go" onclick="acceptFriend('${f.id}')">Accept</button><button class="pill quiet" onclick="endFriend('${f.id}', 'decline')">Decline</button>${canBlock ? `<button class="pill quiet" onclick="blockFriend('${f.id}')">Block</button>` : ''}` })).join('')
     + outgoing.map(f => friendRow(f, { note: 'Waiting for them to accept', html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'cancel')">Cancel</button>` })).join('');
   const list = friends.filter(f => f.status === 'accepted');
   $('friends-sum').textContent = list.length ? plural(list.length, 'friend') : '';
@@ -706,6 +715,8 @@ function renderFriends(){
         : friendRow(f, { html: `<button class="pill quiet" onclick="askRemoveFriend('${f.id}')">Remove</button>` })).join('')
       + '<p style="margin-top:12px;font-size:13px;">Pick them when sharing an Occasions list, a vehicle in Fuel or your farm in Keeper.</p>'
     : '<p>No friends yet. Add someone by their username above, or share yours so they can add you.</p>';
+  $('blocked-section').hidden = !blocked.length;
+  $('blocked-list').innerHTML = blocked.map(b => friendRow(b, { note: 'Blocked', html: `<button class="pill quiet" onclick="unblock('${b.user_id}')">Unblock</button>` })).join('');
 }
 function editUsername(){ $('me-card').dataset.editing = '1'; renderFriends(); $('my-username').focus(); }
 function cancelUsername(){ delete $('me-card').dataset.editing; renderFriends(); }
@@ -775,6 +786,7 @@ function removeWarning(f){
   return `<div class="remove-warn"><strong>Remove ${who}?</strong>${what}
     ${sh && sh.length ? '<p style="margin-top:8px;color:var(--dim);font-size:13px;">Nothing is deleted: lists, vehicles and farm records stay with whoever made them. You can share with them again later.</p>' : ''}
     <button class="btn danger" ${sh === null ? 'disabled' : ''} onclick="removeFriend('${f.id}')">${sh && sh.length ? 'Remove and stop sharing' : 'Remove friend'}</button>
+    ${canBlock ? `<button class="btn ghost danger-text" ${sh === null ? 'disabled' : ''} onclick="blockFriend('${f.id}')">Remove and block</button>` : ''}
     <button class="btn ghost" onclick="removing = null; renderFriends();">Keep ${who}</button></div>`;
 }
 async function removeFriend(id){
@@ -796,6 +808,33 @@ async function endFriend(id, how){
   if(error){ showToast(friendlyError(error.message), null, true); return; }
   friends = friends.filter(x => x.id !== id);
   renderFriends();
+}
+// Blocking ends the request or friendship (stopping anything shared, as
+// removing does) and stops them sending you requests. They aren't told.
+async function blockFriend(id){
+  const f = friends.find(x => x.id === id);
+  const who = f ? friendName(f) : 'them';
+  const msg = f && f.status === 'accepted'
+    ? `Remove and block ${who}? Everything you share stops, and they can't send you friend requests. They won't be told. You can unblock them in Friends.`
+    : `Block ${who}? Their request goes, and they can't send you another. They won't be told. You can unblock them in Friends.`;
+  if(!confirm(msg)) return;
+  const { data, error } = await sb.rpc('homestead_friend_block', { p_id: id });
+  if(error){ showToast(friendlyError(error.message), null, true); return; }
+  removing = null;
+  friends = friends.filter(x => x.id !== id);
+  const n = Array.isArray(data) ? data.length : 0;
+  showToast(`Blocked ${who}${n ? ` and stopped sharing ${plural(n, 'thing')}` : ''}`);
+  loadFriends();
+}
+async function unblock(userId){
+  const b = blocked.find(x => x.user_id === userId);
+  const who = b ? friendName(b) : 'them';
+  if(!confirm(`Unblock ${who}? They'll be able to send you friend requests again.`)) return;
+  const { error } = await sb.from('homestead_blocks').delete().eq('blocker', user.id).eq('blocked', userId);
+  if(error){ showToast(friendlyError(error.message), null, true); return; }
+  blocked = blocked.filter(x => x.user_id !== userId);
+  renderFriends();
+  showToast(`Unblocked ${who}`);
 }
 document.getElementById('friend-name').addEventListener('keydown', e => { if(e.key === 'Enter') addFriend(); });
 
