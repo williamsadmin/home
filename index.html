@@ -103,6 +103,15 @@
   .top .date{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--text);}
   .sync{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--dim);cursor:pointer;white-space:nowrap;}
   .sync i{width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;}
+  .sync span:empty{display:none;}
+  .sync:has(span:empty){padding:9px;}
+  /* Update available: only shown when there's a newer version */
+  .update-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 18px;padding:12px 16px;border:0;border-radius:16px;background:var(--accent);color:#170B33;font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 24px rgba(167,139,250,.25);}
+  .update-btn svg{width:26px;height:26px;flex-shrink:0;}
+  .update-btn span{flex:1;min-width:0;}
+  .update-btn strong{display:block;font-size:16.5px;font-weight:800;}
+  .update-btn small{display:block;font-size:13.5px;font-weight:600;opacity:.8;margin-top:1px;}
+  .update-btn b{font-size:24px;line-height:1;}
   .sync.synced i{background:var(--good);}
   .sync.syncing i{background:#7AB8FF;animation:sync-pulse 1s ease-in-out infinite;}
   .sync.offline{color:#FFCF8A;border-color:rgba(255,181,71,.35);}
@@ -257,6 +266,10 @@
 <body>
 <div class="wrap">
 <div class="view" id="view-home">
+  <button class="update-btn" id="update-btn" onclick="doUpdate()" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+    <span><strong id="update-title">Update available</strong><small id="update-sub"></small></span><b>›</b>
+  </button>
   <div class="top">
     <img src="icon-192.png" alt="Williams Administration">
     <div class="date" id="date"></div>
@@ -1725,12 +1738,12 @@ function paintSync(s){
   const el = $('sync');
   el.hidden = false;
   el.className = 'sync ' + s.state;
-  let text = 'Up to date';
+  let text = '';   // all synced: just the green dot
   if(s.state === 'offline') text = s.pending ? `Offline · ${s.pending} to sync` : 'Offline';
   else if(s.state === 'syncing') text = s.pending ? `Syncing ${s.pending}…` : 'Syncing…';
   else if(s.state === 'error') text = `${s.errors.length} not saved`;
-  else if(!user) text = 'Online';
   $('sync-text').textContent = text;
+  el.setAttribute('aria-label', text || (user ? 'Everything is saved' : 'Online'));
   el.title = s.lastSync ? `Last synced ${syncTime(s.lastSync)}` : '';
   // Back online: load everything fresh.
   if(wasOffline && !s.offline && !s.pending && user){ window.hsSync.seenBackOnline(); loadApps().then(loadHome); }
@@ -1780,11 +1793,84 @@ async function init(){
   if(window.location.hash === '#calendar' && u) $('calendar').scrollIntoView();
 }
 init();
+
+// ---------- UPDATE AVAILABLE ----------
+// A big button at the top of Home, only when there's something newer.
+// In the phone apps: a newer build on Google Play or TestFlight. The
+// build workflows note each upload on this repository's GitHub releases
+// ("android" and "ios"); iPhone waits 20 minutes after the upload, while
+// Apple processes it. On the website: Home has changed since this page
+// was opened (pages left open on a phone's home screen for days).
+const UPDATE = {
+  android: { tag: 'android', label: 'On Google Play', where: 'Google Play', wait: 0, url: 'https://play.google.com/store/apps/details?id=uk.co.williamsadmin.app' },
+  ios: { tag: 'ios', label: 'On TestFlight', where: 'TestFlight', wait: 20 * 60000, url: 'itms-beta://' }
+};
+let updateTarget = null, webVersion = null, lastUpdateCheck = 0;
+function nativePlatform(){
+  const c = window.capacitorExports && window.capacitorExports.Capacitor;
+  return c && c.isNativePlatform() ? c.getPlatform() : null;
+}
+function showUpdate(u){
+  updateTarget = u;
+  $('update-btn').hidden = !u;
+  if(!u) return;
+  $('update-title').textContent = u.title;
+  $('update-sub').textContent = u.sub;
+}
+function doUpdate(){
+  if(!updateTarget) return;
+  if(updateTarget.reload) window.location.reload();
+  else window.location.href = updateTarget.url;
+}
+async function checkAppUpdate(force){
+  const plat = nativePlatform(), u = UPDATE[plat];
+  if(!u) return;
+  let mine = 0;
+  try{ mine = Number((await window.capacitorExports.registerPlugin('App').getInfo()).build) || 0; } catch(e){}
+  if(!mine) return;
+  const key = 'hsLatestBuild_' + plat;
+  let latest = null;
+  try{ latest = JSON.parse(localStorage.getItem(key) || 'null'); } catch(e){}
+  if(force || !latest || Date.now() - latest.checked > 30 * 60000){
+    try{
+      const r = await fetch(`https://api.github.com/repos/williamsadmin/app/releases/tags/${u.tag}`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+      if(r.ok){
+        const m = ((await r.json()).body || '').match(new RegExp(u.label + ': build (\\d+) since (\\S+)'));
+        latest = { build: m ? Number(m[1]) : 0, since: m ? m[2] : null, checked: Date.now() };
+        try{ localStorage.setItem(key, JSON.stringify(latest)); } catch(e){}
+      }
+    } catch(e){}
+  }
+  const ready = latest && latest.build > mine && latest.since && Date.now() - Date.parse(latest.since) >= u.wait;
+  showUpdate(ready ? { title: 'Update available', sub: `Tap to get the new version from ${u.where}`, url: u.url } : null);
+}
+async function onlineWebVersion(){
+  try{
+    const r = await fetch('sw.js', { cache: 'no-store' });
+    const m = r.ok && (await r.text()).match(/const CACHE = '([^']+)'/);
+    return m ? m[1] : null;
+  } catch(e){ return null; }
+}
+async function checkWebUpdate(){
+  const now = await onlineWebVersion();
+  if(!now) return;
+  if(!webVersion){ webVersion = now; return; }   // the version this page is
+  if(now !== webVersion) showUpdate({ title: 'New version of Home', sub: 'Tap to refresh and use it', reload: true });
+}
+function checkUpdates(force){
+  if(!force && Date.now() - lastUpdateCheck < 60000) return;
+  lastUpdateCheck = Date.now();
+  if(nativePlatform()) checkAppUpdate(force);
+  else checkWebUpdate();
+}
+window.addEventListener('load', () => checkUpdates(true));
+
 // Fresh greeting and To Do list whenever Home comes back to the front,
 // e.g. after ticking something off in To Do.
 document.addEventListener('visibilitychange', () => {
   if(document.hidden) return;
   paintGreeting();
+  checkUpdates();
   if(user){ loadApps().then(loadHome); loadFriends(); }
 });
 </script>
