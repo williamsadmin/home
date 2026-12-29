@@ -63,6 +63,8 @@
   .remove-warn li small{color:var(--dim);}
   .remove-warn .btn{margin-top:12px;}
   .btn.danger-text{color:#FF8A8A;}
+  /* Tells password managers which account a new password is for */
+  .pm-user{position:absolute !important;width:1px !important;height:1px !important;margin:0 !important;padding:0 !important;border:0 !important;opacity:0;pointer-events:none;}
   /* Admin tab: admins and test accounts only */
   .admin-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;}
   .admin-sum div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center;}
@@ -96,6 +98,9 @@
   body.setup #account-in > :not(#setup-apps):not(#apps-card):not(#setup-apps-next),
   body.setup #offline-card, body.setup #faqs, body.setup #contact{display:none !important;}
   body.setup #apps-card > p{display:none;}
+  /* Step 3: just the FAQs */
+  body.setup.setup-faqs #faqs{display:block !important;}
+  body.setup.setup-faqs #account, body.setup.setup-faqs #view-account > h1{display:none !important;}
   .handle{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:2px 0 4px;}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important;}
   .top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
@@ -381,10 +386,10 @@
 <div class="view" id="view-friends" hidden>
   <h1>Friends</h1>
   <div class="card setup-card" id="setup-friends" hidden>
-    <span class="step">Welcome · Step 2 of 2</span>
+    <span class="step">Welcome · Step 2 of 3</span>
     <h3>Add your family</h3>
     <p>Choose a username below, then add family and friends by theirs. You can then share an Occasions list, a car in Fuel or your smallholding in Keeper with them.</p>
-    <button class="btn ghost" id="setup-friends-btn" onclick="finishSetup()" style="margin-top:12px;">Skip for now</button>
+    <button class="btn ghost" id="setup-friends-btn" onclick="setupFaqs()" style="margin-top:12px;">Skip for now</button>
   </div>
   <div class="card" id="friends-out" hidden>
     <p id="friends-out-text">Log in to add friends. You can then share with them in the apps: an Occasions list, a vehicle in Fuel or your smallholding in Keeper.</p>
@@ -431,9 +436,11 @@
       <p id="login-intro">Log in to see your To Do list here and manage your account for all the apps: change your password or delete your account.</p>
       <button class="btn" id="login-open" onclick="openLogin()">Log in</button>
       <div id="login-form" hidden>
-        <input type="email" id="email" placeholder="Email" autocomplete="email">
-        <input type="password" id="password" placeholder="Password" autocomplete="current-password">
-        <button class="btn" id="login-btn" onclick="logIn()">Log in</button>
+        <form id="login-fields" method="post" action="#" onsubmit="event.preventDefault(); logIn();">
+          <input type="email" id="email" name="email" placeholder="Email" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password">
+          <button class="btn" id="login-btn" type="submit">Log in</button>
+        </form>
         <p style="margin-top:12px;text-align:center;" id="forgot-row"><button class="link" onclick="forgotPassword()">Forgot password?</button></p>
         <p style="margin-top:12px;text-align:center;" id="signup-row"><span id="signup-q">New here?</span> <button class="link" id="signup-toggle" onclick="toggleSignup()">Create an account</button></p>
       </div>
@@ -444,9 +451,12 @@
     <div class="card" id="reset-card" hidden>
       <h3>Set a new password</h3>
       <p id="reset-note">Choose a new password. It works in all the apps.</p>
-      <input type="password" id="reset-pw" placeholder="New password" autocomplete="new-password">
-      <input type="password" id="reset-pw2" placeholder="Confirm new password" autocomplete="new-password">
-      <button class="btn" id="reset-btn" onclick="saveNewPassword()">Save new password</button>
+      <form method="post" action="#" onsubmit="event.preventDefault(); saveNewPassword();">
+        <input type="email" class="pm-user" name="email" autocomplete="username" tabindex="-1" aria-hidden="true">
+        <input type="password" id="reset-pw" name="new-password" placeholder="New password" autocomplete="new-password">
+        <input type="password" id="reset-pw2" name="confirm-password" placeholder="Confirm new password" autocomplete="new-password">
+        <button class="btn" id="reset-btn" type="submit">Save new password</button>
+      </form>
       <p style="margin-top:12px;text-align:center;"><button class="link" onclick="cancelReset()">Cancel</button></p>
       <div class="status" id="reset-status"></div>
     </div>
@@ -454,7 +464,7 @@
     <!-- Logged in -->
     <div id="account-in" hidden>
       <div class="card setup-card" id="setup-apps" hidden>
-        <span class="step">Welcome · Step 1 of 2</span>
+        <span class="step">Welcome · Step 1 of 3</span>
         <h3>Choose your apps</h3>
         <p>Homestead has four apps, and they're all on. Untick any you won't use, or keep them all. Nothing is deleted, and you can change this any time here in Account.</p>
       </div>
@@ -501,9 +511,12 @@
         <div class="part">
           <h3>Change password</h3>
           <p>Changes it for all the apps.</p>
-          <input type="password" id="new-pw" placeholder="New password" autocomplete="new-password">
-          <input type="password" id="new-pw2" placeholder="Confirm new password" autocomplete="new-password">
-          <button class="btn" onclick="changePassword()">Change password</button>
+          <form method="post" action="#" onsubmit="event.preventDefault(); changePassword();">
+            <input type="email" class="pm-user" name="email" autocomplete="username" tabindex="-1" aria-hidden="true">
+            <input type="password" id="new-pw" name="new-password" placeholder="New password" autocomplete="new-password">
+            <input type="password" id="new-pw2" name="confirm-password" placeholder="Confirm new password" autocomplete="new-password">
+            <button class="btn" type="submit">Change password</button>
+          </form>
           <div class="status" id="pw-status"></div>
         </div>
         <!-- The iPhone app puts its home screen widgets status here -->
@@ -525,10 +538,18 @@
 
   <!-- FAQs: add each one as
        <details class="faq"><summary>Question?</summary><p>Answer.</p></details> -->
+  <div class="card setup-card" id="setup-faqs" hidden>
+    <span class="step">Welcome · Step 3 of 3</span>
+    <h3>Good to know</h3>
+    <p>The questions people ask most. Tap one to open it. They're always here at the bottom of Account.</p>
+  </div>
   <section id="faqs">
     <h2>FAQs</h2>
     <div class="card">
-      <div id="faq-list"><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details></div>
+      <div id="faq-list"><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></div>
+    </div>
+    <div id="setup-faqs-next" hidden style="margin:16px 0 0;">
+      <button class="btn" onclick="finishSetup()">Go to Home</button>
     </div>
   </section>
 
@@ -654,7 +675,8 @@ function showLoggedOut(){
   user = null;
   setupStep = null;
   document.body.classList.remove('setup');
-  ['setup-apps', 'setup-apps-next', 'setup-friends'].forEach(id => { $(id).hidden = true; });
+  document.body.classList.remove('setup-faqs');
+  ['setup-apps', 'setup-apps-next', 'setup-friends', 'setup-faqs', 'setup-faqs-next'].forEach(id => { $(id).hidden = true; });
   $('login-card').hidden = false;
   $('account-in').hidden = true;
   $('reset-card').hidden = true;
@@ -680,6 +702,7 @@ function showLoggedIn(u){
   $('reset-card').hidden = true;
   $('account-in').hidden = false;
   $('acct-email').textContent = u.email;
+  document.querySelectorAll('.pm-user').forEach(i => { i.value = u.email; });
   loadNotificationSettings();
   loadApps().then(loadHome);
   loadFriends();
@@ -778,7 +801,7 @@ function renderFriends(){
   const incoming = friends.filter(f => f.direction === 'in');
   if(setupStep === 'friends'){
     const did = (myProfile && myProfile.username) || friends.length;
-    $('setup-friends-btn').textContent = did ? 'Continue to Home' : 'Skip for now';
+    $('setup-friends-btn').textContent = did ? 'Continue' : 'Skip for now';
     $('setup-friends-btn').classList.toggle('ghost', !did);
   }
   const dot = $('friends-dot');
@@ -995,7 +1018,10 @@ function showReset(u){
   $('login-card').hidden = true;
   $('account-in').hidden = true;
   $('reset-card').hidden = false;
-  if(u && u.email) $('reset-note').textContent = `Choose a new password for ${u.email}. It works in all the apps.`;
+  if(u && u.email){
+    $('reset-note').textContent = `Choose a new password for ${u.email}. It works in all the apps.`;
+    document.querySelectorAll('.pm-user').forEach(i => { i.value = u.email; });
+  }
   showTab('account');
 }
 async function saveNewPassword(){
@@ -1359,6 +1385,7 @@ async function loadApps(){
   // through? Carry on from the same step.
   const step = setupSaved();
   if(step === 'friends') setupFriends();
+  else if(step === 'faqs') setupFaqs();
   else if(step === 'apps' || (!(data && data[0]) && !setupDone())) startSetup();
 }
 function applyApps(){
@@ -1516,12 +1543,13 @@ async function adminDelete(id){
 }
 
 // ---------- FIRST TIME IN ----------
-// 1: choose your apps (Account). 2: add friends (skippable). Then Home.
+// 1: choose your apps (Account). 2: add friends (skippable). 3: the FAQs.
+// Then Home.
 // Saving the app choice marks the account as set up on every device.
 let setupStep = null;
 function setupKey(){ return 'hsSetupDone_' + (user ? user.id : ''); }
 function setupDone(){ try{ return localStorage.getItem(setupKey()) === '1'; } catch(e){ return false; } }
-function setupSaved(){ try{ const v = localStorage.getItem(setupKey()); return v === 'apps' || v === 'friends' ? v : null; } catch(e){ return null; } }
+function setupSaved(){ try{ const v = localStorage.getItem(setupKey()); return ['apps', 'friends', 'faqs'].includes(v) ? v : null; } catch(e){ return null; } }
 function setupRemember(v){ try{ localStorage.setItem(setupKey(), v); } catch(e){} }
 function startSetup(){
   setupStep = 'apps';
@@ -1549,13 +1577,24 @@ function setupFriends(){
   $('setup-apps').hidden = true;
   $('setup-apps-next').hidden = true;
   $('setup-friends').hidden = false;
+  $('setup-faqs').hidden = $('setup-faqs-next').hidden = true;
+  document.body.classList.remove('setup-faqs');
   showTab('friends');
+}
+function setupFaqs(){
+  setupStep = 'faqs';
+  setupRemember('faqs');
+  document.body.classList.add('setup', 'setup-faqs');
+  $('setup-apps').hidden = $('setup-apps-next').hidden = $('setup-friends').hidden = true;
+  $('setup-faqs').hidden = $('setup-faqs-next').hidden = false;
+  showTab('account');
 }
 function finishSetup(){
   setupStep = null;
   setupRemember('1');
   document.body.classList.remove('setup');
-  $('setup-apps').hidden = $('setup-apps-next').hidden = $('setup-friends').hidden = true;
+  document.body.classList.remove('setup-faqs');
+  $('setup-apps').hidden = $('setup-apps-next').hidden = $('setup-friends').hidden = $('setup-faqs').hidden = $('setup-faqs-next').hidden = true;
   showTab('home');
 }
 
@@ -1787,7 +1826,7 @@ async function init(){
   const fromLink = readAddLink();
   showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : fromLink || window.location.hash === '#friends' ? 'friends' : 'home');
   if(!sb){ $('offline-card').hidden = false; return; }
-  ['email', 'password'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key === 'Enter') logIn(); }));
+  // Enter in the login form submits it (it's a <form>).
   const hash = new URLSearchParams(window.location.hash.slice(1));
   if(hash.get('error_code')){
     showTab('account');
