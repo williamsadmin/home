@@ -318,7 +318,7 @@
       <img src="icons/todo.png" alt="">
       <div><div class="name">To Do</div><div class="desc">Every task in priority order.</div><div class="badges" id="todo-badges" hidden></div></div>
     </a>
-    <a class="app soon" id="wishlist-tile" href="#" onclick="event.preventDefault(); showToast('Wishlists is still being built. It\'ll appear here when it\'s ready.');">
+    <a class="app soon" id="wishlist-tile" data-app="wishlist" href="#" onclick="event.preventDefault(); showToast('Wishlists is still being built. It\'ll appear here when it\'s ready.');">
       <img src="icons/wishlist.png" alt="">
       <div><div class="name">Wishlists</div><span class="dev">In development</span></div>
     </a>
@@ -472,21 +472,22 @@
       <div class="card setup-card" id="setup-apps" hidden>
         <span class="step">Welcome · Step 1 of 3</span>
         <h3>Choose your apps</h3>
-        <p>Homestead has four apps, and they're all on. Untick any you won't use, or keep them all. Nothing is deleted, and you can change this any time here in Account.</p>
+        <p>Homestead has five apps, and they're all on. Untick any you won't use, or keep them all. Nothing is deleted, and you can change this any time here in Account.</p>
       </div>
       <details class="card more" id="apps-card" hidden>
-        <summary><span><strong>Your apps</strong><small id="apps-sum">All four on</small></span></summary>
+        <summary><span><strong>Your apps</strong><small id="apps-sum">All five on</small></span></summary>
         <div class="part">
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
         <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>Eggs, flock and animal records</small></span></label>
         <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Fill-ups, MPG and running costs</small></span></label>
         <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Occasions</strong><small>Presents and budgets per occasion</small></span></label>
         <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="wishlist"><span><strong>Wishlists</strong><small>Lists to send to family · in development</small></span></label>
         <div class="status" id="apps-status"></div>
         </div>
       </details>
       <div id="setup-apps-next" hidden style="margin:0 0 16px;">
-        <button class="btn" id="setup-apps-btn" onclick="setupAppsDone()">Keep all four on</button>
+        <button class="btn" id="setup-apps-btn" onclick="setupAppsDone()">Keep all five on</button>
       </div>
       <details class="card more" id="notifications">
         <summary><span><strong>Notifications</strong><small id="n-sum">Reminders on your phone</small></span></summary>
@@ -496,8 +497,10 @@
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>To Do tasks that went overdue, the next morning</small></span></label>
         <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_priority"><span><strong>Priority 5</strong><small>When a deadline moves a task up to ASAP</small></span></label>
         <label class="opt" data-for="gift"><input type="checkbox" data-n="gift"><span><strong>Occasions coming up</strong><small>14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
-        <label class="opt"><input type="checkbox" data-n="summary"><span><strong>Morning summary</strong><small>What's due, overdue and coming up</small></span>
+        <label class="opt"><input type="checkbox" data-n="summary"><span><strong>Morning summary</strong><small>What's due today, overdue and coming up</small></span>
           <input type="time" id="n-time" value="07:30" step="300"></label>
+        <label class="opt" id="n-evening-row"><input type="checkbox" data-n="evening"><span><strong>Evening summary</strong><small>Due tomorrow, still overdue, and today's eggs</small></span>
+          <input type="time" id="n-evening-time" value="19:00" step="300"></label>
         <div class="status" id="n-status"></div>
         </div>
       </details>
@@ -1124,12 +1127,24 @@ async function loadNotificationSettings(){
   const s = (data && data[0]) || {};
   N_KEYS.forEach(k => { document.querySelector(`[data-n="${k}"]`).checked = s[k] !== false; });
   $('n-time').value = (s.summary_time || '07:30').slice(0, 5);
+  // The evening summary is off until turned on.
+  $('n-evening-row').hidden = !!(data && data[0]) && !('evening' in s);   // database not updated yet
+  document.querySelector('[data-n="evening"]').checked = s.evening === true;
+  $('n-evening-time').value = (s.evening_time || '19:00').slice(0, 5);
   sumNotifications();
 }
 async function saveNotificationSettings(){
   const row = { user_id: user.id, summary_time: $('n-time').value || '07:30', updated_at: new Date().toISOString() };
   N_KEYS.forEach(k => { row[k] = document.querySelector(`[data-n="${k}"]`).checked; });
-  const { error } = await sb.from('homestead_notification_settings').upsert(row);
+  row.evening = document.querySelector('[data-n="evening"]').checked;
+  row.evening_time = $('n-evening-time').value || '19:00';
+  let { error } = await sb.from('homestead_notification_settings').upsert(row);
+  // Before homestead-wishlists-evening.sql is run there's no evening column.
+  if(error && /evening/.test(error.message)){
+    delete row.evening; delete row.evening_time;
+    ({ error } = await sb.from('homestead_notification_settings').upsert(row));
+    $('n-evening-row').hidden = true;
+  }
   setStatus('n-status', error ? error.message : 'Saved.', !!error);
   sumNotifications();
 }
@@ -1382,17 +1397,19 @@ function contactUs(){
 // ---------- YOUR APPS ----------
 // Which apps are in use (Account tab). All on until changed. Kept on the
 // phone too, so Home shows the right tiles straight away.
-const ALL_APPS = { keeper: true, fuel: true, todo: true, gift: true };
+const ALL_APPS = { keeper: true, fuel: true, todo: true, gift: true, wishlist: true };
 let apps = { ...ALL_APPS };
 function appsKey(){ return 'hsApps_' + (user ? user.id : ''); }
 async function loadApps(){
   if(!user) return;
   try{ const c = JSON.parse(localStorage.getItem(appsKey()) || 'null'); if(c) apps = { ...ALL_APPS, ...c }; } catch(e){}
   applyApps();
-  const { data, error } = await sb.from('homestead_apps').select('keeper,fuel,todo,gift').eq('user_id', user.id);
+  const { data, error } = await sb.from('homestead_apps').select('*').eq('user_id', user.id);
   $('apps-card').hidden = !!error;   // hidden until the database side is set up
   if(error) return;
-  apps = { ...ALL_APPS, ...((data && data[0]) || {}) };
+  const r = (data && data[0]) || {};
+  apps = { ...ALL_APPS };
+  Object.keys(ALL_APPS).forEach(k => { if(typeof r[k] === 'boolean') apps[k] = r[k]; });
   try{ localStorage.setItem(appsKey(), JSON.stringify(apps)); } catch(e){}
   applyApps();
   // No choice saved yet on this account: first time in. Closed halfway
@@ -1411,13 +1428,14 @@ function applyApps(){
 // The one-line summaries on Account's fold-down rows.
 function sumApps(){
   const on = [...document.querySelectorAll('#apps-card input[data-app]')].filter(i => i.checked).map(i => i.closest('label').querySelector('strong').textContent);
-  $('apps-sum').textContent = !on.length ? 'All off' : on.length === 4 ? 'All four on' : 'On: ' + on.join(', ');
+  $('apps-sum').textContent = !on.length ? 'All off' : on.length === Object.keys(ALL_APPS).length ? 'All five on' : 'On: ' + on.join(', ');
 }
 function sumNotifications(){
   const on = [...document.querySelectorAll('#notifications input[data-n]')].filter(i => i.checked && !i.closest('label').hidden);
-  const summary = on.some(i => i.dataset.n === 'summary');
+  const am = on.some(i => i.dataset.n === 'summary'), pm = on.some(i => i.dataset.n === 'evening');
+  const times = [am && `${clock($('n-time').value || '07:30')}`, pm && `${clock($('n-evening-time').value || '19:00')}`].filter(Boolean);
   $('n-sum').textContent = !on.length ? 'All off'
-    : `${on.length} on` + (summary ? ` · morning summary at ${clock($('n-time').value || '07:30')}` : '');
+    : `${on.length} on` + (times.length ? ` · ${times.length === 2 ? 'summaries' : 'summary'} at ${times.join(' and ')}` : '');
 }
 function clock(hm){   // '07:30' → '7:30am'
   const [h, m] = hm.split(':').map(Number);
@@ -1451,7 +1469,7 @@ function when(ts, withTime){
   const d = new Date(ts);
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + (withTime ? ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 }
-const APP_NAMES = { keeper: 'Keeper', fuel: 'Fuel', todo: 'To Do', gift: 'Occasions' };
+const APP_NAMES = { keeper: 'Keeper', fuel: 'Fuel', todo: 'To Do', gift: 'Occasions', wishlist: 'Wishlists' };
 function renderAdmin(){
   const test = myRole === 'test', us = admin.users;
   $('admin-test-note').hidden = !test;
@@ -1551,7 +1569,7 @@ function adminSaveProfile(id){
 }
 function adminSaveApps(id){
   const v = k => document.querySelector(`[data-ad-app=${k}]`).checked;
-  adminRun('homestead_admin_save_apps', { p_user: id, p_keeper: v('keeper'), p_fuel: v('fuel'), p_todo: v('todo'), p_gift: v('gift') }, 'Apps saved');
+  adminRun('homestead_admin_save_apps', { p_user: id, p_keeper: v('keeper'), p_fuel: v('fuel'), p_todo: v('todo'), p_gift: v('gift'), p_wishlist: v('wishlist') }, 'Apps saved');
 }
 function adminRole(id, role){
   const u = adminUser(id), who = adminLabel(u);
@@ -1595,7 +1613,7 @@ function updateSetupAppsBtn(){
   const on = Object.keys(ALL_APPS).filter(k => apps[k]).length;
   const b = $('setup-apps-btn');
   b.disabled = !on;
-  b.textContent = on === 4 ? 'Keep all four on' : !on ? 'Choose at least one app' : `Continue with ${on} app${on === 1 ? '' : 's'}`;
+  b.textContent = on === Object.keys(ALL_APPS).length ? 'Keep all five on' : !on ? 'Choose at least one app' : `Continue with ${on} app${on === 1 ? '' : 's'}`;
 }
 async function setupAppsDone(){
   await saveApps();
@@ -1637,7 +1655,9 @@ async function saveApps(){
   applyApps();
   if(setupStep === 'apps') updateSetupAppsBtn();
   try{ localStorage.setItem(appsKey(), JSON.stringify(apps)); } catch(e){}
-  const { error } = await sb.from('homestead_apps').upsert(row);
+  let { error } = await sb.from('homestead_apps').upsert(row);
+  // Before homestead-wishlists-evening.sql is run there's no wishlist column.
+  if(error && /wishlist/.test(error.message)){ delete row.wishlist; ({ error } = await sb.from('homestead_apps').upsert(row)); }
   if(error){ setStatus('apps-status', friendlyError(error.message), true); return; }
   if(Object.keys(ALL_APPS).some(k => apps[k])) setStatus('apps-status', 'Saved.', false);
   sumApps();
