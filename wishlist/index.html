@@ -509,7 +509,7 @@ async function sendToFriend(fid, btn){
   renderShare();
 }
 async function newLink(){
-  if(!confirm('Make a new link for this list?\n\nThe old link stops working, so send the new one to everyone who should have it.')) return;
+  if(!await hsConfirm('Make a new link for this list?\n\nThe old link stops working, so send the new one to everyone who should have it.')) return;
   const { data, error } = await sb.rpc('wishlist_new_link', { p_list: currentList.id });
   if(error){ toast(errText(error), true); return; }
   currentList.share_code = data;
@@ -518,7 +518,7 @@ async function newLink(){
 }
 async function setSurprise(on){
   const l = currentList;
-  if(!on && !confirm("Show who's reserved what?\n\nThis spoils the surprise: you'll see what people are getting you.")){ $('surprise').checked = true; return; }
+  if(!on && !await hsConfirm("Show who's reserved what?\n\nThis spoils the surprise: you'll see what people are getting you.")){ $('surprise').checked = true; return; }
   const { error } = await sb.from('wishlists').update({ surprise: on, updated_at: new Date().toISOString() }).eq('id', l.id);
   if(error){ $('surprise').checked = l.surprise; toast(errText(error), true); return; }
   l.surprise = on;
@@ -558,7 +558,7 @@ async function saveList(){
 async function deleteList(){
   const l = editingList;
   const n = items.filter(i => i.list_id === l.id).length;
-  if(!confirm(`Delete "${l.title}"${n ? ` and the ${plural(n, 'thing')} on it` : ''}?\n\nAnyone you sent it to won't be able to see it any more.`)) return;
+  if(!await hsConfirm(`Delete "${l.title}"${n ? ` and the ${plural(n, 'thing')} on it` : ''}?\n\nAnyone you sent it to won't be able to see it any more.`)) return;
   const { error } = await sb.from('wishlists').delete().eq('id', l.id);
   if(error){ setStatus('lf-status', errText(error), true); return; }
   lists = lists.filter(x => x.id !== l.id);
@@ -593,6 +593,30 @@ function setPicture(url){
 }
 // Reads the shop's page (the link-preview function) and fills in the gaps.
 let lastFilled = '', filling = false;
+// In the Homestead app the phone can read the shop's page itself: shops turn
+// servers away (no price or picture) far more often than phones.
+async function readOnPhone(url){
+  const cap = window.Capacitor;
+  const http = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.Plugins && cap.Plugins.CapacitorHttp;
+  if(!http) return null;
+  try{
+    const r = await Promise.race([
+      http.request({ url, method: 'GET', responseType: 'text', connectTimeout: 8000, readTimeout: 8000,
+        headers: { 'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-GB,en;q=0.9' } }),
+      new Promise((_, no) => setTimeout(() => no(new Error('slow')), 10000))
+    ]);
+    if(!r || r.status < 200 || r.status >= 300 || typeof r.data !== 'string') return null;
+    // Only what's needed to find the name, price and picture: much less to send.
+    const html = r.data
+      .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .slice(0, 1400000);
+    return { html, url: /^https?:\/\//.test(r.url || '') ? r.url : url };
+  }catch(e){ return null; }
+}
 async function fillFromLink(force){
   let url = $('if-url').value.trim();
   if(!url) { if(force) $('if-url').focus(); return; }
@@ -603,11 +627,11 @@ async function fillFromLink(force){
   note.className = 'fill-note'; note.textContent = 'Looking at the page…';
   $('if-fill').disabled = true;
   try{
-    const { data: { session } } = await sb.auth.getSession();
+    const [{ data: { session } }, phone] = await Promise.all([sb.auth.getSession(), readOnPhone(url)]);
     const r = await fetch(SUPABASE_URL + '/functions/v1/link-preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (session ? session.access_token : '') },
-      body: JSON.stringify({ url })
+      body: JSON.stringify(phone ? { url: phone.url, html: phone.html } : { url })
     });
     const d = await r.json().catch(() => ({}));
     if(!r.ok) throw new Error(d.error || (r.status === 404 ? 'not set up' : 'failed'));
@@ -653,7 +677,7 @@ async function saveItem(){
   toast(editingItem ? 'Saved.' : `Added to ${currentList.title}.`);
 }
 async function deleteItem(){
-  if(!confirm(`Remove "${editingItem.title}" from the list?`)) return;
+  if(!await hsConfirm(`Remove "${editingItem.title}" from the list?`)) return;
   const { error } = await sb.from('wishlist_items').delete().eq('id', editingItem.id);
   if(error){ setStatus('if-status', errText(error), true); return; }
   items = items.filter(i => i.id !== editingItem.id);
@@ -770,7 +794,7 @@ async function reserve(id, asGuest){
 }
 async function unreserve(id){
   const i = view.items.find(x => x.id === id);
-  if(!confirm(`Undo your reservation of ${i ? i.title : 'this'}?\n\nOthers will be able to reserve it again.`)) return;
+  if(!await hsConfirm(`Undo your reservation of ${i ? i.title : 'this'}?\n\nOthers will be able to reserve it again.`)) return;
   const { error } = await sb.rpc('wishlist_unreserve', { p_code: viewCode, p_item: id, p_guest_key: user ? null : guestKey() });
   if(error){ toast(errText(error), true); return; }
   toast('Reservation undone.');
