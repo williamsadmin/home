@@ -44,6 +44,9 @@
   .friend .who strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .friend .who small{display:block;color:var(--dim);font-size:13px;line-height:1.3;overflow-wrap:anywhere;}
   .friend .acts{display:flex;gap:8px;}
+  /* Requests to you have three buttons: they go under the name. */
+  .friend.stack{flex-wrap:wrap;row-gap:8px;}
+  .friend.stack .acts{flex-basis:100%;padding-left:50px;}
   .pill{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;color:var(--text);font:inherit;font-weight:700;font-size:13.5px;padding:7px 12px;cursor:pointer;}
   .pill.go{background:var(--accent);color:#170B33;border-color:var(--accent);}
   .pill.quiet{color:var(--dim);}
@@ -666,7 +669,7 @@ async function addPendingFriend(){
 function friendName(f){ return f.display_name || (f.username ? '@' + f.username : 'Someone'); }
 function friendRow(f, acts){
   const sub = f.display_name && f.username ? '@' + f.username : '';
-  return `<div class="friend"><div class="av">${escapeHtml((f.display_name || f.username || '?').slice(0, 1))}</div>
+  return `<div class="friend${acts.stack ? ' stack' : ''}"><div class="av">${escapeHtml((f.display_name || f.username || '?').slice(0, 1))}</div>
     <div class="who"><strong>${escapeHtml(friendName(f))}</strong>${sub || acts.note ? `<small>${escapeHtml([sub, acts.note].filter(Boolean).join(' · '))}</small>` : ''}</div>
     <div class="acts">${acts.html}</div></div>`;
 }
@@ -705,7 +708,7 @@ function renderFriends(){
   const outgoing = friends.filter(f => f.direction === 'out');
   $('requests-section').hidden = !incoming.length && !outgoing.length;
   $('requests-list').innerHTML =
-    incoming.map(f => friendRow(f, { note: 'Wants to be friends', html: `<button class="pill go" onclick="acceptFriend('${f.id}')">Accept</button><button class="pill quiet" onclick="endFriend('${f.id}', 'decline')">Decline</button>${canBlock ? `<button class="pill quiet" onclick="blockFriend('${f.id}')">Block</button>` : ''}` })).join('')
+    incoming.map(f => friendRow(f, { note: 'Wants to be friends', stack: canBlock, html: `<button class="pill go" onclick="acceptFriend('${f.id}')">Accept</button><button class="pill quiet" onclick="endFriend('${f.id}', 'decline')">Decline</button>${canBlock ? `<button class="pill quiet" onclick="blockFriend('${f.id}')">Block</button>` : ''}` })).join('')
     + outgoing.map(f => friendRow(f, { note: 'Waiting for them to accept', html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'cancel')">Cancel</button>` })).join('');
   const list = friends.filter(f => f.status === 'accepted');
   $('friends-sum').textContent = list.length ? plural(list.length, 'friend') : '';
