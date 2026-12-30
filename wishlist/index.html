@@ -309,6 +309,27 @@ function whenText(s){
 }
 function safeUrl(u){ return /^https?:\/\//i.test(u || '') ? u : ''; }
 function siteName(u){ try{ return new URL(u).hostname.replace(/^www\./, ''); } catch(e){ return ''; } }
+// Shop links: when someone buys through a wishlist, the shop may pay Homestead
+// a small commission. It costs them nothing and helps keep Homestead free.
+// Off until the accounts are approved: then fill these in.
+const SHOP_IDS = {
+  amazon: '',      // Amazon Associates UK tracking ID, e.g. homestead-21
+  skimlinks: ''    // Skimlinks publisher ID (covers Argos, John Lewis, Currys and thousands more)
+};
+function shopLink(u){
+  if(!safeUrl(u)) return '';
+  try{
+    const url = new URL(u), host = url.hostname.toLowerCase();
+    if(/(^|\.)amazon\.co\.uk$/.test(host)){
+      if(SHOP_IDS.amazon){ url.searchParams.set('tag', SHOP_IDS.amazon); return url.toString(); }
+      return u;
+    }
+    if(SHOP_IDS.skimlinks && !/(^|\.)amazon\./.test(host) && !/williamsadmin\.co\.uk$/.test(host))
+      return `https://go.skimresources.com/?id=${encodeURIComponent(SHOP_IDS.skimlinks)}&xs=1&url=${encodeURIComponent(u)}`;
+  }catch(e){}
+  return u;
+}
+const shopLinksOn = () => !!(SHOP_IDS.amazon || SHOP_IDS.skimlinks);
 function setStatus(id, msg, bad){ const el = $(id); el.textContent = msg || ''; el.style.color = bad ? 'var(--bad)' : 'var(--dim)'; }
 let toastTimer;
 function toast(msg, bad){
@@ -722,7 +743,7 @@ function renderView(){
   const taken = its.filter(i => i.reserved && !i.mine);
   const card = i => `<div class="item${i.mine ? ' yours' : ''}${i.reserved && !i.mine ? ' taken' : ''}">${thumb(i.image_url)}
     <div class="item-main"><div class="item-title">${i.most_wanted ? '<span class="tag want">★ Most wanted</span> ' : ''}${esc(i.title)}</div>
-    <div class="item-meta">${i.price != null ? `<b>${money(i.price)}</b>` : ''}${safeUrl(i.url) ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">See it on ${esc(siteName(i.url))} ↗</a>` : ''}</div>
+    <div class="item-meta">${i.price != null ? `<b>${money(i.price)}</b>` : ''}${safeUrl(i.url) ? `<a href="${esc(shopLink(i.url))}" target="_blank" rel="noopener noreferrer${shopLinksOn() ? ' sponsored' : ''}">See it on ${esc(siteName(i.url))} ↗</a>` : ''}</div>
     ${i.note ? `<div class="item-note">${esc(i.note)}</div>` : ''}
     ${v.is_owner ? '' : `<div class="item-actions">${i.mine
       ? `<span class="tag res">Reserved by you</span><button class="reserve mine" onclick="unreserve('${i.id}')">Undo</button>`
@@ -736,7 +757,8 @@ function renderView(){
     ${v.is_owner ? '' : `<p class="sub">Reserve what you're getting, and it's hidden from everyone else so nobody buys the same thing. ${esc(v.owner_name)} won't see who reserved what.</p>`}
     ${open.length ? open.map(card).join('') : its.length ? '<div class="empty">Everything has been reserved.</div>' : '<div class="empty">Nothing on this list yet.</div>'}
     ${taken.length ? `<details class="taken-group"><summary>Already reserved by others (${taken.length}) ▾</summary>${taken.map(card).join('')}</details>` : ''}
-    ${user ? '' : `<p class="note" style="text-align:center;margin-top:24px;">Want your own wishlist? <a href="https://home.williamsadmin.co.uk/about/#wishlists">Homestead</a> is free.</p>`}`;
+    ${user ? '' : `<p class="note" style="text-align:center;margin-top:24px;">Want your own wishlist? <a href="https://home.williamsadmin.co.uk/about/#wishlists">Homestead</a> is free.</p>`}
+    ${shopLinksOn() && !v.is_owner && its.some(i => safeUrl(i.url)) ? `<p class="note" style="text-align:center;margin-top:${user ? 24 : 8}px;font-size:12px;">Buying through these links may earn Homestead a small commission, at no cost to you. It helps keep Homestead free for everyone.${SHOP_IDS.amazon ? ' As an Amazon Associate, Homestead earns from qualifying purchases.' : ''}</p>` : ''}`;
 }
 function leaveView(listId){
   if(!user){ viewCode = null; history.replaceState(null, '', location.pathname); screen('auth'); return; }

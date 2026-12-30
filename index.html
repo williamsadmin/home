@@ -169,6 +169,13 @@
   details.card.more[open]{border-color:rgba(167,139,250,.4);}
   details.more summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
   details.more summary::-webkit-details-marker{display:none;}
+  .tip-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
+  .tip-row .btn{margin:0;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;}
+  .tip-row .btn small{font-size:11.5px;font-weight:600;opacity:.75;}
+  .tip-row.one{grid-template-columns:1fr;}
+  #tip-card .part > p + p{margin-top:8px;}
+  .tip-note{font-size:12.5px;color:var(--dim);margin:10px 0 0;}
+  .tip-thanks{color:var(--accent);font-weight:700;}
   details.more summary > span{min-width:0;}
   details.more summary strong{display:block;font-size:15px;font-weight:800;}
   details.more summary small{display:block;color:var(--dim);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -272,6 +279,10 @@
   .foot a{color:var(--accent);}
   /* FAQs and contact, at the bottom of Account */
   #faqs{margin-top:22px;}
+  #support{margin-top:14px;}
+  #support:not(:has(#tip-card:not([hidden]))){display:none;}
+  .acct-h{font-size:17px;font-weight:800;margin:22px 0 10px;}
+  body.setup #support{display:none !important;}
   #faqs h2, #contact h2{font-size:17px;font-weight:800;margin:0 0 10px;}
   #contact{margin-top:22px;}
   .faq{border-bottom:1px solid var(--border);}
@@ -438,6 +449,37 @@
 <!-- ACCOUNT TAB: one place for every app -->
 <div class="view" id="view-account" hidden>
   <h1>Account</h1>
+  <!-- Support Homestead: tips, when they can be given here -->
+  <section id="support" hidden>
+    <details class="card more" id="tip-card" hidden>
+      <summary><span><strong>Support Homestead</strong><small id="tip-sum">Free for everyone · tips help with running costs</small></span></summary>
+      <div class="part">
+        <p>Homestead is free for everyone, with no adverts and no tracking, and it's staying that way. Running it does cost money: the servers, Apple's developer fee and the tools it's built with.</p>
+        <p>If it helps you, a one-off tip goes straight towards those costs. Tips don't unlock anything: everyone gets everything.</p>
+        <div class="tip-row" id="tip-buttons"></div>
+        <p class="tip-note" id="tip-note"></p>
+        <div class="status" id="tip-status"></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- FAQs: add each one as
+       <details class="faq"><summary>Question?</summary><p>Answer.</p></details> -->
+  <div class="card setup-card" id="setup-faqs" hidden>
+    <span class="step">Welcome · Step 3 of 3</span>
+    <h3>Good to know</h3>
+    <p>The questions people ask most. Tap one to open it. They're always here in Account.</p>
+  </div>
+  <section id="faqs">
+    <h2>FAQs</h2>
+    <div class="card">
+      <div id="faq-list"><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></div>
+    </div>
+    <div id="setup-faqs-next" hidden style="margin:16px 0 0;">
+      <button class="btn" onclick="finishSetup()">Go to Home</button>
+    </div>
+  </section>
+
   <section id="account">
 
     <!-- Logged out -->
@@ -472,6 +514,7 @@
 
     <!-- Logged in -->
     <div id="account-in" hidden>
+      <h2 class="acct-h">Settings</h2>
       <div class="card setup-card" id="setup-apps" hidden>
         <span class="step">Welcome · Step 1 of 3</span>
         <h3>Choose your apps</h3>
@@ -541,7 +584,7 @@
         <div class="part" id="hs-widgets-slot" hidden></div>
         <div class="part danger">
           <h3>Delete account</h3>
-          <p>Permanently deletes your login and everything you've saved in every app: Keeper, Fuel, To Do and Occasions. Lists you've shared stop being shared. This cannot be undone.</p>
+          <p>Permanently deletes your login and everything you've saved in every app: Keeper, Fuel, To Do, Occasions and Wishlists. Lists you've shared stop being shared. This cannot be undone.</p>
           <input type="text" id="delete-confirm" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters">
           <button class="btn danger" id="delete-btn" onclick="deleteAccount()">Delete my account</button>
           <div class="status" id="delete-status"></div>
@@ -554,22 +597,6 @@
     </div>
   </section>
 
-  <!-- FAQs: add each one as
-       <details class="faq"><summary>Question?</summary><p>Answer.</p></details> -->
-  <div class="card setup-card" id="setup-faqs" hidden>
-    <span class="step">Welcome · Step 3 of 3</span>
-    <h3>Good to know</h3>
-    <p>The questions people ask most. Tap one to open it. They're always here at the bottom of Account.</p>
-  </div>
-  <section id="faqs">
-    <h2>FAQs</h2>
-    <div class="card">
-      <div id="faq-list"><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></div>
-    </div>
-    <div id="setup-faqs-next" hidden style="margin:16px 0 0;">
-      <button class="btn" onclick="finishSetup()">Go to Home</button>
-    </div>
-  </section>
 
   <section id="contact">
     <h2>Contact us</h2>
@@ -698,6 +725,7 @@ function showLoggedOut(){
   $('login-card').hidden = false;
   $('account-in').hidden = true;
   $('reset-card').hidden = true;
+  placeAccount(false);
   $('todo-section').hidden = true;
   $('todo-badges').hidden = true;
   $('week-section').hidden = true;
@@ -713,12 +741,20 @@ function showLoggedOut(){
   // Sent here from an app's Settings: go straight to the login boxes.
   if(['#account', '#calendar'].includes(window.location.hash)) openLogin();
 }
+// Account's order: logged in, Support, FAQs, Settings, Contact; logged out,
+// the login box first.
+function placeAccount(loggedIn){
+  const v = $('view-account');
+  v.insertBefore($('account'), loggedIn ? $('contact') : $('support'));
+  $('support').hidden = !loggedIn;
+}
 function showLoggedIn(u){
   user = u;
   $('login-prompt').hidden = true;
   $('login-card').hidden = true;
   $('reset-card').hidden = true;
   $('account-in').hidden = false;
+  placeAccount(true);
   $('acct-email').textContent = u.email;
   document.querySelectorAll('.pm-user').forEach(i => { i.value = u.email; });
   loadNotificationSettings();
@@ -726,6 +762,14 @@ function showLoggedIn(u){
   loadFriends();
   loadRole();
   if(pendingFriend()) showTab('friends');
+}
+// Just logged in: on to Home's main page (first-time setup, a friend's link
+// or the calendar link take over where they apply).
+function afterLogin(){
+  if(pendingFriend() || window.location.hash === '#calendar') return;
+  if(window.location.hash === '#account') history.replaceState(null, '', window.location.pathname + window.location.search);
+  showTab('home');
+  window.scrollTo(0, 0);
 }
 function openLogin(){
   $('login-open').hidden = true;
@@ -1006,6 +1050,7 @@ async function logIn(){
   if(error){ setStatus('login-status', error.message, true); return; }
   $('password').value = '';
   showLoggedIn(data.session.user);
+  afterLogin();
 }
 async function signUp(email, password){
   if(password.length < 6){ setStatus('login-status', 'Choose a password of at least 6 characters.', true); return; }
@@ -1015,7 +1060,7 @@ async function signUp(email, password){
   $('login-btn').disabled = false;
   if(error){ setStatus('login-status', error.message, true); return; }
   $('password').value = '';
-  if(data.session){ toggleSignup(); showLoggedIn(data.session.user); return; }
+  if(data.session){ toggleSignup(); showLoggedIn(data.session.user); afterLogin(); return; }
   setStatus('login-status', `Account created. We've sent a link to ${email}: tap it to confirm, and you'll be brought back here logged in. (Check your spam folder if it's not there.)`, false);
 }
 async function logOut(){
@@ -1035,6 +1080,7 @@ async function forgotPassword(){
 function showReset(u){
   $('login-card').hidden = true;
   $('account-in').hidden = true;
+  placeAccount(false);
   $('reset-card').hidden = false;
   if(u && u.email){
     $('reset-note').textContent = `Choose a new password for ${u.email}. It works in all the apps.`;
@@ -1159,7 +1205,7 @@ async function deleteAccount(){
   if($('delete-confirm').value.trim().toUpperCase() !== 'DELETE'){
     setStatus('delete-status', 'Type DELETE in the box first.', true); return;
   }
-  if(!await hsConfirm('Delete your account and everything in Keeper, Fuel, To Do and Occasions? This cannot be undone.')) return;
+  if(!await hsConfirm('Delete your account and everything in Keeper, Fuel, To Do, Occasions and Wishlists? This cannot be undone.')) return;
   $('delete-btn').disabled = true;
   setStatus('delete-status', 'Deleting your account…', false);
   const { error } = await sb.rpc('delete_own_account');
@@ -1381,6 +1427,78 @@ function renderWeek(){
 
 // ---------- CONTACT ----------
 // Opens an email to us, set out so it's easy to say what's wrong.
+// ---------- TIPS ----------
+// Homestead is free for everyone. Tips help cover its running costs and
+// unlock nothing. In the app they go through Apple or Google (their rules:
+// no other way to pay may be offered there); on the website, through
+// TIP_WEB_URL once there is one. Nothing about a tip is kept here, except a
+// thank-you on this device.
+const TIP_WEB_URL = '';   // e.g. a Stripe Payment Link or Ko-fi page
+const TIPS = [['tip_small', 'Small tip'], ['tip_medium', 'Tip'], ['tip_large', 'Big tip']];
+let tipShop = null;
+const isNativeApp = () => !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
+function tipThanks(){
+  const when = localStorage.getItem('hsTipped');
+  $('tip-sum').innerHTML = when ? '<span class="tip-thanks">Thank you for your support ♥</span>' : 'Free for everyone · tips help with running costs';
+}
+function tipped(){
+  try{ localStorage.setItem('hsTipped', new Date().toISOString().slice(0, 10)); } catch(e){}
+  tipThanks();
+  $('tip-status').textContent = '';
+  showToast('Thank you! That really helps ♥');
+}
+function initTips(){
+  tipThanks();
+  if(!isNativeApp()){
+    if(!TIP_WEB_URL) return;
+    $('tip-buttons').className = 'tip-row one';
+    $('tip-buttons').innerHTML = `<a class="btn" href="${TIP_WEB_URL}" target="_blank" rel="noopener">Leave a tip</a>`;
+    $('tip-note').textContent = 'Opens a secure payment page. Choose any amount.';
+    $('tip-card').hidden = false;
+    return;
+  }
+  // The app's store plugin is ready after Cordova's "deviceready".
+  document.addEventListener('deviceready', setupTipShop, false);
+}
+async function setupTipShop(){
+  const C = window.CdvPurchase;
+  if(!C || tipShop) return;
+  try{
+    const { store, ProductType, Platform } = C;
+    const platform = Capacitor.getPlatform() === 'ios' ? Platform.APPLE_APPSTORE : Platform.GOOGLE_PLAY;
+    tipShop = { C, store, platform };
+    store.verbosity = C.LogLevel.WARNING;
+    store.register(TIPS.map(([id]) => ({ id, type: ProductType.CONSUMABLE, platform })));
+    store.when()
+      .productUpdated(renderTips)
+      .approved(t => t.finish())     // a tip unlocks nothing, so there's nothing to check
+      .finished(() => tipped());
+    store.error(e => { if(e && e.code !== C.ErrorCode.PAYMENT_CANCELLED) console.warn('Tips:', e.message); });
+    await store.initialize([platform]);
+    renderTips();
+  } catch(e){ console.warn('Tips unavailable', e); }
+}
+function renderTips(){
+  if(!tipShop) return;
+  const { store, platform } = tipShop;
+  const ready = TIPS.map(([id, name]) => [store.get(id, platform), name]).filter(([p]) => p && p.canPurchase && p.pricing);
+  if(!ready.length){ $('tip-card').hidden = true; return; }
+  $('tip-buttons').className = 'tip-row';
+  $('tip-buttons').innerHTML = ready.map(([p, name]) => `<button class="btn${p.id === 'tip_medium' ? '' : ' ghost'}" onclick="buyTip('${p.id}')">${escapeHtml(p.pricing.price)}<small>${name}</small></button>`).join('');
+  $('tip-note').textContent = `Paid through ${platform === tipShop.C.Platform.APPLE_APPSTORE ? 'Apple' : 'Google Play'}, like any app purchase.`;
+  $('tip-card').hidden = false;
+}
+async function buyTip(id){
+  if(!tipShop) return;
+  const { C, store, platform } = tipShop;
+  const p = store.get(id, platform), offer = p && p.getOffer();
+  if(!offer) return;
+  $('tip-status').textContent = 'Opening ' + (platform === C.Platform.APPLE_APPSTORE ? 'Apple' : 'Google Play') + '…';
+  const err = await offer.order();
+  if(err && err.code !== C.ErrorCode.PAYMENT_CANCELLED) $('tip-status').textContent = "That didn't go through, and you haven't been charged. Try again in a moment.";
+  else if(err) $('tip-status').textContent = '';
+}
+
 function contactUs(){
   const where = document.documentElement.classList.contains('in-app') ? 'the Homestead iPhone app' : 'the website';
   const body = [
@@ -1879,6 +1997,7 @@ document.querySelectorAll('#notifications input').forEach(el => el.addEventListe
 document.querySelectorAll('#apps-card input').forEach(el => el.addEventListener('change', saveApps));
 
 async function init(){
+  initTips();
   const fromLink = readAddLink();
   showTab(['#account', '#calendar'].includes(window.location.hash) ? 'account' : fromLink || window.location.hash === '#friends' ? 'friends' : 'home');
   if(!sb){ $('offline-card').hidden = false; return; }
