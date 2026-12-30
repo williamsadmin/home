@@ -199,6 +199,9 @@
   .opt span{flex:1;min-width:0;font-size:14px;}
   .opt strong{display:block;}
   .opt small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;}
+  .n-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:20px 0 0;}
+  .n-head + .opt{border-top:0;margin-top:4px;}
+  .opt.sub{margin-left:32px;}
   .opt input[type=time]{width:auto;margin:0;padding:7px 8px;font-size:16px;}
   .status:empty{display:none;}
   .status.err{color:#FF8A8A;}
@@ -539,14 +542,17 @@
         <summary><span><strong>Notifications</strong><small id="n-sum">Reminders on your phone</small></span></summary>
         <div class="part">
         <p>Sent to your phone by the Homestead app (allow notifications when it asks). Nothing comes before 7am or after 9:30pm.</p>
-        <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_due"><span><strong>Due tomorrow</strong><small>To Do tasks due tomorrow, from 6pm</small></span></label>
-        <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>To Do tasks that went overdue, the next morning</small></span></label>
-        <label class="opt" data-for="todo"><input type="checkbox" data-n="todo_priority"><span><strong>Priority 5</strong><small>When a deadline moves a task up to ASAP</small></span></label>
-        <label class="opt" data-for="gift"><input type="checkbox" data-n="gift"><span><strong>Occasions coming up</strong><small>14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
+        <h4 class="n-head">Morning</h4>
         <label class="opt"><input type="checkbox" data-n="summary"><span><strong>Morning summary</strong><small>What's due today, overdue and coming up</small></span>
           <input type="time" id="n-time" value="07:30" step="300"></label>
+        <label class="opt sub" data-for="todo"><input type="checkbox" data-n="todo_priority"><span><strong>Priority 5</strong><small>From 8am, when a deadline moves a task up to ASAP</small></span></label>
+        <label class="opt sub" data-for="todo"><input type="checkbox" data-n="todo_overdue"><span><strong>Overdue</strong><small>From 9am, To Do tasks that went overdue yesterday</small></span></label>
+        <label class="opt sub" data-for="gift"><input type="checkbox" data-n="gift"><span><strong>Occasions coming up</strong><small>From 9am, 14, 7, 3 and 1 day before, if anyone's still to do</small></span></label>
+        <h4 class="n-head" id="n-evening-head">Evening</h4>
         <label class="opt" id="n-evening-row"><input type="checkbox" data-n="evening"><span><strong>Evening summary</strong><small>Due tomorrow, still overdue, and today's eggs</small></span>
           <input type="time" id="n-evening-time" value="19:00" step="300"></label>
+        <label class="opt sub" data-for="todo"><input type="checkbox" data-n="todo_due"><span><strong>Due tomorrow</strong><small>From 6pm, To Do tasks due tomorrow</small></span></label>
+        <h4 class="n-head" id="n-urgent-head" hidden>How they arrive</h4>
         <label class="opt" id="n-urgent-row" hidden><input type="checkbox" id="n-urgent"><span><strong>Time Sensitive</strong><small>Comes through Focus and Do Not Disturb, and stays at the top of your notifications for a while. On Android, sent as the highest priority.</small></span></label>
         <div class="status" id="n-status"></div>
         </div>
@@ -1182,7 +1188,7 @@ async function loadNotificationSettings(){
   document.querySelector('[data-n="evening"]').checked = s.evening === true;
   $('n-evening-time').value = (s.evening_time || '19:00').slice(0, 5);
   // Time Sensitive: off until turned on (homestead-notifications-urgent.sql).
-  $('n-urgent-row').hidden = !!(data && data[0]) && !('urgent' in s);
+  $('n-urgent-row').hidden = $('n-urgent-head').hidden = !!(data && data[0]) && !('urgent' in s);
   $('n-urgent').checked = s.urgent === true;
   sumNotifications();
 }
@@ -1197,7 +1203,7 @@ async function saveNotificationSettings(){
   if(error && /urgent/.test(error.message)){
     delete row.urgent;
     ({ error } = await sb.from('homestead_notification_settings').upsert(row));
-    $('n-urgent-row').hidden = true;
+    $('n-urgent-row').hidden = $('n-urgent-head').hidden = true;
   }
   // Before homestead-wishlists-evening.sql is run there's no evening column.
   if(error && /evening/.test(error.message)){
