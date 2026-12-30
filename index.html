@@ -473,7 +473,7 @@
   <section id="faqs">
     <h2>FAQs</h2>
     <div class="card">
-      <div id="faq-list"><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></div>
+      <div id="faq-list"><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. Want them to come through Focus and stay at the top? Turn on Time Sensitive there. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></div>
     </div>
     <div id="setup-faqs-next" hidden style="margin:16px 0 0;">
       <button class="btn" onclick="finishSetup()">Go to Home</button>
@@ -547,6 +547,7 @@
           <input type="time" id="n-time" value="07:30" step="300"></label>
         <label class="opt" id="n-evening-row"><input type="checkbox" data-n="evening"><span><strong>Evening summary</strong><small>Due tomorrow, still overdue, and today's eggs</small></span>
           <input type="time" id="n-evening-time" value="19:00" step="300"></label>
+        <label class="opt" id="n-urgent-row" hidden><input type="checkbox" id="n-urgent"><span><strong>Time Sensitive</strong><small>Comes through Focus and Do Not Disturb, and stays at the top of your notifications for a while. On Android, sent as the highest priority.</small></span></label>
         <div class="status" id="n-status"></div>
         </div>
       </details>
@@ -1180,6 +1181,9 @@ async function loadNotificationSettings(){
   $('n-evening-row').hidden = !!(data && data[0]) && !('evening' in s);   // database not updated yet
   document.querySelector('[data-n="evening"]').checked = s.evening === true;
   $('n-evening-time').value = (s.evening_time || '19:00').slice(0, 5);
+  // Time Sensitive: off until turned on (homestead-notifications-urgent.sql).
+  $('n-urgent-row').hidden = !!(data && data[0]) && !('urgent' in s);
+  $('n-urgent').checked = s.urgent === true;
   sumNotifications();
 }
 async function saveNotificationSettings(){
@@ -1187,7 +1191,14 @@ async function saveNotificationSettings(){
   N_KEYS.forEach(k => { row[k] = document.querySelector(`[data-n="${k}"]`).checked; });
   row.evening = document.querySelector('[data-n="evening"]').checked;
   row.evening_time = $('n-evening-time').value || '19:00';
+  if(!$('n-urgent-row').hidden) row.urgent = $('n-urgent').checked;
   let { error } = await sb.from('homestead_notification_settings').upsert(row);
+  // Before homestead-notifications-urgent.sql is run there's no urgent column.
+  if(error && /urgent/.test(error.message)){
+    delete row.urgent;
+    ({ error } = await sb.from('homestead_notification_settings').upsert(row));
+    $('n-urgent-row').hidden = true;
+  }
   // Before homestead-wishlists-evening.sql is run there's no evening column.
   if(error && /evening/.test(error.message)){
     delete row.evening; delete row.evening_time;
@@ -1556,7 +1567,8 @@ function sumNotifications(){
   const am = on.some(i => i.dataset.n === 'summary'), pm = on.some(i => i.dataset.n === 'evening');
   const times = [am && `${clock($('n-time').value || '07:30')}`, pm && `${clock($('n-evening-time').value || '19:00')}`].filter(Boolean);
   $('n-sum').textContent = !on.length ? 'All off'
-    : `${on.length} on` + (times.length ? ` · ${times.length === 2 ? 'summaries' : 'summary'} at ${times.join(' and ')}` : '');
+    : `${on.length} on` + (times.length ? ` · ${times.length === 2 ? 'summaries' : 'summary'} at ${times.join(' and ')}` : '')
+      + ($('n-urgent').checked && !$('n-urgent-row').hidden ? ' · Time Sensitive' : '');
 }
 function clock(hm){   // '07:30' → '7:30am'
   const [h, m] = hm.split(':').map(Number);
