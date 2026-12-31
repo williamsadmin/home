@@ -356,7 +356,7 @@ function errText(e){
   const m = (e && e.message) || String(e || '');
   if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
   if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
-  if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
+  if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament|could not find .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
   return m.replace(/^.*?: /, '') || 'Something went wrong. Try again.';
 }
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
