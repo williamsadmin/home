@@ -171,6 +171,13 @@
   .rules{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:12px;padding:10px 14px;margin:0 0 14px;}
   .rules b{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-bottom:2px;}
   .rules p{margin:0;white-space:pre-wrap;}
+  .prize-row{display:grid;grid-template-columns:52px 1fr 1.5fr;gap:8px;align-items:center;margin-top:8px;}
+  .prize-row .pl{font-weight:800;font-size:14px;}
+  .prize-row input, .prize-row select{margin:0;}
+  .prize-row input:disabled{opacity:.35;}
+  .prize-list .owes .pl{display:inline-block;min-width:40px;font-weight:800;color:var(--dim);}
+  .prize-list .owes.me{color:var(--accent);}
+  .prize-list .owes b small{color:var(--dim);font-weight:600;font-size:12px;margin-left:4px;}
   .chip.on{border-color:rgba(96,165,250,.5);color:var(--accent);cursor:default;}
   #f-rule-chips .chip.on{cursor:pointer;background:rgba(96,165,250,.12);}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -303,19 +310,37 @@
           <div class="field"><label class="lbl" for="f-fee">Each player pays</label><div class="money"><span>£</span><input id="f-fee" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="5"></div></div>
           <div class="field"><label class="lbl" for="f-per">For</label><select id="f-per"></select></div>
         </div>
-        <p class="note" style="margin-top:0;">Choose a treasurer in People once everyone's joined. They tick off who's paid, and everyone can see.</p>
+        <p class="note" style="margin-top:0;"><span id="f-money-note"></span> Choose a treasurer in People once everyone's joined. They tick off who's paid, and everyone can see.</p>
+      </div>
+      <div class="card" id="f-prize-card">
+        <h3>Prizes</h3>
+        <p class="note" style="margin:-4px 0 10px;">The pot is everything paid in. For each place, choose a % of it, a set £ amount (someone's money back, say), or "What's left" once the others are paid. Several places on "What's left" share it equally.</p>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-places">Who wins money</label><select id="f-places" onchange="placesChanged()">
+            <option value="none">No prizes</option><option value="1">The winner</option><option value="2">Top 2</option><option value="3">Top 3</option><option value="n">Top …</option><option value="all">Everyone, by where they finish</option>
+          </select></div>
+          <div class="field" id="f-topn-field" hidden><label class="lbl" for="f-topn">How many places</label><input id="f-topn" type="number" inputmode="numeric" min="1" max="50" oninput="placesChanged(true)"></div>
+        </div>
+        <div id="f-prize-rows"></div>
+        <button type="button" class="link-btn" id="f-prize-add" hidden onclick="addPlace()">+ Add a place</button>
+        <p class="note" id="f-prize-check"></p>
       </div>
       <div class="card" id="f-league-card">
         <h3>Fixtures</h3>
+        <p class="note" style="margin:-4px 0 12px;">Homestead makes the fixtures for you once everyone's joined: everyone plays everyone, one game each. With an odd number of players, one person sits out each time.</p>
         <div class="grid2">
-          <div class="field"><label class="lbl" for="f-start">First week starts</label><input type="date" id="f-start"></div>
-          <div class="field"><label class="lbl" for="f-gap">One game every</label><select id="f-gap"><option value="7">Week</option><option value="14">2 weeks</option><option value="1">Day</option><option value="3">3 days</option></select></div>
+          <div class="field"><label class="lbl" for="f-start">First week starts</label><input type="date" id="f-start" onchange="formHints()"></div>
+          <div class="field"><label class="lbl" for="f-gap">One game every</label><select id="f-gap" onchange="formHints()"><option value="7">Week</option><option value="14">2 weeks</option><option value="1">Day</option><option value="3">3 days</option></select></div>
         </div>
-        <div class="field"><label class="lbl" for="f-rounds">Play everyone</label><select id="f-rounds"><option value="1">Once</option><option value="2">Twice</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
-        <div class="grid2">
-          <div class="field"><label class="lbl" for="f-win">Points for a win</label><input id="f-win" type="number" inputmode="numeric" min="0" max="10" value="2"></div>
-          <div class="field" id="f-draw-field"><label class="lbl" for="f-draw">For a draw</label><input id="f-draw" type="number" inputmode="numeric" min="0" max="10" value="1"></div>
+        <p class="note" id="f-gap-note" style="margin:-4px 0 12px;"></p>
+        <div class="field"><label class="lbl" for="f-rounds">Play everyone</label><select id="f-rounds" onchange="formHints()"><option value="1">Once</option><option value="2">Twice</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
+        <p class="note" id="f-rounds-note" style="margin:-4px 0 12px;"></p>
+        <div id="f-points-wrap"><div class="grid2">
+          <div class="field"><label class="lbl" for="f-win">Points for a win</label><input id="f-win" type="number" inputmode="numeric" min="0" max="10" value="2" oninput="formHints()"></div>
+          <div class="field" id="f-draw-field"><label class="lbl" for="f-draw">For a draw</label><input id="f-draw" type="number" inputmode="numeric" min="0" max="10" value="1" oninput="formHints()"></div>
         </div>
+        <p class="note" id="f-points-note" style="margin:-4px 0 0;"></p></div>
+        <p class="note" id="f-nodraw-note" style="margin:0;"></p>
       </div>
       <div class="card f-league" id="f-rules-card">
         <h3>How it's played</h3>
@@ -324,7 +349,7 @@
         <div class="field" style="margin:10px 0 0;"><textarea id="f-rules" maxlength="1000" rows="3" placeholder="e.g. 501, double out. Bull to decide who throws first." oninput="ruleChips()"></textarea></div>
       </div>
       <div class="card">
-        <div class="field" style="margin:0;"><label class="lbl" for="f-note">Prizes or anything else (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Winner takes 70% of the pot, runner-up 30%."></textarea></div>
+        <div class="field" style="margin:0;"><label class="lbl" for="f-note">Anything else (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Games at the Red Lion, Thursdays from 8pm. Money to the treasurer by the end of each week."></textarea></div>
       </div>
       <button class="btn" id="f-save" onclick="saveTournament()">Save</button>
       <button class="btn danger" id="f-delete" onclick="deleteTournament()" hidden>Delete this tournament</button>
@@ -387,6 +412,158 @@ const SWEEP_SPORTS = [
   { id: 'motor racing', name: 'Motor racing' },
   { id: 'other', name: 'Something else' }
 ];
+// ---------- PRIZES ----------
+// cur.payout = { places: 'n' | 'all', rows: [{ k: 'pct' | 'fix' | 'rest', v }], others: { k, v } }
+// Each place gets a percentage of the pot, a set amount, or a share of
+// what's left once the others are paid. With "all", everyone after the
+// listed places gets "others".
+function ordinal(n){ const t = n % 100, u = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th'); }
+const PRIZE_PRESETS = { 1: [{ k: 'rest' }], 2: [{ k: 'pct', v: 70 }, { k: 'pct', v: 30 }], 3: [{ k: 'pct', v: 60 }, { k: 'pct', v: 30 }, { k: 'pct', v: 10 }] };
+function presetRows(n){
+  if(PRIZE_PRESETS[n]) return PRIZE_PRESETS[n].map(x => ({ ...x }));
+  // More places: bigger shares higher up, adding to 100%. The winner gets what's left.
+  const sum = n * (n + 1) / 2;
+  return Array.from({ length: n }, (_, i) => i === 0 ? { k: 'rest' } : { k: 'pct', v: Math.round((n - i) / sum * 100) });
+}
+// Who gets what, for players in finishing order and a pot.
+function payoutFor(order, pot, po){
+  po = po || cur.payout;
+  if(!po || !po.rows) return [];
+  const rule = i => po.rows[i] || (po.places === 'all' ? po.others || { k: 'rest' } : null);
+  const n = po.places === 'all' ? Math.max(order.length, po.rows.length) : po.rows.length;
+  const out = [];
+  let fixed = 0;
+  for(let i = 0; i < n; i++){
+    const ru = rule(i); if(!ru) continue;
+    const amt = ru.k === 'pct' ? pot * (Number(ru.v) || 0) / 100 : ru.k === 'fix' ? Number(ru.v) || 0 : null;
+    if(amt != null) fixed += amt;
+    out.push({ place: i + 1, who: order[i] || null, rule: ru, amount: amt });
+  }
+  const rest = out.filter(x => x.amount == null);
+  const left = Math.max(0, pot - fixed);
+  rest.forEach(x => { x.amount = left / rest.length; });
+  out.forEach(x => { x.amount = Math.floor(x.amount * 100 + 1e-6) / 100; });
+  return out;
+}
+function ruleText(ru){ return ru.k === 'pct' ? `${Number(ru.v) || 0}%` : ru.k === 'fix' ? money(ru.v) : 'share of what\'s left'; }
+function prizeSummary(po){
+  if(!po || !po.rows || !po.rows.length) return '';
+  if(po.places === 'all') return 'Everyone wins something';
+  if(po.rows.length === 1) return po.rows[0].k === 'rest' ? 'Winner takes the pot' : `Winner gets ${ruleText(po.rows[0])}${po.rows[0].k === 'pct' ? ' of the pot' : ''}`;
+  return `Top ${po.rows.length} win money`;
+}
+// The pot: everything due over the whole tournament.
+function potTotal(){
+  const cols = payCols();
+  return players().reduce((s, p) => s + cols.filter(c => cellState(p.user_id, c) !== 'none').length * amountFor(p.user_id), 0);
+}
+function potPaid(){ return payments.reduce((s, p) => s + Number(p.amount), 0); }
+function prizesCard(){
+  const po = cur.payout;
+  if(!po || !po.rows || !po.rows.length || !paysMoney()) return '';
+  const sw = isSweep();
+  const pot = potTotal(), paid = potPaid();
+  let order = [], final = false, started = false;
+  if(sw){
+    started = teams.some(own);
+    order = started ? sweepRanking().map(x => x.p.user_id) : [];
+    final = teams.some(x => x.status === 'winner');
+  } else {
+    started = matches.some(m => m.status === 'confirmed');
+    order = started ? standings().map(x => x.id) : [];
+    final = matches.length > 0 && matches.every(m => m.status === 'confirmed');
+  }
+  const plan = payoutFor(order, pot, po);
+  const shown = po.places === 'all' ? plan.filter(x => x.who || x.place <= po.rows.length) : plan;
+  const head = !pot ? `<p class="sub" style="margin:-2px 0 8px;">${sw ? 'The pot is worked out once the draw is done.' : 'The pot is worked out once the fixtures are made.'}</p>`
+    : `<p class="sub" style="margin:-2px 0 8px;">${final ? 'Final' : started ? 'If it ended now' : 'Once it starts, this shows who\'s in line for each prize'}. Pot: <b style="color:var(--text)">${money(pot)}</b> when everyone's paid${paid < pot ? ` (${money(paid)} in so far)` : ''}.</p>`;
+  const rows = shown.map(x => `<div class="owes${x.who === user.id ? ' me' : ''}"><span><span class="pl">${ordinal(x.place)}</span>${x.who ? esc(x.who === user.id ? 'You' : nameOf(x.who)) : '<span style="color:var(--dim)">–</span>'}</span><b>${pot ? money(x.amount) : ''}<small>${pot ? (x.rule.k === 'pct' ? ruleText(x.rule) : x.rule.k === 'rest' ? (plan.filter(y => y.rule.k === 'rest').length > 1 ? 'shared' : 'what\'s left') : '') : ruleText(x.rule)}</small></b></div>`).join('');
+  const total = plan.reduce((s, x) => s + x.amount, 0);
+  const notes = [];
+  if(pot && total > pot + 0.009) notes.push(`That's ${money(total - pot)} more than the pot: ${isOrg() ? 'change the prizes in Edit' : 'the organiser may need to change the prizes'}.`);
+  else if(pot && pot - total > 0.009) notes.push(`${money(pot - total)} isn't given out.`);
+  notes.push(sw ? 'Places go by who has the winning team, then who has most teams left, then whose went out last.' : 'Level on points? The table\'s order decides.');
+  return `<div class="card prize-list"><h3>Prizes</h3>${head}${rows}<p class="note" style="margin:10px 0 0;">${notes.join(' ')}</p></div>`;
+}
+// The form's prize rows.
+let prizeRows = [], prizeOthers = { k: 'rest' };
+function placesChanged(keepRows){
+  const v = $('f-places').value;
+  $('f-topn-field').hidden = v !== 'n';
+  $('f-prize-add').hidden = v !== 'all';
+  if(v === 'none'){ prizeRows = []; }
+  else if(v === 'all'){ if(!keepRows) { prizeRows = [{ k: 'pct', v: 50 }, { k: 'pct', v: 25 }]; prizeOthers = { k: 'rest' }; } }
+  else {
+    const n = v === 'n' ? Math.max(1, Math.min(50, parseInt($('f-topn').value, 10) || 4)) : parseInt(v, 10);
+    if(v === 'n' && !$('f-topn').value) $('f-topn').value = n;
+    if(!keepRows || prizeRows.length !== n) prizeRows = presetRows(n);
+  }
+  drawPrizeRows();
+}
+function addPlace(){ prizeRows.push({ k: 'pct', v: 0 }); drawPrizeRows(); }
+function prizeRowHtml(ru, i, label){
+  return `<div class="prize-row"><span class="pl">${label}</span>
+    <input type="number" inputmode="decimal" min="0" step="0.01" value="${ru.k === 'rest' ? '' : (ru.v ?? '')}" ${ru.k === 'rest' ? 'disabled placeholder="–"' : `placeholder="${ru.k === 'pct' ? '%' : '£'}"`} oninput="prizeEdit(${i}, 'v', this.value)" aria-label="${label} amount">
+    <select onchange="prizeEdit(${i}, 'k', this.value)" aria-label="${label} gets">
+      <option value="pct"${ru.k === 'pct' ? ' selected' : ''}>% of the pot</option>
+      <option value="fix"${ru.k === 'fix' ? ' selected' : ''}>£ amount</option>
+      <option value="rest"${ru.k === 'rest' ? ' selected' : ''}>What's left</option>
+      ${i >= 0 && $('f-places').value === 'all' && prizeRows.length > 1 ? '<option value="x">Remove place</option>' : ''}
+    </select></div>`;
+}
+function drawPrizeRows(){
+  const all = $('f-places').value === 'all';
+  $('f-prize-rows').innerHTML = prizeRows.map((ru, i) => prizeRowHtml(ru, i, ordinal(i + 1))).join('')
+    + (all ? prizeRowHtml(prizeOthers, -1, 'Everyone else') : '');
+  prizeCheck();
+}
+function prizeEdit(i, key, val){
+  if(key === 'k' && val === 'x'){ prizeRows.splice(i, 1); drawPrizeRows(); return; }
+  const ru = i < 0 ? prizeOthers : prizeRows[i];
+  if(key === 'k'){ ru.k = val; if(val === 'rest') delete ru.v; drawPrizeRows(); return; }
+  ru.v = val === '' ? null : Number(val);
+  prizeCheck();
+}
+function prizeCheck(){
+  const el = $('f-prize-check');
+  const v = $('f-places').value;
+  if(v === 'none'){ el.textContent = 'Nobody wins money: it\'s just for fun, or you\'ll sort it out yourselves.'; el.style.color = ''; return; }
+  const all = v === 'all';
+  const list = prizeRows.concat(all ? [prizeOthers] : []);
+  const pct = list.filter(x => x.k === 'pct').reduce((s, x) => s + (Number(x.v) || 0), 0);
+  const fix = list.filter(x => x.k === 'fix').reduce((s, x) => s + (Number(x.v) || 0), 0);
+  const rests = list.filter(x => x.k === 'rest').length;
+  let t, bad = false;
+  if(pct > 100){ t = `That's ${pct}% of the pot, which is more than all of it.`; bad = true; }
+  else if(rests){
+    const paid = [pct ? `${pct}%` : '', fix ? money(fix) : ''].filter(Boolean).join(' and ');
+    t = paid ? `After ${paid}, what's left of the pot is ${rests > 1 || all && prizeOthers.k === 'rest' ? 'shared out' : 'theirs'}.` : rests > 1 || all ? 'The pot is shared equally.' : 'They get the whole pot.';
+  }
+  else if(!fix) t = pct === 100 ? 'That\'s the whole pot.' : `That's ${pct}% of the pot, so ${100 - pct}% isn't given out. Set one place to "What's left" to give it out.`;
+  else t = `That's ${pct ? `${pct}% of the pot plus ` : ''}${money(fix)}. Make sure the pot will cover it.`;
+  if(all) t += ' Everyone after the places above gets the "Everyone else" amount.';
+  el.textContent = t; el.style.color = bad ? 'var(--bad)' : '';
+}
+function payoutValue(){
+  const v = $('f-places').value;
+  if(v === 'none' || !prizeRows.length) return null;
+  const clean = x => x.k === 'rest' ? { k: 'rest' } : { k: x.k, v: Math.max(0, Number(x.v) || 0) };
+  const po = { places: v === 'all' ? 'all' : 'n', rows: prizeRows.slice(0, 50).map(clean) };
+  if(v === 'all') po.others = clean(prizeOthers);
+  return po;
+}
+function fillPrizeForm(po){
+  if(!po || !po.rows || !po.rows.length){ $('f-places').value = 'none'; prizeRows = []; }
+  else {
+    prizeRows = po.rows.map(x => ({ ...x }));
+    prizeOthers = { ...(po.others || { k: 'rest' }) };
+    const n = prizeRows.length;
+    $('f-places').value = po.places === 'all' ? 'all' : n <= 3 ? String(n) : 'n';
+    $('f-topn').value = n > 3 ? n : '';
+  }
+  placesChanged(true);
+}
+
 // Quick-add rules for "How it's played", per sport.
 const RULES = {
   darts: ['501', '301', 'Double out', 'Straight out', 'Double in', 'Bull to decide who throws first', 'Loser of each leg throws first in the next'],
@@ -441,6 +618,7 @@ function errText(e){
   const m = (e && e.message) || String(e || '');
   if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
   if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
+  if(/'payout'|"payout"|payout column|tournaments_payout/i.test(m)) return 'Prizes aren\'t set up yet. Run homestead-tournaments-payout.sql in Supabase, or choose No prizes for now.';
   if(/'rules'|"rules"|rules column|tournaments_rules/i.test(m)) return 'How it\'s played isn\'t set up yet. Run homestead-tournaments-rules.sql in Supabase, or leave it empty for now.';
   if(/tournament_teams|tournament_draw|tournament_team_status|'format'|"format"|draw_mode|teams_each/i.test(m)) return 'Sweepstakes aren\'t set up yet. Run homestead-tournaments-sweepstake.sql in Supabase.';
   if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament|could not find .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
@@ -579,6 +757,7 @@ async function showJoin(code){
       <div class="owes"><span>${data.format === 'sweepstake' ? 'People' : 'Players'} so far</span><b>${data.players}</b></div>
       ${data.format === 'sweepstake' ? `<div class="owes"><span>Teams to draw</span><b>${data.teams}</b></div>` : `<div class="owes"><span>Each game</span><b>${esc(bestOfText(data))}</b></div>`}
       <div class="owes"><span>Each player pays</span><b>${esc(feeText(data))}</b></div>
+      ${data.payout && data.payout.rows && data.payout.rows.length && Number(data.fee) > 0 ? `<div class="owes"><span>Prizes</span><b>${esc(prizeSummary(data.payout))}</b></div>` : ''}
     </div>
     ${data.rules && data.format !== 'sweepstake' ? `<div class="rules"><b>How it's played</b><p>${esc(data.rules)}</p></div>` : ''}
     <button class="btn" id="join-go" onclick="joinIt()">Join</button>
@@ -746,6 +925,7 @@ function renderDraw(){
     const teamsIn = teams.filter(x => x.status === 'in').length;
     const peopleIn = sweepRanking().filter(r => r.left).length;
     html += `<div class="money-sum"><div><b>${winner ? '🏆' : teamsIn}</b><small>${winner ? esc(winner.name) + ' won' : `of ${plural(teams.length, 'team')} still in`}</small></div><div>${winner && own(winner) ? `<b>🎉</b><small>${esc(own(winner) === user.id ? 'You win' : nameOf(own(winner)) + ' wins')}</small>` : `<b>${peopleIn}</b><small>of ${plural(ps.length, 'person', 'people')} still in</small>`}</div></div>`;
+    html += prizesCard();
     html += `<div class="seg"><button class="${drawView === 'people' ? 'active' : ''}" onclick="drawView='people'; renderDraw()">By person</button><button class="${drawView === 'teams' ? 'active' : ''}" onclick="drawView='teams'; renderDraw()">By team</button></div>`;
     if(drawView === 'people'){
       html += `<div class="card" style="padding:2px 16px;">${sweepRanking().map(r => `<div class="sw-person${r.left ? '' : ' gone'}"><div class="top"><strong>${esc(r.p.name)}${r.p.user_id === user.id ? ' (you)' : ''}</strong>
@@ -770,6 +950,7 @@ function renderDraw(){
     if(org && drawn) html += `<p class="note" style="margin:10px 0 0;">A team added now isn't in anyone's draw: tap it in By team to give it to someone.</p>${!anyOut ? `<button class="btn ghost" style="margin-top:12px;" onclick="doDraw()">Do the draw again</button>` : ''}`;
     html += '</div>';
   }
+  if(!drawn) html += prizesCard();
   box.innerHTML = html;
 }
 async function doDraw(){
@@ -993,7 +1174,7 @@ function standings(){
 function renderTable(){
   const box = $('tab-table-box');
   const rows = standings();
-  if(!rows.length){ box.innerHTML = '<div class="empty">Nobody is playing yet.</div>'; return; }
+  if(!rows.length){ box.innerHTML = '<div class="empty">Nobody is playing yet.</div>' + prizesCard(); return; }
   const draws = cur.best_of % 2 === 0;
   const u = cur.unit;
   const waiting = matches.filter(m => m.status === 'submitted' || m.status === 'disputed').length;
@@ -1001,7 +1182,8 @@ function renderTable(){
   box.innerHTML = `<div class="card" style="padding:8px 10px;"><table class="league"><thead><tr><th class="pos"></th><th class="n">Player</th><th>P</th><th>W</th>${draws ? '<th>D</th>' : ''}<th>L</th><th title="${esc(u)} won minus ${esc(u)} lost">+/-</th><th>Pts</th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr class="${r.id === user.id ? 'me' : ''}"><td class="pos">${i + 1}</td><td class="n">${esc(nameOf(r.id))}</td><td>${r.p}</td><td>${r.w}</td>${draws ? `<td>${r.d}</td>` : ''}<td>${r.l}</td><td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td><td class="pts">${r.pts}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note">${played} of ${matches.length} games played. Only agreed scores count${waiting ? ` (${waiting} waiting to be agreed)` : ''}. ${cur.win_points} points for a win${draws ? `, ${cur.draw_points} for a draw` : ''}. Level on points: most ${esc(u)} won minus lost, then most ${esc(u)} won.</p>`;
+    <p class="note">${played} of ${matches.length} games played. Only agreed scores count${waiting ? ` (${waiting} waiting to be agreed)` : ''}. ${plural(cur.win_points, 'point')} for a win${draws ? `, ${plural(cur.draw_points, 'point')} for a draw` : ''}. Level on points: most ${esc(u)} won minus lost, then most ${esc(u)} won.</p>
+    ${prizesCard()}`;
 }
 
 // ---------- PAYMENTS ----------
@@ -1261,6 +1443,7 @@ function editTournament(id){
   $('f-note').value = t.note || '';
   $('f-rules').value = t.rules || '';
   ruleChips();
+  fillPrizeForm(editing ? t.payout : { places: 'n', rows: [{ k: 'rest' }] });
   $('f-delete').hidden = !editing;
   setStatus('f-status', '');
   bestNote();
@@ -1289,6 +1472,7 @@ function setFormat(f, keep){
   $('f-per').innerHTML = FEE_OPTS[f].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
   $('f-per').value = FEE_OPTS[f].some(([v]) => v === per) ? per : FEE_OPTS[f][0][0];
   if(!keep && !editing){ $('f-per').value = sw ? 'team' : 'match'; $('f-fee').value = sw ? 2 : 5; $('f-sport').value = sw ? 'football' : 'darts'; sportChanged(); }
+  formHints();
   $('f-other-field').hidden = $('f-sport').value !== 'other';
 }
 function modeChanged(){
@@ -1335,9 +1519,46 @@ function bestNote(){
   const n = parseInt($('f-best').value, 10);
   const u = $('f-unit').value;
   $('f-draw-field').hidden = !(n % 2 === 0);
+  // An odd "best of" can't be a draw, so the table just counts wins: no points to set.
+  const noDraws = n >= 1 && n % 2 === 1;
+  $('f-points-wrap').hidden = noDraws;
+  $('f-nodraw-note').hidden = !noDraws;
+  $('f-nodraw-note').textContent = noDraws ? `Best of ${n} can't end in a draw, so the table goes by wins: 1 point for each. Level on wins? Most ${u} won minus lost decides.` : '';
+  if(!noDraws && !editing && $('f-win').value === '1' && $('f-draw').value === '0'){ $('f-win').value = 2; $('f-draw').value = 1; }
   $('f-best-note').textContent = !(n >= 1) ? '' : n % 2
-    ? `First to ${(n + 1) / 2} ${(n + 1) / 2 === 1 ? UNIT_ONE[u] : u} wins.`
-    : `All ${n} ${u} are played, so a game can be a draw.`;
+    ? `How long each game is: ${n === 1 ? `one ${UNIT_ONE[u]}` : `up to ${n} ${u}`}, first to ${(n + 1) / 2} ${(n + 1) / 2 === 1 ? UNIT_ONE[u] : u} wins.`
+    : `How long each game is: all ${n} ${u} are played, so a game can be a draw.`;
+  formHints();
+}
+// Short explanations under the form's boxes, to match what's chosen.
+function formHints(){
+  if(!$('f-points-note')) return;
+  const fee = Number($('f-fee').value) || 0, per = $('f-per').value;
+  $('f-money-note').textContent = !fee || per === 'none' ? 'Free: nobody pays.'
+    : per === 'match' ? `Each player pays ${money(fee)} for every game they play.`
+    : per === 'week' ? `Each player pays ${money(fee)} for every week (or round) of games.`
+    : per === 'team' ? `Each person pays ${money(fee)} for every team they get in the draw.`
+    : `Each player pays ${money(fee)} once, to enter.`;
+  const gap = parseInt($('f-gap').value, 10);
+  $('f-gap-note').textContent = `Each player has one game ${gap === 7 ? 'a week' : gap === 14 ? 'every 2 weeks' : gap === 1 ? 'a day' : `every ${gap} days`}, played any time ${gap === 7 ? 'that week' : gap === 14 ? 'in those 2 weeks' : gap === 1 ? 'that day' : `in those ${gap} days`}. Change the dates later and the games move with them.`;
+  const rounds = parseInt($('f-rounds').value, 10);
+  $('f-rounds-note').textContent = rounds === 1 ? 'Everyone plays each other once. With 6 players, that\'s 5 games each.'
+    : `Everyone plays each other ${rounds === 2 ? 'twice (home and away)' : rounds + ' times'}. With 6 players, that's ${5 * rounds} games each.`;
+  const w = parseInt($('f-win').value, 10) || 0, d = parseInt($('f-draw').value, 10) || 0;
+  $('f-points-note').textContent = `A game can be a draw, so choose what each result adds to a player's total in the table (a loss gets nothing). ${
+    w === 2 && d === 1 ? '2 for a win and 1 for a draw is the usual. 3 and 1 (like football) makes winning count for more.'
+    : w === 3 && d === 1 ? '3 and 1 is like football: it makes winning count for more than drawing.'
+    : d >= w ? 'A draw gets as many as a win here, which is unusual: check that\'s what you want.'
+    : `${w} for a win and ${d} for a draw.`}`;
+}
+function addPayout(row){
+  const po = payoutValue();
+  if(po){
+    const pct = po.rows.concat(po.others ? [po.others] : []).filter(x => x.k === 'pct').reduce((s, x) => s + x.v, 0);
+    if(pct > 100){ setStatus('f-status', 'The prizes come to more than 100% of the pot.', true); return false; }
+  }
+  if(po || (editing && editing.payout)) row.payout = po;   // works before the prizes SQL is run, with No prizes
+  return true;
 }
 function cancelForm(){ if(editing && cur) go('t'), render(); else go('list'); }
 async function saveTournament(){
@@ -1356,12 +1577,13 @@ async function saveTournament(){
     name, sport, best_of: best, unit: $('f-unit').value,
     fee, fee_per: fee > 0 ? $('f-per').value : 'none',
     start_date: $('f-start').value, days_between: parseInt($('f-gap').value, 10), rounds: parseInt($('f-rounds').value, 10),
-    win_points: Math.max(0, Math.min(10, parseInt($('f-win').value, 10) || 0)),
-    draw_points: Math.max(0, Math.min(10, parseInt($('f-draw').value, 10) || 0)),
+    win_points: best % 2 ? 1 : Math.max(0, Math.min(10, parseInt($('f-win').value, 10) || 0)),
+    draw_points: best % 2 ? 0 : Math.max(0, Math.min(10, parseInt($('f-draw').value, 10) || 0)),
     note: $('f-note').value.trim() || null
   };
   const rules = $('f-rules').value.trim();
   if(rules || (editing && editing.rules)) row.rules = rules || null;   // works before the rules SQL is run, if left empty
+  if(!addPayout(row)) return;
   if(editing && matches.some(m => m.status !== 'to_play') && row.best_of !== editing.best_of
      && !await hsConfirm('Change best of now? Scores already in stay as they are.')) return;
   $('f-save').disabled = true;
@@ -1388,6 +1610,7 @@ async function saveSweepstake(name, sport, fee){
     start_date: $('f-sstart').value || todayStr(),
     note: $('f-note').value.trim() || null
   };
+  if(!addPayout(row)) return;
   $('f-save').disabled = true;
   setStatus('f-status', 'Saving…');
   let id = editing && editing.id, error;
@@ -1414,6 +1637,7 @@ async function deleteTournament(){
   await toList();
 }
 ['f-best', 'f-unit'].forEach(id => $(id).addEventListener('input', bestNote));
+['f-fee', 'f-per'].forEach(id => { $(id).addEventListener('input', formHints); $(id).addEventListener('change', formHints); });
 
 // ---------- START ----------
 async function init(){
