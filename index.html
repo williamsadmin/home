@@ -94,6 +94,7 @@
   .setup-card{border-color:rgba(167,139,250,.55);background:linear-gradient(180deg,rgba(167,139,250,.12),rgba(167,139,250,.03));}
   .setup-card .step{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
   .setup-card h3{font-size:20px;}
+  .setup-card .setup-note{font-size:13.5px;color:var(--dim);margin-top:6px;}
   body.setup .tabbar{display:none;}
   body.setup #account-in > :not(#setup-apps):not(#apps-card):not(#setup-apps-next),
   body.setup #offline-card, body.setup #faqs, body.setup #contact{display:none !important;}
@@ -524,17 +525,18 @@
       <div class="card setup-card" id="setup-apps" hidden>
         <span class="step">Welcome · Step 1 of 3</span>
         <h3>Choose your apps</h3>
-        <p>Homestead has five apps, and they're all on. Untick any you won't use, or keep them all. Nothing is deleted, and you can change this any time here in Account.</p>
+        <p>Tick the apps you'll use. Keeper is for smallholdings, so it starts off.</p>
+        <p class="setup-note">You can change these any time in Account → Your apps.</p>
       </div>
       <details class="card more" id="apps-card" hidden>
         <summary><span><strong>Your apps</strong><small id="apps-sum">All five on</small></span></summary>
         <div class="part">
         <p>Untick any you don't use. They're hidden here, and their data isn't used on Home, in widgets, notifications or your calendar. Nothing is deleted: tick it again and it's all back.</p>
-        <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>Eggs, flock and animal records</small></span></label>
-        <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Fill-ups, MPG and running costs</small></span></label>
-        <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Occasions</strong><small>Presents and budgets per occasion</small></span></label>
-        <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Tasks and deadlines</small></span></label>
-        <label class="opt"><input type="checkbox" data-app="wishlist"><span><strong>Wishlists</strong><small>Lists to send, so nothing's bought twice</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="keeper"><span><strong>Keeper</strong><small>For hens and livestock: eggs, animals, health and feed</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="fuel"><span><strong>Fuel</strong><small>Log fill-ups to see your MPG and what your car costs</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="gift"><span><strong>Occasions</strong><small>Plan presents and budgets for birthdays and Christmas</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="todo"><span><strong>To Do</strong><small>Jobs and tasks, with the most urgent at the top</small></span></label>
+        <label class="opt"><input type="checkbox" data-app="wishlist"><span><strong>Wishlists</strong><small>Send a wishlist so nothing's bought twice</small></span></label>
         <div class="status" id="apps-status"></div>
         </div>
       </details>
@@ -872,7 +874,8 @@ function renderFriends(){
   $('friends-in').hidden = !user || !friendsReady;
   const incoming = friends.filter(f => f.direction === 'in');
   if(setupStep === 'friends'){
-    const did = (myProfile && myProfile.username) || friends.length;
+    // "Continue" only once they've actually added someone; until then it's a skip.
+    const did = !!(myProfile && myProfile.username) && friends.length > 0;
     $('setup-friends-btn').textContent = did ? 'Continue' : 'Skip for now';
     $('setup-friends-btn').classList.toggle('ghost', !did);
   }
@@ -1557,7 +1560,7 @@ async function loadApps(){
   const step = setupSaved();
   if(step === 'friends') setupFriends();
   else if(step === 'faqs') setupFaqs();
-  else if(step === 'apps' || (!(data && data[0]) && !setupDone())) startSetup();
+  else if(step === 'apps' || (!(data && data[0]) && !setupDone())) startSetup(!(data && data[0]));
 }
 function applyApps(){
   document.querySelectorAll('.app[data-app]').forEach(a => { a.hidden = !apps[a.dataset.app]; });
@@ -1741,9 +1744,18 @@ function setupKey(){ return 'hsSetupDone_' + (user ? user.id : ''); }
 function setupDone(){ try{ return localStorage.getItem(setupKey()) === '1'; } catch(e){ return false; } }
 function setupSaved(){ try{ const v = localStorage.getItem(setupKey()); return ['apps', 'friends', 'faqs'].includes(v) ? v : null; } catch(e){ return null; } }
 function setupRemember(v){ try{ localStorage.setItem(setupKey(), v); } catch(e){} }
-function startSetup(){
+function startSetup(nothingSaved){
   setupStep = 'apps';
   setupRemember('apps');
+  // Keeper is for smallholdings, so it starts off for a new account, unless
+  // someone has already invited them to theirs.
+  if(nothingSaved){
+    apps = { ...ALL_APPS, keeper: false };
+    applyApps();
+    sb.from('collaborators').select('id').limit(1).then(({ data }) => {
+      if(data && data.length && setupStep === 'apps'){ apps.keeper = true; applyApps(); updateSetupAppsBtn(); }
+    });
+  }
   document.body.classList.add('setup');
   $('setup-apps').hidden = false;
   $('setup-apps-next').hidden = false;
