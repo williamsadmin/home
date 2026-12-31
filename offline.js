@@ -509,7 +509,8 @@
     fuel: ['fuel_vehicles', 'fuel_fillups', 'fuel_vehicle_shares'],
     todo: ['todo_items', 'todo_categories', 'todo_settings'],
     gift: ['gift_lists', 'gift_people', 'gift_items', 'gift_list_members'],
-    wishlist: ['wishlists', 'wishlist_items']
+    wishlist: ['wishlists', 'wishlist_items'],
+    tournaments: ['tournaments', 'tournament_members', 'tournament_matches', 'tournament_payments']
   };
   let client = null, filling = false;
   const inApp = () => window.HS_FILL_ALL === true || location.protocol === 'capacitor:'

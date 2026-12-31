@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tournaments</title>
+<meta name="description" content="Run a league with friends: darts, pool or anything else. Fixtures, scores both players agree, the table, and who's paid.">
+<meta name="theme-color" content="#0B111A">
+<link rel="icon" href="../icons/tournaments.png">
+<link rel="apple-touch-icon" href="../icons/tournaments.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tournaments">
+<meta property="og:title" content="Join the tournament">
+<meta property="og:description" content="You've been invited to a league on Homestead: fixtures, scores and the table, all in one place.">
+<meta property="og:image" content="https://home.williamsadmin.co.uk/icons/tournaments.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../offline.js"></script>
+<style>
+  :root{
+    --bg:#0B111A; --surface:#121A26; --surface-2:#192331; --border:#26344A;
+    --text:#EEF3FA; --dim:#97A6BA; --accent:#60A5FA; --accent-soft:rgba(96,165,250,.14);
+    --ink:#061529; --good:#3DDC97; --bad:#FF6B6B; --gold:#F5C451;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;}
+  h1{font-size:28px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em;overflow-wrap:anywhere;}
+  h2{font-size:18px;font-weight:700;margin:0 0 12px;}
+  h3{font-size:15px;font-weight:800;margin:0 0 6px;}
+  .sub{color:var(--dim);margin:0 0 14px;font-size:14px;}
+  button{font-family:inherit;}
+  a{color:var(--accent);}
+  [hidden]{display:none !important;}
+
+  .app-header{position:sticky;top:0;z-index:20;background:rgba(11,17,26,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;}
+  .app-header-inner{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;}
+  .brand img{width:28px;height:28px;border-radius:8px;}
+  .head-link{background:none;border:0;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0;text-decoration:none;}
+  .main{max-width:560px;margin:0 auto;padding:16px 16px calc(60px + env(safe-area-inset-bottom));}
+  .back{background:none;border:0;color:var(--accent);font-weight:700;font-size:15px;padding:4px 0;margin:0 0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}
+  .back svg{width:18px;height:18px;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;}
+  .section-title{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:22px 2px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .section-title button{letter-spacing:0;text-transform:none;}
+  .empty{color:var(--dim);text-align:center;padding:24px 8px;font-size:14px;}
+
+  .field{margin-bottom:12px;min-width:0;}
+  label.lbl{display:block;font-size:13px;color:var(--dim);margin:0 0 6px;font-weight:600;}
+  input,select,textarea{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;font-size:16px;padding:11px 12px;}
+  input::placeholder,textarea::placeholder{color:#5D6E85;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent;}
+  input[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px;}
+  textarea{min-height:64px;resize:vertical;}
+  .money{position:relative;}
+  .money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim);font-weight:600;pointer-events:none;}
+  .money input{padding-left:26px;}
+  .with-btn{display:grid;grid-template-columns:1fr auto;gap:8px;}
+  .check{display:flex;gap:10px;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-bottom:12px;cursor:pointer;font-weight:600;font-size:14px;}
+  .check input{width:20px;height:20px;margin:0;accent-color:var(--accent);flex-shrink:0;}
+  .check small{display:block;color:var(--dim);font-weight:500;font-size:12.5px;}
+  .btn{display:block;width:100%;background:var(--accent);color:var(--ink);border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;text-align:center;text-decoration:none;}
+  .btn:active{transform:translateY(1px);}
+  .btn:disabled{opacity:.55;cursor:default;}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn.danger{background:transparent;color:var(--bad);border:1px solid rgba(255,107,107,.4);}
+  .btn.small{display:inline-block;width:auto;padding:8px 14px;font-size:14px;border-radius:10px;}
+  .btn + .btn{margin-top:10px;}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+  .btn-row .btn + .btn{margin-top:0;}
+  .link-btn{background:none;border:0;color:var(--accent);font-weight:700;font-size:14px;padding:6px 0;cursor:pointer;}
+  .status{font-size:13.5px;min-height:18px;margin-top:10px;}
+  .note{color:var(--dim);font-size:13px;margin-top:6px;}
+  .seg{display:flex;gap:3px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:3px;margin-bottom:14px;}
+  .seg button{flex:1;background:none;border:0;border-radius:7px;color:var(--dim);font-size:14px;font-weight:700;padding:9px 4px;cursor:pointer;}
+  .seg button.active{background:var(--accent);color:var(--ink);}
+
+
+  /* Lists */
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:8px;color:var(--text);cursor:pointer;font-size:15px;}
+  .row-main{flex:1;min-width:0;}
+  .row-title{font-weight:800;overflow-wrap:anywhere;}
+  .row-meta{color:var(--dim);font-size:13px;margin-top:2px;}
+  .row-right{flex-shrink:0;color:var(--dim);font-size:13px;font-weight:700;text-align:right;}
+  svg.chev{width:18px;height:18px;color:var(--dim);flex-shrink:0;}
+  .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;}
+  .pill.blue{background:var(--accent-soft);color:var(--accent);}
+  .pill.gold{background:rgba(245,196,81,.14);color:var(--gold);}
+  .pill.red{background:rgba(255,107,107,.13);color:var(--bad);}
+  .pill.green{background:rgba(61,220,151,.13);color:var(--good);}
+  .pill.grey{background:var(--surface-2);color:var(--dim);}
+
+  /* One tournament */
+  .t-head h1{margin-bottom:2px;}
+  .t-head .sub{margin-bottom:12px;}
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none;position:sticky;top:calc(53px + env(safe-area-inset-top));z-index:10;background:var(--bg);padding-top:6px;padding-bottom:8px;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tabs button{flex:none;background:var(--surface);border:1px solid var(--border);border-radius:999px;color:var(--dim);font-weight:700;font-size:14px;padding:8px 15px;cursor:pointer;position:relative;}
+  .tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--ink);}
+  .tabs .dot{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;}
+
+  .week{margin-bottom:6px;}
+  .week-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 2px 8px;}
+  .week-head h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);}
+  .week-head span{font-size:13px;color:var(--dim);}
+  .week.now .week-head h3{color:var(--accent);}
+  .game{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px;}
+  .game.mine{border-color:rgba(96,165,250,.45);}
+  .game.tap{cursor:pointer;}
+  .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;}
+  .vs .p{font-weight:700;overflow-wrap:anywhere;}
+  .vs .p.r{text-align:right;}
+  .vs .p.win{color:var(--text);}
+  .vs .p.lose{color:var(--dim);font-weight:600;}
+  .score{font-weight:800;font-size:18px;min-width:64px;text-align:center;background:var(--surface-2);border-radius:10px;padding:5px 10px;font-variant-numeric:tabular-nums;}
+  .score.none{color:var(--dim);font-size:14px;font-weight:700;}
+  .game-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap;font-size:13px;color:var(--dim);}
+  .bye{color:var(--dim);font-size:13px;margin:2px 2px 0;}
+
+  .ask{background:var(--accent-soft);border:1px solid rgba(96,165,250,.4);border-radius:14px;padding:14px;margin-bottom:12px;}
+  .ask p{margin:0 0 10px;font-weight:600;}
+  .ask.warn{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.4);}
+
+  table.league{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;}
+  .league th{color:var(--dim);font-size:12px;font-weight:700;text-align:center;padding:6px 4px;border-bottom:1px solid var(--border);}
+  .league td{text-align:center;padding:10px 4px;border-bottom:1px solid var(--border);}
+  .league tr:last-child td{border-bottom:0;}
+  .league th.n,.league td.n{text-align:left;}
+  .league td.n{font-weight:700;overflow-wrap:anywhere;}
+  .league td.pts{font-weight:800;color:var(--accent);}
+  .league tr.me td{background:rgba(96,165,250,.07);}
+  .league .pos{color:var(--dim);width:22px;}
+
+  .money-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .money-sum div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
+  .money-sum b{display:block;font-size:22px;font-weight:800;}
+  .money-sum small{color:var(--dim);font-size:12.5px;font-weight:600;}
+  .pay-wrap{overflow-x:auto;margin:0 -16px;padding:0 16px;}
+  table.pay{border-collapse:separate;border-spacing:4px;font-size:13px;}
+  .pay th{color:var(--dim);font-size:11.5px;font-weight:700;padding:2px 4px;white-space:nowrap;}
+  .pay td.n{font-weight:700;padding-right:8px;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;background:var(--surface);z-index:1;}
+  .cell{width:44px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0;}
+  button.cell{cursor:pointer;}
+  .cell.paid{background:rgba(61,220,151,.16);border-color:rgba(61,220,151,.45);color:var(--good);}
+  .cell.due{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.45);color:var(--bad);}
+  .cell.later{border-style:dashed;}
+  .cell.none{background:transparent;border-color:transparent;}
+  .owes{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--border);font-size:14px;}
+  .owes:last-child{border-bottom:0;}
+  .owes b.red{color:var(--bad);}
+  .owes b.green{color:var(--good);}
+
+  .person{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+  .person:last-child{border-bottom:0;}
+  .person.tap{cursor:pointer;}
+  .av{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .person .who{flex:1;min-width:0;}
+  .person .who strong{display:block;overflow-wrap:anywhere;}
+  .person .who small{color:var(--dim);font-size:12.5px;}
+  .person .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}
+
+  .share-link{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0;}
+  .share-link input{font-size:13.5px;color:var(--dim);}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .chip{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;color:var(--text);font-size:13.5px;font-weight:600;padding:6px 12px;cursor:pointer;}
+  .chip.on{border-color:rgba(96,165,250,.5);color:var(--accent);cursor:default;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px;}
+  .opt-btn{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;font-size:14px;font-weight:700;padding:12px 8px;cursor:pointer;text-align:center;}
+  .opt-btn small{display:block;color:var(--dim);font-weight:800;font-size:16px;margin-top:2px;}
+  .opt-btn.on{background:var(--accent);border-color:var(--accent);color:var(--ink);}
+  .opt-btn.on small{color:var(--ink);opacity:.75;}
+  .switch{display:flex;align-items:center;gap:12px;cursor:pointer;padding:6px 0;}
+  .switch span{flex:1;}
+  .switch small{display:block;color:var(--dim);font-size:13px;margin-top:2px;}
+  .switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);position:relative;cursor:pointer;flex-shrink:0;padding:0;transition:background .15s;}
+  .switch input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;}
+  .switch input:checked{background:var(--accent);border-color:var(--accent);}
+  .switch input:checked::after{transform:translateX(20px);}
+  .banner{background:var(--accent-soft);border:1px solid rgba(96,165,250,.35);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;}
+
+  /* Sheet */
+  .sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;}
+  .sheet{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--border);border-bottom:0;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;}
+  @media (min-width:600px){ .sheet-bg{align-items:center;} .sheet{border-radius:20px;border-bottom:1px solid var(--border);} }
+
+  .toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));width:min(92vw,420px);background:#1C2A3E;border:1px solid #30445F;border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
+  .toast.error{border-color:rgba(255,107,107,.5);color:#FFC2C2;}
+
+  .auth{max-width:400px;margin:0 auto;padding:calc(56px + env(safe-area-inset-top)) 18px 40px;}
+  .auth .logo{width:64px;height:64px;border-radius:18px;margin-bottom:18px;}
+  .auth-links{display:flex;justify-content:center;gap:6px;margin-top:14px;color:var(--dim);font-size:14px;flex-wrap:wrap;}
+  .auth-links a{color:var(--accent);font-weight:700;cursor:pointer;}
+  #auth-screen,#app-screen{display:none;}
+</style>
+</head>
+<body>
+
+<!-- LOG IN -->
+<div id="auth-screen" class="auth">
+  <img src="../icons/tournaments.png" alt="" class="logo">
+  <h1 id="auth-title">Log in</h1>
+  <p class="sub" id="auth-sub">Run a league with friends: darts, pool or anything else. Fixtures, scores both players agree, the table, and who's paid.</p>
+  <div class="card">
+    <form id="auth-form" method="post" action="#" onsubmit="event.preventDefault(); submitAuth();">
+      <div class="field"><label class="lbl" for="auth-email">Email</label><input type="email" id="auth-email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label class="lbl" for="auth-password">Password</label><input type="password" id="auth-password" name="password" autocomplete="current-password"></div>
+      <button class="btn" id="auth-submit-btn" type="submit">Log in</button>
+    </form>
+    <div class="status" id="auth-status"></div>
+    <div class="auth-links" id="auth-toggle">Don't have an account? <a onclick="toggleAuthMode()">Sign up</a></div>
+    <div class="auth-links"><a href="https://home.williamsadmin.co.uk/#account">Forgot password?</a></div>
+  </div>
+  <p class="sub" style="text-align:center;font-size:13px;">Already use Homestead? Log in with the same email and password.</p>
+</div>
+
+<div id="app-screen">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="brand"><img src="../icons/tournaments.png" alt="">Tournaments</div>
+      <button class="head-link" onclick="logout()">Log out</button>
+    </div>
+  </header>
+  <main class="main">
+    <!-- Your tournaments -->
+    <section id="v-list">
+      <h1>Tournaments</h1>
+      <p class="sub">Leagues with friends: fixtures each week, scores both players agree, the table, and who's paid.</p>
+      <button class="btn" onclick="editTournament(null)">+ New tournament</button>
+      <div id="t-list" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- Join from an invite link -->
+    <section id="v-join" hidden></section>
+
+    <!-- New or edit -->
+    <section id="v-form" hidden>
+      <button class="back" onclick="cancelForm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</button>
+      <h1 id="f-title">New tournament</h1>
+      <div class="card">
+        <div class="field"><label class="lbl" for="f-name">Name</label><input id="f-name" maxlength="80" placeholder="e.g. Friday night darts"></div>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-sport">Sport or game</label><select id="f-sport" onchange="sportChanged()"></select></div>
+          <div class="field" id="f-other-field" hidden><label class="lbl" for="f-other">What is it?</label><input id="f-other" maxlength="40" placeholder="e.g. Cribbage"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-best">Best of</label><input id="f-best" type="number" inputmode="numeric" min="1" max="99" value="3"></div>
+          <div class="field"><label class="lbl" for="f-unit">Counted in</label><select id="f-unit"><option value="legs">Legs</option><option value="frames">Frames</option><option value="sets">Sets</option><option value="games">Games</option><option value="points">Points</option></select></div>
+        </div>
+        <p class="note" id="f-best-note" style="margin:-4px 0 12px;"></p>
+      </div>
+      <div class="card">
+        <h3>Money</h3>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-fee">Each player pays</label><div class="money"><span>£</span><input id="f-fee" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="5"></div></div>
+          <div class="field"><label class="lbl" for="f-per">How often</label><select id="f-per"><option value="match">Each game</option><option value="week">Each week</option><option value="once">Once, to enter</option><option value="none">Nothing (free)</option></select></div>
+        </div>
+        <p class="note" style="margin-top:0;">Choose a treasurer in People once everyone's joined. They tick off who's paid, and everyone can see.</p>
+      </div>
+      <div class="card">
+        <h3>Fixtures</h3>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-start">First week starts</label><input type="date" id="f-start"></div>
+          <div class="field"><label class="lbl" for="f-gap">One game every</label><select id="f-gap"><option value="7">Week</option><option value="14">2 weeks</option><option value="1">Day</option><option value="3">3 days</option></select></div>
+        </div>
+        <div class="field"><label class="lbl" for="f-rounds">Play everyone</label><select id="f-rounds"><option value="1">Once</option><option value="2">Twice</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-win">Points for a win</label><input id="f-win" type="number" inputmode="numeric" min="0" max="10" value="2"></div>
+          <div class="field" id="f-draw-field"><label class="lbl" for="f-draw">For a draw</label><input id="f-draw" type="number" inputmode="numeric" min="0" max="10" value="1"></div>
+        </div>
+        <div class="field"><label class="lbl" for="f-note">Rules or prizes (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Winner takes 70% of the pot, runner-up 30%. 501, double out."></textarea></div>
+      </div>
+      <button class="btn" id="f-save" onclick="saveTournament()">Save</button>
+      <button class="btn danger" id="f-delete" onclick="deleteTournament()" hidden>Delete this tournament</button>
+      <div class="status" id="f-status"></div>
+    </section>
+
+    <!-- One tournament -->
+    <section id="v-t" hidden>
+      <button class="back" onclick="go('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Tournaments</button>
+      <div class="t-head" id="t-head"></div>
+      <div class="tabs" role="tablist">
+        <button data-tab="games" onclick="tab('games')">Games</button>
+        <button data-tab="table" onclick="tab('table')">Table</button>
+        <button data-tab="money" onclick="tab('money')" id="tab-money">Payments</button>
+        <button data-tab="people" onclick="tab('people')">People</button>
+      </div>
+      <div id="t-asks"></div>
+      <div id="tab-games-box"></div>
+      <div id="tab-table-box" hidden></div>
+      <div id="tab-money-box" hidden></div>
+      <div id="tab-people-box" hidden></div>
+    </section>
+  </main>
+</div>
+
+<div id="sheet" class="sheet-bg" hidden onclick="if(event.target === this) closeSheet()"><div class="sheet" id="sheet-body"></div></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+<script>
+// ---------- SUPABASE ----------
+const SUPABASE_URL = 'https://hiaqlvjsbxhiqgxkyclt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Yge5Ho0X4NPg6UK4aEfcgw_XJhN3Mpa';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// The address people are sent to join (the website, even from inside the app).
+const JOIN_BASE = 'https://home.williamsadmin.co.uk/tournaments/?join=';
+
+const SPORTS = [
+  { id: 'darts', name: 'Darts', unit: 'legs', best: 3 },
+  { id: 'pool', name: 'Pool', unit: 'frames', best: 3 },
+  { id: 'snooker', name: 'Snooker', unit: 'frames', best: 3 },
+  { id: 'table tennis', name: 'Table tennis', unit: 'games', best: 5 },
+  { id: 'tennis', name: 'Tennis', unit: 'sets', best: 3 },
+  { id: 'padel', name: 'Padel', unit: 'sets', best: 3 },
+  { id: 'badminton', name: 'Badminton', unit: 'games', best: 3 },
+  { id: 'squash', name: 'Squash', unit: 'games', best: 5 },
+  { id: 'chess', name: 'Chess', unit: 'games', best: 2 },
+  { id: 'other', name: 'Something else', unit: 'games', best: 3 }
+];
+const UNIT_ONE = { legs: 'leg', frames: 'frame', sets: 'set', games: 'game', points: 'point' };
+const FEE_PER = { match: 'a game', week: 'a week', once: 'to enter', none: '' };
+
+// ---------- STATE ----------
+let user = null, isSignup = false;
+let tours = [], allMembers = [], allMatches = [];   // everything you're in, for the list
+let cur = null, people = [], matches = [], payments = [];   // the tournament that's open
+let curTab = 'games', gameFilter = 'all', scrolledTo = null;
+let editing = null, friends = null, joinCode = null, picked = null;
+
+// ---------- HELPERS ----------
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function plural(n, w, many){ return `${n} ${n === 1 ? w : (many || w + 's')}`; }
+function money(n){
+  const v = Number(n || 0);
+  return '£' + (Number.isInteger(v) ? v.toLocaleString('en-GB') : v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+}
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function addDays(s, n){ const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function fmtDate(s, long){
+  const d = new Date(s + 'T00:00:00Z');
+  const o = x => d.toLocaleDateString('en-GB', { ...x, timeZone: 'UTC' });
+  return `${o({ weekday: 'short' })} ${d.getUTCDate()} ${o({ month: long ? 'long' : 'short' })}${s.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + s.slice(0, 4) : ''}`;
+}
+function setStatus(id, msg, bad){ const el = $(id); if(!el) return; el.textContent = msg || ''; el.style.color = bad ? 'var(--bad)' : 'var(--dim)'; }
+let toastTimer;
+function toast(msg, bad){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' error' : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400);
+}
+function errText(e){
+  const m = (e && e.message) || String(e || '');
+  if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
+  if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
+  if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
+  return m.replace(/^.*?: /, '') || 'Something went wrong. Try again.';
+}
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+function sportName(s){ const k = SPORTS.find(x => x.id === s); return k ? k.name : (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Games'); }
+function bestOfText(t){ return `Best of ${t.best_of} ${t.best_of === 1 ? UNIT_ONE[t.unit] : t.unit}`; }
+function feeText(t){ return t.fee_per === 'none' || !(Number(t.fee) > 0) ? 'Free' : `${money(t.fee)} ${FEE_PER[t.fee_per]}`; }
+function weekWord(t){ return (t || cur).days_between === 7 ? 'Week' : 'Round'; }
+function initials(n){ return esc((n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()); }
+
+// The weeks (rounds) of a set of games, in order.
+function roundsOf(ms){
+  const by = {};
+  ms.forEach(m => { by[m.round] = by[m.round] || m.week_start; });
+  return Object.keys(by).map(Number).sort((a, b) => a - b).map(r => ({ round: r, start: by[r] }));
+}
+// The week we're in now: the last one that has started (or the first).
+function currentRound(ms){
+  const rs = roundsOf(ms), today = todayStr();
+  let r = rs.length ? rs[0].round : 0;
+  rs.forEach(x => { if(x.start <= today) r = x.round; });
+  return r;
+}
+
+// ---------- SCREENS ----------
+function screen(which){
+  $('auth-screen').style.display = which === 'auth' ? 'block' : 'none';
+  $('app-screen').style.display = which === 'app' ? 'block' : 'none';
+}
+function go(v){
+  ['list', 'join', 'form', 't'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  window.scrollTo(0, 0);
+  if(v === 'list'){ cur = null; renderList(); }
+}
+
+// ---------- LOG IN ----------
+function toggleAuthMode(){
+  isSignup = !isSignup;
+  $('auth-title').textContent = isSignup ? 'Sign up' : 'Log in';
+  $('auth-submit-btn').textContent = isSignup ? 'Sign up' : 'Log in';
+  $('auth-password').autocomplete = isSignup ? 'new-password' : 'current-password';
+  $('auth-toggle').innerHTML = isSignup
+    ? 'Already have an account? <a onclick="toggleAuthMode()">Log in</a>'
+    : "Don't have an account? <a onclick=\"toggleAuthMode()\">Sign up</a>";
+  setStatus('auth-status', '');
+}
+async function submitAuth(){
+  const email = $('auth-email').value.trim().toLowerCase();
+  const password = $('auth-password').value;
+  if(!email || !password){ setStatus('auth-status', 'Enter both your email and password.', true); return; }
+  setStatus('auth-status', isSignup ? 'Signing up…' : 'Logging in…');
+  const r = isSignup
+    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: 'https://home.williamsadmin.co.uk/' } })
+    : await sb.auth.signInWithPassword({ email, password });
+  if(r.error){ setStatus('auth-status', r.error.message, true); return; }
+  if(isSignup && !r.data.session){
+    setStatus('auth-status', joinCode ? 'Account created. Check your email to confirm it, then open the invite link again and log in.' : 'Account created. Check your email to confirm it, then log in.');
+    return;
+  }
+  user = r.data.session.user;
+  setStatus('auth-status', '');
+  await start();
+}
+async function logout(){
+  await sb.auth.signOut();
+  user = null; tours = []; cur = null;
+  screen('auth');
+}
+
+// ---------- YOUR TOURNAMENTS ----------
+async function start(){
+  screen('app');
+  if(joinCode){ await showJoin(joinCode); return; }
+  await loadAll();
+  const m = location.hash.match(/^#t=([\w-]+)$/);
+  if(m && tours.some(t => t.id === m[1])){ history.replaceState(null, '', location.pathname); openT(m[1]); }
+  else go('list');
+}
+async function loadAll(){
+  const [t, mem, mat] = await Promise.all([
+    sb.from('tournaments').select('*'),
+    sb.from('tournament_members').select('tournament_id,user_id,plays,treasurer'),
+    sb.from('tournament_matches').select('*')
+  ]);
+  if(t.error) toast(errText(t.error), true);
+  tours = t.data || [];
+  allMembers = mem.data || [];
+  allMatches = mat.data || [];
+}
+function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by !== user.id); }
+function renderList(){
+  const box = $('t-list');
+  if(!tours.length){
+    box.innerHTML = `<div class="empty">No tournaments yet. Start one for darts, pool or anything else, then send the invite link to everyone playing.<br><br>Been sent an invite link? Open it to join.</div>`;
+    return;
+  }
+  const today = todayStr();
+  box.innerHTML = [...tours].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(t => {
+    const ms = allMatches.filter(m => m.tournament_id === t.id);
+    const players = allMembers.filter(m => m.tournament_id === t.id && m.plays).length;
+    const rs = roundsOf(ms), cr = currentRound(ms);
+    const meta = [sportName(t.sport), plural(players, 'player'),
+      !rs.length ? 'No fixtures yet' : rs[0].start > today ? `Starts ${fmtDate(rs[0].start)}` : `${weekWord(t)} ${cr} of ${rs.length}`].join(' · ');
+    const n = toAgree(ms).length;
+    const right = n ? `<span class="pill gold">${n} to agree</span>` : t.owner_id === user.id ? '<span class="pill grey">Organiser</span>' : '';
+    return `<button class="row" onclick="openT('${t.id}')"><span class="row-main"><span class="row-title">${esc(t.name)}</span><div class="row-meta">${esc(meta)}</div></span>${right ? `<span class="row-right">${right}</span>` : ''}${CHEV}</button>`;
+  }).join('');
+}
+
+// ---------- JOIN ----------
+async function showJoin(code){
+  go('join');
+  const box = $('v-join');
+  box.innerHTML = '<div class="empty">Loading…</div>';
+  const { data, error } = await sb.rpc('tournament_preview', { p_code: code });
+  if(error || !data){
+    joinDone();
+    box.innerHTML = `<h1>Invite link</h1><div class="card"><p style="margin:0 0 12px;">${error ? esc(errText(error)) : "That invite link doesn't work any more. Ask whoever sent it for a new one."}</p><button class="btn" onclick="toList()">Your tournaments</button></div>`;
+    return;
+  }
+  if(data.joined){ joinDone(); await loadAll(); openT(data.id); return; }
+  box.innerHTML = `<h1>Join ${esc(data.name)}?</h1>
+    <p class="sub">${esc(data.organiser)} has invited you to their ${esc(sportName(data.sport).toLowerCase())} tournament.</p>
+    <div class="card">
+      <div class="owes"><span>Players so far</span><b>${data.players}</b></div>
+      <div class="owes"><span>Each game</span><b>${esc(bestOfText(data))}</b></div>
+      <div class="owes"><span>Each player pays</span><b>${esc(feeText(data))}</b></div>
+    </div>
+    <button class="btn" id="join-go" onclick="joinIt()">Join</button>
+    <button class="btn ghost" onclick="joinDone(); toList()">Not now</button>
+    <div class="status" id="join-status"></div>`;
+}
+function joinDone(){ joinCode = null; history.replaceState(null, '', location.pathname); }
+async function joinIt(){
+  $('join-go').disabled = true;
+  const { data, error } = await sb.rpc('tournament_join', { p_code: joinCode });
+  $('join-go').disabled = false;
+  if(error){ setStatus('join-status', errText(error), true); return; }
+  joinDone();
+  toast("You're in. Your games will show here once the fixtures are made.");
+  await loadAll();
+  openT(data);
+}
+async function toList(){ await loadAll(); go('list'); }
+
+// ---------- ONE TOURNAMENT ----------
+async function openT(id, keepTab){
+  cur = tours.find(t => t.id === id);
+  if(!cur){ go('list'); return; }
+  if(!keepTab){ curTab = 'games'; gameFilter = 'all'; scrolledTo = null; }
+  try{ people = JSON.parse(localStorage.getItem('tnPeople:' + id) || '[]'); } catch(e){ people = []; }
+  matches = allMatches.filter(m => m.tournament_id === id);
+  payments = [];
+  go('t');
+  render();
+  await loadT();
+}
+async function loadT(){
+  if(!cur) return;
+  const id = cur.id;
+  const [t, p, m, pay] = await Promise.all([
+    sb.from('tournaments').select('*').eq('id', id),
+    sb.rpc('tournament_people', { p_t: id }),
+    sb.from('tournament_matches').select('*').eq('tournament_id', id),
+    sb.from('tournament_payments').select('*').eq('tournament_id', id)
+  ]);
+  if(!cur || cur.id !== id) return;
+  if(t.data && !t.data.length){ toast("You're not in this tournament any more."); await toList(); return; }
+  if(t.data && t.data[0]){ cur = t.data[0]; tours = tours.map(x => x.id === id ? cur : x); }
+  if(!p.error && p.data){ people = p.data; try{ localStorage.setItem('tnPeople:' + id, JSON.stringify(people)); } catch(e){} }
+  if(!m.error){ matches = m.data || []; allMatches = allMatches.filter(x => x.tournament_id !== id).concat(matches); }
+  if(!pay.error) payments = pay.data || [];
+  render();
+}
+const me = () => people.find(p => p.user_id === user.id) || {};
+const isOrg = () => cur && cur.owner_id === user.id;
+const canMark = () => isOrg() || !!me().treasurer;
+const players = () => people.filter(p => p.plays);
+function nameOf(id){ const p = people.find(x => x.user_id === id); return p ? p.name : (id === user.id ? 'You' : 'Former player'); }
+const paysMoney = () => cur.fee_per !== 'none' && Number(cur.fee) > 0;
+
+function render(){
+  if(!cur) return;
+  const t = cur;
+  $('t-head').innerHTML = `<h1>${esc(t.name)}</h1>
+    <p class="sub">${esc([sportName(t.sport), bestOfText(t), feeText(t)].join(' · '))}${isOrg() ? ` · <button class="link-btn" onclick="editTournament('${t.id}')">Edit</button>` : ''}</p>
+    ${t.note ? `<p class="sub" style="white-space:pre-wrap;margin-top:-4px;">${esc(t.note)}</p>` : ''}`;
+  $('tab-money').hidden = !paysMoney();
+  if(curTab === 'money' && !paysMoney()) curTab = 'games';
+  document.querySelectorAll('.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === curTab);
+    const old = b.querySelector('.dot'); if(old) old.remove();
+  });
+  const n = toAgree(matches).length;
+  if(n){ const d = document.createElement('span'); d.className = 'dot'; d.textContent = n; document.querySelector('.tabs [data-tab=games]').appendChild(d); }
+  renderAsks();
+  ['games', 'table', 'money', 'people'].forEach(x => { $(`tab-${x}-box`).hidden = x !== curTab; });
+  ({ games: renderGames, table: renderTable, money: renderMoney, people: renderPeople })[curTab]();
+}
+function tab(which){ curTab = which; render(); }
+
+// Things for you to do, at the top of every tab.
+function renderAsks(){
+  const out = [];
+  toAgree(matches).forEach(m => {
+    out.push(`<div class="ask"><p>${esc(nameOf(m.submitted_by))} put in the score for your game: ${esc(nameOf(m.home_id))} <b>${m.home_score} – ${m.away_score}</b> ${esc(nameOf(m.away_id))}. Is that right?</p>
+      <div class="btn-row"><button class="btn small" onclick="agree('${m.id}')">Yes, agree</button><button class="btn small ghost" onclick="openGame('${m.id}')">No, it's wrong</button></div></div>`);
+  });
+  matches.filter(m => m.status === 'disputed' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by === user.id).forEach(m => {
+    const other = m.home_id === user.id ? m.away_id : m.home_id;
+    out.push(`<div class="ask warn"><p>${esc(nameOf(other))} says the score for your game isn't right${m.dispute_note ? `: “${esc(m.dispute_note)}”` : '.'} Put in the right one, or ask ${esc(nameOf(cur.owner_id))} (the organiser) to sort it.</p>
+      <button class="btn small" onclick="openGame('${m.id}')">Put in the score</button></div>`);
+  });
+  if(curTab !== 'games'){
+    const cr = currentRound(matches), today = todayStr();
+    matches.filter(m => m.round === cr && m.status === 'to_play' && m.week_start <= today && [m.home_id, m.away_id].includes(user.id)).forEach(m => {
+      const other = m.home_id === user.id ? m.away_id : m.home_id;
+      out.push(`<div class="ask"><p>Your game this ${weekWord().toLowerCase()}: you v ${esc(nameOf(other))}.</p><button class="btn small" onclick="openGame('${m.id}')">Put in the score</button></div>`);
+    });
+  }
+  $('t-asks').innerHTML = out.join('');
+}
+
+// ---------- GAMES ----------
+function renderGames(){
+  const box = $('tab-games-box');
+  if(!matches.length){
+    const n = players().length;
+    box.innerHTML = `<div class="card"><h3>No fixtures yet</h3>
+      <p class="sub" style="margin:0 0 12px;">${isOrg()
+        ? `When everyone has joined (${plural(n, 'player')} so far), make the fixtures: everyone plays everyone, one game a ${weekWord().toLowerCase()}.`
+        : `${esc(nameOf(cur.owner_id))} will make the fixtures once everyone has joined. ${plural(n, 'player')} so far.`}</p>
+      ${isOrg() ? `<button class="btn" onclick="tab('people')">Invite people</button><button class="btn ghost" onclick="makeFixtures()"${n < 2 ? ' disabled' : ''}>Make the fixtures</button>` : ''}</div>`;
+    return;
+  }
+  const cr = currentRound(matches), today = todayStr();
+  const mineOnly = gameFilter === 'mine';
+  const playing = matches.some(m => [m.home_id, m.away_id].includes(user.id));
+  let html = playing ? `<div class="seg"><button class="${mineOnly ? '' : 'active'}" onclick="gameFilter='all'; renderGames()">All games</button><button class="${mineOnly ? 'active' : ''}" onclick="gameFilter='mine'; renderGames()">My games</button></div>` : '';
+  roundsOf(matches).forEach(r => {
+    let ms = matches.filter(m => m.round === r.round);
+    const inIt = new Set(ms.flatMap(m => [m.home_id, m.away_id]));
+    const off = players().filter(p => !inIt.has(p.user_id));
+    if(mineOnly) ms = ms.filter(m => [m.home_id, m.away_id].includes(user.id));
+    if(mineOnly && !ms.length && !off.some(p => p.user_id === user.id)) return;
+    const end = addDays(r.start, cur.days_between - 1);
+    const label = r.round === cr && r.start <= today ? `This ${weekWord().toLowerCase()}` : `${weekWord()} ${r.round}`;
+    html += `<div class="week${r.round === cr ? ' now' : ''}" id="wk-${r.round}"><div class="week-head"><h3>${label}</h3><span>${cur.days_between === 1 ? fmtDate(r.start) : (r.start.slice(0, 4) === end.slice(0, 4) ? fmtDate(r.start).replace(/ \d{4}$/, '') : fmtDate(r.start)) + ' – ' + fmtDate(end)}</span></div>
+      ${ms.map(gameCard).join('')}
+      ${off.length && (!mineOnly || off.some(p => p.user_id === user.id)) ? `<p class="bye">Week off: ${esc((mineOnly ? off.filter(p => p.user_id === user.id) : off).map(p => p.user_id === user.id ? 'you' : p.name).join(', '))}</p>` : ''}</div>`;
+  });
+  box.innerHTML = html;
+  if(scrolledTo !== cur.id && cr > 1){
+    scrolledTo = cur.id;
+    const el = $('wk-' + cr);
+    if(el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30);
+  }
+}
+function gameCard(m){
+  const mine = [m.home_id, m.away_id].includes(user.id);
+  const has = m.home_score != null;
+  const hw = has && m.home_score > m.away_score, aw = has && m.away_score > m.home_score;
+  const tap = mine || isOrg();
+  let pill = '';
+  if(m.status === 'confirmed') pill = '<span class="pill green">Agreed</span>';
+  else if(m.status === 'submitted'){
+    const waiting = m.submitted_by === m.home_id ? m.away_id : m.submitted_by === m.away_id ? m.home_id : null;
+    pill = `<span class="pill gold">${waiting ? (waiting === user.id ? 'Waiting for you to agree' : `Waiting for ${esc(nameOf(waiting))} to agree`) : 'Waiting to be agreed'}</span>`;
+  }
+  else if(m.status === 'disputed') pill = `<span class="pill red">Not agreed</span>${m.dispute_note ? ` <span>“${esc(m.dispute_note)}”</span>` : ''}`;
+  else if(m.week_start <= todayStr()) pill = '<span class="pill grey">To play</span>';
+  const action = tap && m.status !== 'confirmed' && (m.status !== 'to_play' || m.week_start <= todayStr()) ? `<button class="link-btn" style="padding:0" onclick="event.stopPropagation(); openGame('${m.id}')">${m.status === 'to_play' ? 'Put in the score' : 'Change'}</button>` : '';
+  return `<div class="game${mine ? ' mine' : ''}${tap ? ' tap' : ''}"${tap ? ` onclick="openGame('${m.id}')"` : ''}>
+    <div class="vs"><span class="p${has ? (hw ? ' win' : ' lose') : ''}">${esc(nameOf(m.home_id))}</span>
+      <span class="score${has ? '' : ' none'}">${has ? `${m.home_score} – ${m.away_score}` : 'v'}</span>
+      <span class="p r${has ? (aw ? ' win' : ' lose') : ''}">${esc(nameOf(m.away_id))}</span></div>
+    ${pill || action ? `<div class="game-foot"><span>${pill}</span>${action}</div>` : ''}</div>`;
+}
+
+// The possible scores, home first: for best of 3, 2–0, 2–1, 1–2, 0–2.
+function scoreOptions(bo){
+  const out = [];
+  if(bo % 2){ const w = (bo + 1) / 2; for(let l = 0; l < w; l++) out.push([w, l]); for(let l = w - 1; l >= 0; l--) out.push([l, w]); }
+  else for(let h = bo; h >= 0; h--) out.push([h, bo - h]);
+  return out;
+}
+function openGame(id){
+  const m = matches.find(x => x.id === id);
+  if(!m) return;
+  picked = null;
+  const mine = [m.home_id, m.away_id].includes(user.id);
+  const other = m.home_id === user.id ? m.away_id : m.away_id === user.id ? m.home_id : null;
+  const H = nameOf(m.home_id), A = nameOf(m.away_id);
+  const has = m.home_score != null;
+  const canAgree = (m.status === 'submitted' || m.status === 'disputed') && m.submitted_by !== user.id && (mine || isOrg());
+  const opts = scoreOptions(cur.best_of);
+  const many = opts.length > 12;
+  let html = `<h2>${esc(H)} v ${esc(A)}</h2>
+    <p class="sub">${weekWord()} ${m.round} · ${fmtDate(m.week_start)} · ${esc(bestOfText(cur))}</p>`;
+  if(has) html += `<div class="banner">${m.status === 'confirmed' ? 'Agreed' : m.status === 'disputed' ? 'Not agreed' : 'Waiting to be agreed'}: ${esc(H)} <b>${m.home_score} – ${m.away_score}</b> ${esc(A)}${m.submitted_by ? ` (put in by ${m.submitted_by === user.id ? 'you' : esc(nameOf(m.submitted_by))})` : ''}${m.dispute_note ? `<br>“${esc(m.dispute_note)}”` : ''}</div>`;
+  if(canAgree && m.status === 'submitted'){
+    html += `<button class="btn" onclick="agree('${m.id}', true)">Yes, that's right</button>
+      <div class="field" style="margin-top:14px;"><label class="lbl" for="g-note">Not right? Say why (optional)</label><input id="g-note" maxlength="300" placeholder="e.g. I won 2–1"></div>
+      <button class="btn ghost" onclick="dispute('${m.id}')">It's not right</button>
+      <p class="note" style="margin:16px 0 6px;">Or put in the right score, and ${other ? esc(nameOf(m.submitted_by)) : 'the players'} can agree that instead:</p>`;
+  } else if(canAgree && m.status === 'disputed' && isOrg() && !mine){
+    html += `<button class="btn" onclick="agree('${m.id}', true)">Agree this score</button><p class="note" style="margin:16px 0 6px;">Or put in the right score (it counts straight away, as you're the organiser):</p>`;
+  } else if(m.status === 'confirmed'){
+    html += isOrg() ? '<p class="note" style="margin:0 0 6px;">As the organiser, you can change it:</p>' : `<p class="sub">Agreed by both players. If it's wrong, ask ${esc(nameOf(cur.owner_id))} (the organiser) to change it.</p>`;
+  } else {
+    html += `<p class="sub" style="margin-bottom:8px;">${has ? 'Put in the right score' : 'Who won, and what was the score?'}${mine && other ? ` ${esc(nameOf(other))} will be asked to agree it.` : isOrg() && !mine ? ' It counts straight away, as you\'re the organiser.' : ''}</p>`;
+  }
+  if(m.status !== 'confirmed' || isOrg()){
+    html += many
+      ? `<div class="grid2"><div class="field"><label class="lbl" for="g-h">${esc(H)}</label><input id="g-h" type="number" inputmode="numeric" min="0" max="99"></div><div class="field"><label class="lbl" for="g-a">${esc(A)}</label><input id="g-a" type="number" inputmode="numeric" min="0" max="99"></div></div>`
+      : `<div class="opts">${opts.map(([h, a], i) => `<button class="opt-btn" data-i="${i}" onclick="pick(${h}, ${a}, this)">${h === a ? 'Draw' : esc(h > a ? H : A) + ' won'}<small>${Math.max(h, a)} – ${Math.min(h, a)}</small></button>`).join('')}</div>`;
+    html += `<button class="btn" id="g-save" onclick="submitScore('${m.id}')" style="margin-top:12px;">${mine && other ? `Send to ${esc(nameOf(other))} to agree` : 'Save the score'}</button>`;
+    if(isOrg() && has) html += `<button class="btn danger" onclick="clearScore('${m.id}')">Clear the score</button>`;
+  }
+  html += `<div class="status" id="g-status"></div><button class="btn ghost" onclick="closeSheet()" style="margin-top:10px;">Close</button>`;
+  $('sheet-body').innerHTML = html;
+  $('sheet').hidden = false;
+}
+function pick(h, a, el){
+  picked = [h, a];
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('on', b === el));
+}
+async function submitScore(id){
+  let s = picked;
+  if($('g-h')){ s = [parseInt($('g-h').value, 10), parseInt($('g-a').value, 10)]; if(s.some(isNaN)) s = null; }
+  if(!s){ setStatus('g-status', 'Choose the score first.', true); return; }
+  $('g-save').disabled = true;
+  const { data, error } = await sb.rpc('tournament_submit', { p_match: id, p_home: s[0], p_away: s[1] });
+  $('g-save').disabled = false;
+  if(error){ setStatus('g-status', errText(error), true); return; }
+  closeSheet();
+  const m = matches.find(x => x.id === id);
+  const other = m && (m.home_id === user.id ? m.away_id : m.away_id === user.id ? m.home_id : null);
+  toast(data === 'confirmed' ? 'Score saved.' : `Sent. ${other ? nameOf(other) : 'The other player'} needs to agree it.`);
+  await loadT();
+}
+async function agree(id){
+  const { error } = await sb.rpc('tournament_confirm', { p_match: id, p_ok: true });
+  if(error){ toast(errText(error), true); return; }
+  closeSheet(); toast('Agreed. It counts in the table now.');
+  await loadT();
+}
+async function dispute(id){
+  const note = $('g-note') ? $('g-note').value : '';
+  const { error } = await sb.rpc('tournament_confirm', { p_match: id, p_ok: false, p_note: note });
+  if(error){ setStatus('g-status', errText(error), true); return; }
+  closeSheet(); toast("Sent back. They can put in the right score, or the organiser can sort it.");
+  await loadT();
+}
+async function clearScore(id){
+  if(!await hsConfirm('Clear this score? The game goes back to "to play".')) return;
+  const { error } = await sb.rpc('tournament_clear', { p_match: id });
+  if(error){ setStatus('g-status', errText(error), true); return; }
+  closeSheet(); toast('Score cleared.');
+  await loadT();
+}
+function closeSheet(){ $('sheet').hidden = true; $('sheet-body').innerHTML = ''; }
+
+// ---------- TABLE ----------
+function standings(){
+  const rows = {};
+  players().forEach(p => { rows[p.user_id] = { id: p.user_id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 }; });
+  matches.filter(m => m.status === 'confirmed').forEach(m => {
+    [[m.home_id, m.home_score, m.away_score], [m.away_id, m.away_score, m.home_score]].forEach(([id, f, a]) => {
+      const r = rows[id] = rows[id] || { id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 };
+      r.p++; r.f += f; r.a += a;
+      if(f > a){ r.w++; r.pts += cur.win_points; } else if(f === a){ r.d++; r.pts += cur.draw_points; } else r.l++;
+    });
+  });
+  return Object.values(rows).sort((x, y) => (y.pts - x.pts) || ((y.f - y.a) - (x.f - x.a)) || (y.f - x.f) || (y.w - x.w) || nameOf(x.id).localeCompare(nameOf(y.id)));
+}
+function renderTable(){
+  const box = $('tab-table-box');
+  const rows = standings();
+  if(!rows.length){ box.innerHTML = '<div class="empty">Nobody is playing yet.</div>'; return; }
+  const draws = cur.best_of % 2 === 0;
+  const u = cur.unit;
+  const waiting = matches.filter(m => m.status === 'submitted' || m.status === 'disputed').length;
+  const played = matches.filter(m => m.status === 'confirmed').length;
+  box.innerHTML = `<div class="card" style="padding:8px 10px;"><table class="league"><thead><tr><th class="pos"></th><th class="n">Player</th><th>P</th><th>W</th>${draws ? '<th>D</th>' : ''}<th>L</th><th title="${esc(u)} won minus ${esc(u)} lost">+/-</th><th>Pts</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr class="${r.id === user.id ? 'me' : ''}"><td class="pos">${i + 1}</td><td class="n">${esc(nameOf(r.id))}</td><td>${r.p}</td><td>${r.w}</td>${draws ? `<td>${r.d}</td>` : ''}<td>${r.l}</td><td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td><td class="pts">${r.pts}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="note">${played} of ${matches.length} games played. Only agreed scores count${waiting ? ` (${waiting} waiting to be agreed)` : ''}. ${cur.win_points} points for a win${draws ? `, ${cur.draw_points} for a draw` : ''}. Level on points: most ${esc(u)} won minus lost, then most ${esc(u)} won.</p>`;
+}
+
+// ---------- PAYMENTS ----------
+// What's paid for: each week (or game), or once.
+function payCols(){
+  if(!paysMoney()) return [];
+  if(cur.fee_per === 'once') return [{ period: 0, label: 'Entry', date: cur.start_date }];
+  return roundsOf(matches).map(r => ({ period: r.round, label: (cur.days_between === 7 ? 'Wk ' : 'R') + r.round, date: r.start }));
+}
+function cellState(uid, col){
+  const paid = payments.some(p => p.user_id === uid && p.period === col.period);
+  if(paid) return 'paid';
+  if(cur.fee_per === 'match' && !matches.some(m => m.round === col.period && [m.home_id, m.away_id].includes(uid))) return 'none';
+  return col.date <= todayStr() ? 'due' : 'later';
+}
+function owedNow(uid){ return payCols().filter(c => cellState(uid, c) === 'due'); }
+function renderMoney(){
+  const box = $('tab-money-box');
+  const cols = payCols(), ps = players();
+  const treasurer = people.find(p => p.treasurer);
+  const who = treasurer ? `${treasurer.user_id === user.id ? 'You are' : esc(treasurer.name) + ' is'} the treasurer` : 'No treasurer yet';
+  let html = `<p class="sub">${esc(feeText(cur))} each. ${who}${canMark() ? '. Tap a box to tick it off as paid (tap again to undo).' : treasurer ? `, and ticks off who's paid.` : `: ${isOrg() ? 'choose one in People' : esc(nameOf(cur.owner_id)) + ' can choose one'}.`}</p>`;
+  if(!cols.length){
+    box.innerHTML = html + `<div class="empty">Payments show here once the fixtures are made.</div>`;
+    return;
+  }
+  const collected = payments.reduce((s, p) => s + Number(p.amount), 0);
+  const owed = ps.reduce((s, p) => s + owedNow(p.user_id).length, 0) * Number(cur.fee);
+  const total = ps.reduce((s, p) => s + cols.filter(c => cellState(p.user_id, c) !== 'none').length, 0) * Number(cur.fee);
+  html += `<div class="money-sum"><div><b>${money(collected)}</b><small>Paid in${total ? `, of ${money(total)} in all` : ''}</small></div><div><b style="color:${owed ? 'var(--bad)' : 'var(--good)'}">${money(owed)}</b><small>Owed so far</small></div></div>`;
+  html += `<div class="card" style="padding:12px 6px 12px 12px;"><div class="pay-wrap"><table class="pay"><thead><tr><th></th>${cols.map(c => `<th>${c.label}</th>`).join('')}</tr></thead><tbody>
+    ${ps.map(p => `<tr><td class="n">${canMark() ? `<button class="link-btn" style="padding:0;color:var(--text)" onclick="payAll('${p.user_id}')">${esc(p.name)}</button>` : esc(p.name)}</td>${cols.map(c => {
+      const s = cellState(p.user_id, c);
+      const txt = s === 'paid' ? '✓' : s === 'none' ? '' : s === 'due' ? money(cur.fee) : '';
+      const title = s === 'paid' ? 'Paid' : s === 'due' ? 'Not paid yet' : s === 'none' ? 'No game' : 'Not due yet';
+      return canMark() && s !== 'none'
+        ? `<td><button class="cell ${s}" title="${title}" aria-label="${esc(p.name)} ${c.label}: ${title}" onclick="togglePaid('${p.user_id}', ${c.period})">${txt}</button></td>`
+        : `<td><div class="cell ${s}" title="${title}">${txt}</div></td>`;
+    }).join('')}</tr>`).join('')}
+    </tbody></table></div></div>
+    <p class="note" style="margin:-4px 2px 14px;"><span style="color:var(--good)">✓ paid</span> · <span style="color:var(--bad)">${money(cur.fee)} not paid yet</span> · dashed: not due yet${cur.fee_per === 'match' ? ' · blank: no game that week' : ''}</p>`;
+  html += `<div class="card"><h3>Who owes what</h3>${ps.map(p => {
+    const n = owedNow(p.user_id).length;
+    return `<div class="owes"><span>${esc(p.name)}${p.user_id === user.id ? ' (you)' : ''}</span>${n ? `<b class="red">Owes ${money(n * cur.fee)}</b>` : '<b class="green">Paid up</b>'}</div>`;
+  }).join('')}</div>`;
+  box.innerHTML = html;
+}
+async function togglePaid(uid, period){
+  if(!canMark()) return;
+  const paid = payments.find(p => p.user_id === uid && p.period === period);
+  const r = paid
+    ? await sb.from('tournament_payments').delete().eq('tournament_id', cur.id).eq('user_id', uid).eq('period', period)
+    : await sb.from('tournament_payments').insert({ tournament_id: cur.id, user_id: uid, period, amount: Number(cur.fee) });
+  if(r.error){ toast(errText(r.error), true); return; }
+  if(paid) payments = payments.filter(p => p !== paid);
+  else payments.push({ tournament_id: cur.id, user_id: uid, period, amount: Number(cur.fee) });
+  renderMoney();
+  loadT();
+}
+async function payAll(uid){
+  const due = owedNow(uid);
+  const name = nameOf(uid);
+  if(!due.length){ toast(`${name} is paid up.`); return; }
+  if(!await hsConfirm(`Mark ${money(due.length * cur.fee)} paid for ${name}?\n\n${due.map(c => c.label.replace('Wk', 'Week').replace(/^R(\d)/, 'Round $1')).join(', ')}`, { ok: 'Mark paid' })) return;
+  const { error } = await sb.from('tournament_payments').insert(due.map(c => ({ tournament_id: cur.id, user_id: uid, period: c.period, amount: Number(cur.fee) })));
+  if(error){ toast(errText(error), true); return; }
+  toast(`${name} is paid up.`);
+  await loadT();
+}
+
+// ---------- PEOPLE ----------
+function renderPeople(){
+  const box = $('tab-people-box');
+  const link = JOIN_BASE + cur.invite_code;
+  const org = isOrg();
+  let html = `<div class="card"><h3>Invite people</h3>
+    <p class="sub" style="margin:0;">Send this link to everyone playing. They open it, log in (or sign up, it's free) and they're in.</p>
+    <div class="share-link"><input readonly value="${esc(link)}" onclick="this.select()" aria-label="Invite link"><button class="btn small" onclick="shareLink()">${navigator.share ? 'Share' : 'Copy'}</button></div>
+    ${org ? '<div id="friend-chips"></div>' : ''}</div>`;
+  html += `<div class="section-title"><span>${plural(people.length, 'person', 'people')}</span></div><div class="card" style="padding:4px 16px;">
+    ${people.map(p => `<div class="person${org ? ' tap' : ''}"${org ? ` onclick="openPerson('${p.user_id}')"` : ''}><div class="av">${initials(p.name)}</div>
+      <div class="who"><strong>${esc(p.name)}${p.me ? ' (you)' : ''}</strong>${p.username ? `<small>@${esc(p.username)}</small>` : ''}</div>
+      <div class="tags">${p.organiser ? '<span class="pill blue">Organiser</span>' : ''}${p.treasurer ? '<span class="pill gold">Treasurer</span>' : ''}${p.plays ? '' : '<span class="pill grey">Not playing</span>'}</div>${org ? CHEV : ''}</div>`).join('')}
+  </div>`;
+  if(org){
+    const scored = matches.some(m => m.status !== 'to_play');
+    const inFixtures = new Set(matches.flatMap(m => [m.home_id, m.away_id]));
+    const missing = players().filter(p => !inFixtures.has(p.user_id));
+    html += `<div class="section-title"><span>Fixtures</span></div><div class="card">
+      <p class="sub" style="margin:0 0 12px;">${!matches.length
+        ? `Everyone playing meets everyone else, ${cur.rounds > 1 ? plural(cur.rounds, 'time') : 'once'}, one game a ${weekWord().toLowerCase()} from ${fmtDate(cur.start_date)}, in a random order. With an odd number, one player has a ${weekWord().toLowerCase()} off each time.`
+        : `${plural(matches.length, 'game')} over ${plural(roundsOf(matches).length, weekWord().toLowerCase())}.${missing.length ? ` <b style="color:var(--gold)">${esc(missing.map(p => p.name).join(', '))} ${missing.length === 1 ? "isn't" : "aren't"} in them yet.</b>` : ''} ${scored ? "Scores are in, so they can't be made again." : 'Someone new joined? Make them again.'}`}</p>
+      ${!scored ? `<button class="btn${matches.length ? ' ghost' : ''}" onclick="makeFixtures()"${players().length < 2 ? ' disabled' : ''}>${matches.length ? 'Make the fixtures again' : 'Make the fixtures'}</button>` : ''}
+    </div>`;
+  }
+  html += `<div class="section-title"><span>This tournament</span></div><div class="card">
+    ${org ? `<button class="btn ghost" onclick="editTournament('${cur.id}')">Edit the details</button>` : `<button class="btn danger" onclick="leave()">Leave this tournament</button>`}</div>`;
+  box.innerHTML = html;
+  if(org) renderFriendChips();
+}
+async function renderFriendChips(){
+  if(friends === null){
+    const { data, error } = await sb.rpc('homestead_friends_list');
+    friends = error ? [] : (data || []).filter(f => f.status === 'accepted');
+  }
+  const box = $('friend-chips');
+  if(!box) return;
+  const inIt = new Set(people.map(p => p.username).filter(Boolean));
+  box.innerHTML = friends.length
+    ? '<div class="note">Or add a Homestead friend:</div><div class="chips">' + friends.map(f => {
+        const on = f.username && inIt.has(f.username);
+        return `<button class="chip${on ? ' on' : ''}" ${on ? 'disabled' : `onclick="addFriend('${f.id}', this)"`}>${on ? '✓ ' : '+ '}${esc(f.display_name || f.username)}</button>`;
+      }).join('') + '</div>'
+    : '<div class="note">Add people as friends in Home → Friends, and you can add them here with one tap.</div>';
+}
+async function addFriend(fid, el){
+  el.disabled = true;
+  const { error } = await sb.rpc('tournament_add_friend', { p_t: cur.id, p_friendship: fid });
+  if(error){ el.disabled = false; toast(errText(error), true); return; }
+  toast('Added.');
+  await loadT();
+}
+async function shareLink(){
+  const link = JOIN_BASE + cur.invite_code;
+  const text = `Join ${cur.name} on Homestead: ${sportName(cur.sport).toLowerCase()}, ${bestOfText(cur).toLowerCase()}${paysMoney() ? `, ${feeText(cur)}` : ''}.`;
+  if(navigator.share){ try{ await navigator.share({ title: cur.name, text, url: link }); } catch(e){} return; }
+  try{ await navigator.clipboard.writeText(link); toast('Link copied.'); } catch(e){ toast('Press and hold the link to copy it.'); }
+}
+function openPerson(uid){
+  const p = people.find(x => x.user_id === uid);
+  if(!p || !isOrg()) return;
+  $('sheet-body').innerHTML = `<h2>${esc(p.name)}</h2>
+    <p class="sub">${p.username ? '@' + esc(p.username) : ''}</p>
+    <div class="card" style="padding:8px 14px;">
+      <label class="switch"><span><strong>Plays in it</strong><small>${matches.length ? 'Make the fixtures again for a change to show in them.' : 'Turn off if they only look after the money, say.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setMember('${uid}', this.checked, null)"></label>
+      <label class="switch"><span><strong>Treasurer</strong><small>Ticks off who's paid. One at a time.</small></span><input type="checkbox" ${p.treasurer ? 'checked' : ''} onchange="setMember('${uid}', null, this.checked)"></label>
+    </div>
+    ${p.organiser ? '' : `<button class="btn danger" onclick="removePerson('${uid}')">Remove from the tournament</button>`}
+    <button class="btn ghost" onclick="closeSheet()">Done</button>`;
+  $('sheet').hidden = false;
+}
+async function setMember(uid, plays, treasurer){
+  const { error } = await sb.rpc('tournament_set_member', { p_t: cur.id, p_user: uid, p_plays: plays, p_treasurer: treasurer });
+  if(error){ toast(errText(error), true); return; }
+  await loadT();
+}
+async function removePerson(uid){
+  if(!await hsConfirm(`Remove ${nameOf(uid)}?\n\nTheir games still to play are taken off. Played ones stay in the table.`, { ok: 'Remove', danger: true })) return;
+  const { error } = await sb.rpc('tournament_remove_member', { p_t: cur.id, p_user: uid });
+  if(error){ toast(errText(error), true); return; }
+  closeSheet(); toast('Removed.');
+  await loadT();
+}
+async function leave(){
+  if(!await hsConfirm(`Leave ${cur.name}?\n\nYour games still to play are taken off. To join again you'll need the invite link.`, { ok: 'Leave', danger: true })) return;
+  const { error } = await sb.rpc('tournament_remove_member', { p_t: cur.id, p_user: user.id });
+  if(error){ toast(errText(error), true); return; }
+  toast(`You've left ${cur.name}.`);
+  await toList();
+}
+async function makeFixtures(){
+  if(matches.length && !await hsConfirm('Make the fixtures again?\n\nThe ones there now are replaced, in a new random order.', { ok: 'Make them again' })) return;
+  const { data, error } = await sb.rpc('tournament_make_fixtures', { p_t: cur.id });
+  if(error){ toast(errText(error), true); return; }
+  toast(`${plural(data, 'game')} made, starting ${fmtDate(cur.start_date)}.`);
+  curTab = 'games'; scrolledTo = null;
+  await loadT();
+}
+
+// ---------- NEW OR EDIT ----------
+function editTournament(id){
+  editing = id ? tours.find(t => t.id === id) : null;
+  const t = editing || { name: '', sport: 'darts', unit: 'legs', best_of: 3, fee: 5, fee_per: 'match', start_date: nextMonday(), days_between: 7, rounds: 1, win_points: 2, draw_points: 1, note: '' };
+  $('f-title').textContent = editing ? 'Edit tournament' : 'New tournament';
+  $('f-sport').innerHTML = SPORTS.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  const known = SPORTS.some(s => s.id === t.sport && s.id !== 'other');
+  $('f-sport').value = known ? t.sport : 'other';
+  $('f-other').value = known ? '' : (t.sport === 'other' ? '' : t.sport);
+  $('f-other-field').hidden = known;
+  $('f-name').value = t.name;
+  $('f-best').value = t.best_of;
+  $('f-unit').value = t.unit;
+  $('f-fee').value = Number(t.fee) || '';
+  $('f-per').value = t.fee_per;
+  $('f-start').value = t.start_date;
+  $('f-gap').value = String(t.days_between);
+  if(!$('f-gap').value){ $('f-gap').insertAdjacentHTML('beforeend', `<option value="${t.days_between}">${t.days_between} days</option>`); $('f-gap').value = String(t.days_between); }
+  $('f-rounds').value = String(t.rounds);
+  $('f-win').value = t.win_points;
+  $('f-draw').value = t.draw_points;
+  $('f-note').value = t.note || '';
+  $('f-delete').hidden = !editing;
+  setStatus('f-status', '');
+  bestNote();
+  go('form');
+  if(!editing) setTimeout(() => $('f-name').focus(), 50);
+}
+function nextMonday(){
+  const d = new Date(); const day = d.getDay();
+  d.setDate(d.getDate() + (day === 1 ? 0 : (8 - day) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function sportChanged(){
+  const s = SPORTS.find(x => x.id === $('f-sport').value);
+  $('f-other-field').hidden = s.id !== 'other';
+  if(!editing){ $('f-unit').value = s.unit; $('f-best').value = s.best; bestNote(); }
+  if(s.id === 'other') $('f-other').focus();
+}
+function bestNote(){
+  const n = parseInt($('f-best').value, 10);
+  const u = $('f-unit').value;
+  $('f-draw-field').hidden = !(n % 2 === 0);
+  $('f-best-note').textContent = !(n >= 1) ? '' : n % 2
+    ? `First to ${(n + 1) / 2} ${(n + 1) / 2 === 1 ? UNIT_ONE[u] : u} wins.`
+    : `All ${n} ${u} are played, so a game can be a draw.`;
+}
+function cancelForm(){ if(editing && cur) go('t'), render(); else go('list'); }
+async function saveTournament(){
+  const name = $('f-name').value.trim();
+  const sportSel = $('f-sport').value;
+  const sport = sportSel === 'other' ? ($('f-other').value.trim().toLowerCase() || 'other') : sportSel;
+  const best = parseInt($('f-best').value, 10);
+  const fee = $('f-fee').value === '' ? 0 : Number($('f-fee').value);
+  if(!name){ setStatus('f-status', 'Give it a name.', true); $('f-name').focus(); return; }
+  if(!(best >= 1 && best <= 99)){ setStatus('f-status', 'Best of must be between 1 and 99.', true); return; }
+  if(!(fee >= 0)){ setStatus('f-status', 'Check the amount.', true); return; }
+  if(!$('f-start').value){ setStatus('f-status', 'Choose when the first week starts.', true); return; }
+  const row = {
+    name, sport, best_of: best, unit: $('f-unit').value,
+    fee, fee_per: fee > 0 ? $('f-per').value : 'none',
+    start_date: $('f-start').value, days_between: parseInt($('f-gap').value, 10), rounds: parseInt($('f-rounds').value, 10),
+    win_points: Math.max(0, Math.min(10, parseInt($('f-win').value, 10) || 0)),
+    draw_points: Math.max(0, Math.min(10, parseInt($('f-draw').value, 10) || 0)),
+    note: $('f-note').value.trim() || null
+  };
+  if(editing && matches.some(m => m.status !== 'to_play') && row.best_of !== editing.best_of
+     && !await hsConfirm('Change best of now? Scores already in stay as they are.')) return;
+  $('f-save').disabled = true;
+  setStatus('f-status', 'Saving…');
+  let id = editing && editing.id, error;
+  if(editing) ({ error } = await sb.from('tournaments').update(row).eq('id', id));
+  else { id = crypto.randomUUID(); ({ error } = await sb.from('tournaments').insert({ id, ...row })); }
+  $('f-save').disabled = false;
+  if(error){ setStatus('f-status', errText(error), true); return; }
+  setStatus('f-status', '');
+  await loadAll();
+  if(!editing){ toast('Made. Now send the invite link to everyone playing.'); curTab = 'people'; await openT(id, true); }
+  else { toast('Saved.'); await openT(id, true); }
+}
+async function deleteTournament(){
+  if(!editing) return;
+  if(!await hsConfirm(`Delete ${editing.name}?\n\nThe fixtures, scores and payments go for everyone in it. This can't be undone.`, { ok: 'Delete', danger: true })) return;
+  const { error } = await sb.from('tournaments').delete().eq('id', editing.id);
+  if(error){ setStatus('f-status', errText(error), true); return; }
+  toast('Deleted.');
+  editing = null;
+  await toList();
+}
+['f-best', 'f-unit'].forEach(id => $(id).addEventListener('input', bestNote));
+
+// ---------- START ----------
+async function init(){
+  joinCode = new URLSearchParams(location.search).get('join');
+  const { data } = await sb.auth.getSession();
+  user = data && data.session ? data.session.user : null;
+  if(user) await start();
+  else {
+    if(joinCode){
+      $('auth-title').textContent = 'Log in to join';
+      $('auth-sub').textContent = "You've been invited to a tournament. Log in, or sign up (it's free), to join it.";
+    }
+    screen('auth');
+  }
+}
+// Back to the app: someone may have put in a score meanwhile.
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden || !user) return;
+  if(cur && $('sheet').hidden) loadT();
+});
+init();
+</script>
+</body>
+</html>

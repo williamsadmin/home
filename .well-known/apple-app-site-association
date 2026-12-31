@@ -21,6 +21,14 @@
           {
             "/": "/wishlist/*",
             "comment": "A wishlist"
+          },
+          {
+            "/": "/tournaments",
+            "comment": "A tournament invite"
+          },
+          {
+            "/": "/tournaments/*",
+            "comment": "A tournament invite"
           }
         ]
       }

@@ -1,5 +1,5 @@
 // Home service worker: makes the app installable and lets it open offline.
-const CACHE = 'home-v55';
+const CACHE = 'home-v56';
 const SHELL = [
   './',
   './index.html',
@@ -14,7 +14,8 @@ const SHELL = [
   './icons/fuel.png',
   './icons/todo.png',
   './icons/gift.png',
-  './icons/wishlist.png'
+  './icons/wishlist.png',
+  './icons/tournaments.png'
 ];
 
 self.addEventListener('install', (e) => {
