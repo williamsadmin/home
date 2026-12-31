@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Homestead: your smallholding, car, jobs, presents and wishlists in one app</title>
-<meta name="description" content="Homestead brings Keeper, Fuel, To Do, Occasions and Wishlists together under one login: eggs and flock records, fuel costs, jobs in priority order, present lists and wishlists to share, all shared with family.">
+<title>Homestead: your smallholding, car, jobs, presents, wishlists and leagues in one app</title>
+<meta name="description" content="Homestead brings Keeper, Fuel, To Do, Occasions, Wishlists and Tournaments together under one login: eggs and flock records, fuel costs, jobs in priority order, present lists and wishlists to share, and leagues and sweepstakes with friends.">
 <meta name="theme-color" content="#0B0C11">
 <link rel="icon" href="img/homestead.png">
 <meta property="og:title" content="Homestead">
@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#0B0C11;--surface:#15171F;--border:#262A35;--text:#EEF1F6;--dim:#9AA1B2;
-    --keeper:#C9C27E;--fuel:#FF8A3D;--todo:#A78BFA;--gift:#F472B6;--wish:#2DD4BF;--good:#3DDC97;}
+    --keeper:#C9C27E;--fuel:#FF8A3D;--todo:#A78BFA;--gift:#F472B6;--wish:#2DD4BF;--tn:#60A5FA;--good:#3DDC97;}
   *{box-sizing:border-box;}
   html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
   body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;}
@@ -97,6 +97,7 @@
       <a href="#todo" style="color:var(--todo)">To Do</a>
       <a href="#occasions" style="color:var(--gift)">Occasions</a>
       <a href="#wishlists" style="color:var(--wish)">Wishlists</a>
+      <a href="#tournaments" style="color:var(--tn)">Tournaments</a>
     </div>
     <div class="btns">
       <a class="btn main" href="#get">How to get it</a>
@@ -109,8 +110,8 @@
 <main class="wrap">
 
   <section class="block" style="border-top:0;padding-top:24px;text-align:center;">
-    <h2>Five apps, one login</h2>
-    <p style="max-width:640px;margin:0 auto;">Homestead keeps the everyday things in one place: the hens and their eggs, what the car really costs, the jobs that need doing, the presents for every birthday and the wishlists that tell everyone what you'd like. Use it on your phone or any computer, and everything stays in step.</p>
+    <h2>Six apps, one login</h2>
+    <p style="max-width:640px;margin:0 auto;">Homestead keeps the everyday things in one place: the hens and their eggs, what the car really costs, the jobs that need doing, the presents for every birthday, the wishlists that tell everyone what you'd like, and the darts league or World Cup sweepstake. Use it on your phone or any computer, and everything stays in step.</p>
   </section>
 
   <section class="app" id="keeper">
@@ -195,12 +196,28 @@
     </div>
   </section>
 
-  <section class="app flip" id="friends">
+  <section class="app flip" id="tournaments">
+    <div class="shot"><div class="phone"><img src="img/8-tournaments.jpg" alt="Tournaments: a darts league table with the prizes underneath" width="780" height="1594" loading="lazy"></div></div>
+    <div style="--c:var(--tn)">
+      <span class="tag" style="color:var(--tn)"><img src="../icons/tournaments.png" alt="">Tournaments</span>
+      <h2>Leagues and sweepstakes</h2>
+      <p>Run a darts or pool league with friends, or a sweepstake for the World Cup, without a spreadsheet.</p>
+      <ul class="ticks">
+        <li>The fixtures are made for you, a week at a time</li>
+        <li>Players put in their scores and the other player agrees them, so the table is always right</li>
+        <li>Write down how it's played, like 501 and double out, and choose the prizes</li>
+        <li>Sweepstakes: a random draw, who's in and who's out, and guests for anyone without the app</li>
+        <li>A treasurer ticks off who's paid, and a weekly round-up tells everyone how it's going</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="app" id="friends">
     <div class="shot"><div class="phone"><img src="img/6-friends.jpg" alt="Friends: add family by username" width="780" height="1594" loading="lazy"></div></div>
     <div style="--c:var(--good)">
       <span class="tag" style="color:var(--good)"><img src="img/homestead.png" alt="">Friends</span>
       <h2>Share with your family</h2>
-      <p>Choose a username and add each other as friends. Then share with a tap: an Occasions list, a wishlist, a car in Fuel or your smallholding in Keeper.</p>
+      <p>Choose a username and add each other as friends. Then share with a tap: an Occasions list, a wishlist, a car in Fuel or your smallholding in Keeper, or invite them to a league.</p>
       <ul class="ticks">
         <li>Only the people you choose see what you share</li>
         <li>Remove a friend and the sharing stops straight away</li>
@@ -239,7 +256,7 @@
     <h2 style="margin-top:48px;">Getting started</h2>
     <div class="steps">
       <div class="card"><h3>Create your account</h3><p>Open Homestead and go to <b>Account</b>. One email and password works in every app.</p></div>
-      <div class="card"><h3>Pick the apps you want</h3><p>Turn on just the ones you'll use: Keeper, Fuel, To Do, Occasions or Wishlists.</p></div>
+      <div class="card"><h3>Pick the apps you want</h3><p>Turn on just the ones you'll use: Keeper, Fuel, To Do, Occasions, Wishlists or Tournaments.</p></div>
       <div class="card"><h3>Choose a username</h3><p>In <b>Friends</b>, choose a username and share it, so family can add you.</p></div>
       <div class="card"><h3>Share</h3><p>Open a list, a car or your smallholding and pick a friend to share it with.</p></div>
     </div>
