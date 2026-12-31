@@ -388,8 +388,8 @@ const FEE_OPTS = {
 
 // ---------- STATE ----------
 let user = null, isSignup = false;
-let tours = [], allMembers = [], allMatches = [], allTeams = [];   // everything you're in, for the list
-let cur = null, people = [], matches = [], payments = [], teams = [];   // the tournament that's open
+let tours = [], allMembers = [], allMatches = [], allTeams = [], allGuests = [];   // everything you're in, for the list
+let cur = null, people = [], matches = [], payments = [], teams = [], guests = [];   // the tournament that's open
 let fmt = 'league', drawView = 'people';
 let curTab = 'games', gameFilter = 'all', scrolledTo = null;
 let editing = null, friends = null, joinCode = null, picked = null;
@@ -500,17 +500,19 @@ async function start(){
   else go('list');
 }
 async function loadAll(){
-  const [t, mem, mat, tms] = await Promise.all([
+  const [t, mem, mat, tms, gst] = await Promise.all([
     sb.from('tournaments').select('*'),
     sb.from('tournament_members').select('tournament_id,user_id,plays,treasurer'),
     sb.from('tournament_matches').select('*'),
-    sb.from('tournament_teams').select('*')   // none until sweepstakes are set up
+    sb.from('tournament_teams').select('*'),   // none until sweepstakes are set up
+    sb.from('tournament_guests').select('id,tournament_id,plays')
   ]);
   if(t.error) toast(errText(t.error), true);
   tours = t.data || [];
   allMembers = mem.data || [];
   allMatches = mat.data || [];
   allTeams = tms.data || [];
+  allGuests = gst.data || [];
 }
 function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by !== user.id); }
 function renderList(){
@@ -522,12 +524,12 @@ function renderList(){
   const today = todayStr();
   box.innerHTML = [...tours].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(t => {
     const ms = allMatches.filter(m => m.tournament_id === t.id);
-    const players = allMembers.filter(m => m.tournament_id === t.id && m.plays).length;
+    const players = allMembers.filter(m => m.tournament_id === t.id && m.plays).length + allGuests.filter(g => g.tournament_id === t.id && g.plays).length;
     const rs = roundsOf(ms), cr = currentRound(ms);
     const tms = allTeams.filter(x => x.tournament_id === t.id);
     const meta = isSweep(t)
       ? [sportName(t.sport) + ' sweepstake', plural(players, 'person', 'people'),
-         !tms.some(x => x.owner_id) ? 'Draw not done yet' : tms.some(x => x.status === 'winner') ? `${tms.find(x => x.status === 'winner').name} won` : `${tms.filter(x => x.status === 'in').length} of ${plural(tms.length, 'team')} still in`].join(' · ')
+         !tms.some(x => x.owner_id || x.guest_id) ? 'Draw not done yet' : tms.some(x => x.status === 'winner') ? `${tms.find(x => x.status === 'winner').name} won` : `${tms.filter(x => x.status === 'in').length} of ${plural(tms.length, 'team')} still in`].join(' · ')
       : [sportName(t.sport), plural(players, 'player'),
       !rs.length ? 'No fixtures yet' : rs[0].start > today ? `Starts ${fmtDate(rs[0].start)}` : `${weekWord(t)} ${cr} of ${rs.length}`].join(' · ');
     const n = toAgree(ms).length;
@@ -588,17 +590,23 @@ async function openT(id, keepTab){
 async function loadT(){
   if(!cur) return;
   const id = cur.id;
-  const [t, p, m, pay, tms] = await Promise.all([
+  const [t, p, m, pay, tms, gst] = await Promise.all([
     sb.from('tournaments').select('*').eq('id', id),
     sb.rpc('tournament_people', { p_t: id }),
     sb.from('tournament_matches').select('*').eq('tournament_id', id),
     sb.from('tournament_payments').select('*').eq('tournament_id', id),
-    isSweep() ? sb.from('tournament_teams').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] })
+    isSweep() ? sb.from('tournament_teams').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] }),
+    isSweep() ? sb.from('tournament_guests').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] })
   ]);
   if(!cur || cur.id !== id) return;
   if(t.data && !t.data.length){ toast("You're not in this tournament any more."); await toList(); return; }
   if(t.data && t.data[0]){ cur = t.data[0]; tours = tours.map(x => x.id === id ? cur : x); }
-  if(!p.error && p.data){ people = p.data; try{ localStorage.setItem('tnPeople:' + id, JSON.stringify(people)); } catch(e){} }
+  if(!gst.error) guests = gst.data || [];
+  // Guests (people without the app) sit alongside everyone else, by their own id.
+  if(!p.error && p.data){
+    people = p.data.concat(guests.map(g => ({ user_id: g.id, name: g.name, plays: g.plays, guest: true })).sort((a, b) => a.name.localeCompare(b.name)));
+    try{ localStorage.setItem('tnPeople:' + id, JSON.stringify(people)); } catch(e){}
+  }
   if(!m.error){ matches = m.data || []; allMatches = allMatches.filter(x => x.tournament_id !== id).concat(matches); }
   if(!pay.error) payments = pay.data || [];
   if(!tms.error){ teams = tms.data || []; allTeams = allTeams.filter(x => x.tournament_id !== id).concat(teams); }
@@ -608,6 +616,8 @@ const me = () => people.find(p => p.user_id === user.id) || {};
 const isOrg = () => cur && cur.owner_id === user.id;
 const canMark = () => isOrg() || !!me().treasurer;
 const players = () => people.filter(p => p.plays);
+const isGuest = uid => !!(people.find(p => p.user_id === uid) || {}).guest;
+const whoCol = uid => isGuest(uid) ? 'guest_id' : 'user_id';
 function nameOf(id){ const p = people.find(x => x.user_id === id); return p ? p.name : (id === user.id ? 'You' : 'Former player'); }
 const paysMoney = () => cur.fee_per !== 'none' && Number(cur.fee) > 0;
 
@@ -660,7 +670,8 @@ function renderAsks(){
 }
 
 // ---------- SWEEPSTAKE: THE DRAW ----------
-const teamsOf = uid => teams.filter(x => x.owner_id === uid).sort((a, b) => a.name.localeCompare(b.name));
+const own = x => x.owner_id || x.guest_id;   // whose team: an account, or a guest
+const teamsOf = uid => teams.filter(x => own(x) === uid).sort((a, b) => a.name.localeCompare(b.name));
 const stillIn = x => x.status !== 'out';
 function teamChip(x, tap){
   const cls = x.status === 'winner' ? 'winner' : x.status === 'out' ? 'out' : 'in';
@@ -690,11 +701,11 @@ function sweepRanking(){
 function renderDraw(){
   const box = $('tab-draw-box');
   const org = isOrg(), helper = canMark(), ps = players();
-  const drawn = teams.some(x => x.owner_id);
+  const drawn = teams.some(own);
   const anyOut = teams.some(x => x.status !== 'in');
   const winner = teams.find(x => x.status === 'winner');
   let html = '';
-  if(winner) html += `<div class="banner win">🏆 <b>${esc(winner.name)}</b> won${winner.owner_id ? `, so <b>${esc(winner.owner_id === user.id ? 'you win' : nameOf(winner.owner_id) + ' wins')}</b> the sweepstake!` : ". Nobody had them in the draw."}</div>`;
+  if(winner) html += `<div class="banner win">🏆 <b>${esc(winner.name)}</b> won${own(winner) ? `, so <b>${esc(own(winner) === user.id ? 'you win' : nameOf(own(winner)) + ' wins')}</b> the sweepstake!` : ". Nobody had them in the draw."}</div>`;
   if(!drawn){
     html += `<div class="card"><h3>The draw</h3><p class="sub" style="margin:0 0 12px;">${esc(drawText(teams.length, ps.length))} ${org
       ? "When everyone's joined, do the draw. You can do it again until a team is out."
@@ -709,7 +720,7 @@ function renderDraw(){
     }
     const teamsIn = teams.filter(x => x.status === 'in').length;
     const peopleIn = sweepRanking().filter(r => r.left).length;
-    html += `<div class="money-sum"><div><b>${winner ? '🏆' : teamsIn}</b><small>${winner ? esc(winner.name) + ' won' : `of ${plural(teams.length, 'team')} still in`}</small></div><div>${winner && winner.owner_id ? `<b>🎉</b><small>${esc(winner.owner_id === user.id ? 'You win' : nameOf(winner.owner_id) + ' wins')}</small>` : `<b>${peopleIn}</b><small>of ${plural(ps.length, 'person', 'people')} still in</small>`}</div></div>`;
+    html += `<div class="money-sum"><div><b>${winner ? '🏆' : teamsIn}</b><small>${winner ? esc(winner.name) + ' won' : `of ${plural(teams.length, 'team')} still in`}</small></div><div>${winner && own(winner) ? `<b>🎉</b><small>${esc(own(winner) === user.id ? 'You win' : nameOf(own(winner)) + ' wins')}</small>` : `<b>${peopleIn}</b><small>of ${plural(ps.length, 'person', 'people')} still in</small>`}</div></div>`;
     html += `<div class="seg"><button class="${drawView === 'people' ? 'active' : ''}" onclick="drawView='people'; renderDraw()">By person</button><button class="${drawView === 'teams' ? 'active' : ''}" onclick="drawView='teams'; renderDraw()">By team</button></div>`;
     if(drawView === 'people'){
       html += `<div class="card" style="padding:2px 16px;">${sweepRanking().map(r => `<div class="sw-person${r.left ? '' : ' gone'}"><div class="top"><strong>${esc(r.p.name)}${r.p.user_id === user.id ? ' (you)' : ''}</strong>
@@ -719,7 +730,7 @@ function renderDraw(){
       const order = x => x.status === 'winner' ? 0 : x.status === 'in' ? 1 : 2;
       const list = [...teams].sort((a, b) => (order(a) - order(b)) || (order(a) === 2 ? (b.out_at || '').localeCompare(a.out_at || '') : a.name.localeCompare(b.name)));
       html += `<div class="card" style="padding:2px 16px;">${list.map(x => `<div class="tm-row${x.status === 'out' ? ' out' : ''}${helper ? ' tap' : ''}"${helper ? ` onclick="openTeam('${x.id}')"` : ''}>
-        <span class="nm">${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}<small>${x.owner_id ? esc(x.owner_id === user.id ? 'You' : nameOf(x.owner_id)) : 'Not drawn'}</small></span>
+        <span class="nm">${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}<small>${own(x) ? esc(own(x) === user.id ? 'You' : nameOf(own(x))) : 'Not drawn'}</small></span>
         ${x.status === 'winner' ? '<span class="pill gold">Winner</span>' : x.status === 'out' ? `<span class="pill grey">Out${x.stage ? ' · ' + esc(x.stage) : ''}</span>` : '<span class="pill green">Still in</span>'}${helper ? CHEV : ''}</div>`).join('')}</div>`;
     }
     if(helper) html += `<p class="note" style="margin:-4px 2px 14px;">Tap a team to mark it out, or as the winner.</p>`;
@@ -737,7 +748,7 @@ function renderDraw(){
   box.innerHTML = html;
 }
 async function doDraw(){
-  const again = teams.some(x => x.owner_id);
+  const again = teams.some(own);
   if(again && !await hsConfirm('Do the draw again?\n\nEveryone gets new teams, at random.', { ok: 'Draw again' })) return;
   const b = $('draw-go'); if(b) b.disabled = true;
   const { data, error } = await sb.rpc('tournament_draw', { p_t: cur.id });
@@ -760,7 +771,7 @@ async function addTeams(){
 }
 async function removeTeam(id){
   const x = teams.find(t => t.id === id); if(!x) return;
-  if(x.owner_id && !await hsConfirm(`Take ${x.name} out of the sweepstake?\n\n${nameOf(x.owner_id)} has them in the draw.`, { ok: 'Take out', danger: true })) return;
+  if(own(x) && !await hsConfirm(`Take ${x.name} out of the sweepstake?\n\n${nameOf(own(x))} has them in the draw.`, { ok: 'Take out', danger: true })) return;
   const { error } = await sb.from('tournament_teams').delete().eq('id', id);
   if(error){ toast(errText(error), true); return; }
   closeSheet();
@@ -771,14 +782,14 @@ function openTeam(id){
   if(!x || !canMark()) return;
   const stages = cur.sport === 'horse racing' ? RACE_STAGES : STAGES;
   $('sheet-body').innerHTML = `<h2>${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}</h2>
-    <p class="sub">${x.owner_id ? `In ${esc(x.owner_id === user.id ? 'your' : nameOf(x.owner_id) + "'s")} draw` : 'Not in anyone\'s draw'} · ${x.status === 'winner' ? 'Winner' : x.status === 'out' ? 'Out' + (x.stage ? ' in the ' + esc(x.stage.toLowerCase()) : '') : 'Still in'}</p>
+    <p class="sub">${own(x) ? `In ${esc(own(x) === user.id ? 'your' : nameOf(own(x)) + "'s")} draw` : 'Not in anyone\'s draw'} · ${x.status === 'winner' ? 'Winner' : x.status === 'out' ? 'Out' + (x.stage ? ' in the ' + esc(x.stage.toLowerCase()) : '') : 'Still in'}</p>
     <div class="field"><label class="lbl" for="tm-stage">Knocked out in</label><input id="tm-stage" list="tm-stages" maxlength="40" value="${esc(x.stage || '')}" placeholder="e.g. Round of 16"><datalist id="tm-stages">${stages.map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>
     <button class="btn" onclick="setTeam('${x.id}', 'out')">${x.status === 'out' ? 'Save' : 'Mark as out'}</button>
     <div class="btn-row">
       <button class="btn ghost" onclick="setTeam('${x.id}', 'in')"${x.status === 'in' ? ' disabled' : ''}>Still in</button>
       <button class="btn ghost" onclick="setTeam('${x.id}', 'winner')"${x.status === 'winner' ? ' disabled' : ''}>🏆 Winner</button>
     </div>
-    ${isOrg() ? `<div class="field" style="margin-top:16px;"><label class="lbl" for="tm-owner">In whose draw</label><select id="tm-owner" onchange="setOwner('${x.id}', this.value)"><option value="">Nobody's</option>${players().map(p => `<option value="${p.user_id}"${p.user_id === x.owner_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${isOrg() ? `<div class="field" style="margin-top:16px;"><label class="lbl" for="tm-owner">In whose draw</label><select id="tm-owner" onchange="setOwner('${x.id}', this.value)"><option value="">Nobody's</option>${players().map(p => `<option value="${p.user_id}"${p.user_id === own(x) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
       <button class="btn danger" onclick="removeTeam('${x.id}')">Take ${esc(x.name)} out of the sweepstake</button>` : ''}
     <div class="status" id="tm-status"></div>
     <button class="btn ghost" onclick="closeSheet()">Close</button>`;
@@ -790,11 +801,12 @@ async function setTeam(id, status){
   if(error){ setStatus('tm-status', errText(error), true); return; }
   const x = teams.find(t => t.id === id);
   closeSheet();
-  toast(status === 'winner' ? `🏆 ${x.name} won${x.owner_id ? `: ${nameOf(x.owner_id)} wins the sweepstake` : ''}.` : status === 'out' ? `${x.name} is out${x.owner_id ? ` (${nameOf(x.owner_id)}'s team)` : ''}.` : `${x.name} is back in.`);
+  toast(status === 'winner' ? `🏆 ${x.name} won${own(x) ? `: ${nameOf(own(x))} wins the sweepstake` : ''}.` : status === 'out' ? `${x.name} is out${own(x) ? ` (${nameOf(own(x))}'s team)` : ''}.` : `${x.name} is back in.`);
   await loadT();
 }
 async function setOwner(id, uid){
-  const { error } = await sb.from('tournament_teams').update({ owner_id: uid || null }).eq('id', id);
+  const g = uid && isGuest(uid);
+  const { error } = await sb.from('tournament_teams').update({ owner_id: uid && !g ? uid : null, guest_id: g ? uid : null }).eq('id', id);
   if(error){ setStatus('tm-status', errText(error), true); return; }
   setStatus('tm-status', 'Saved.');
   await loadT();
@@ -972,12 +984,12 @@ function renderTable(){
 function payCols(){
   if(!paysMoney()) return [];
   // A sweepstake: paid once, as soon as you're in (per team: once the draw is done).
-  if(isSweep()) return cur.fee_per === 'team' && !teams.some(x => x.owner_id) ? [] : [{ period: 0, label: 'Entry', date: todayStr() }];
+  if(isSweep()) return cur.fee_per === 'team' && !teams.some(own) ? [] : [{ period: 0, label: 'Entry', date: todayStr() }];
   if(cur.fee_per === 'once') return [{ period: 0, label: 'Entry', date: cur.start_date }];
   return roundsOf(matches).map(r => ({ period: r.round, label: (cur.days_between === 7 ? 'Wk ' : 'R') + r.round, date: r.start }));
 }
 function cellState(uid, col){
-  const paid = payments.some(p => p.user_id === uid && p.period === col.period);
+  const paid = payments.some(p => (p.user_id || p.guest_id) === uid && p.period === col.period);
   if(paid) return 'paid';
   if(cur.fee_per === 'match' && !matches.some(m => m.round === col.period && [m.home_id, m.away_id].includes(uid))) return 'none';
   if(cur.fee_per === 'team' && !teamsOf(uid).length) return 'none';
@@ -1019,13 +1031,13 @@ function renderMoney(){
 }
 async function togglePaid(uid, period){
   if(!canMark()) return;
-  const paid = payments.find(p => p.user_id === uid && p.period === period);
+  const paid = payments.find(p => (p.user_id || p.guest_id) === uid && p.period === period);
   const r = paid
-    ? await sb.from('tournament_payments').delete().eq('tournament_id', cur.id).eq('user_id', uid).eq('period', period)
-    : await sb.from('tournament_payments').insert({ tournament_id: cur.id, user_id: uid, period, amount: amountFor(uid) });
+    ? await sb.from('tournament_payments').delete().eq('tournament_id', cur.id).eq(whoCol(uid), uid).eq('period', period)
+    : await sb.from('tournament_payments').insert({ tournament_id: cur.id, [whoCol(uid)]: uid, period, amount: amountFor(uid) });
   if(r.error){ toast(errText(r.error), true); return; }
   if(paid) payments = payments.filter(p => p !== paid);
-  else payments.push({ tournament_id: cur.id, user_id: uid, period, amount: amountFor(uid) });
+  else payments.push({ tournament_id: cur.id, [whoCol(uid)]: uid, period, amount: amountFor(uid) });
   renderMoney();
   loadT();
 }
@@ -1034,7 +1046,7 @@ async function payAll(uid){
   const name = nameOf(uid);
   if(!due.length){ toast(`${name} is paid up.`); return; }
   if(!await hsConfirm(`Mark ${money(due.length * amountFor(uid))} paid for ${name}?\n\n${due.map(c => c.label.replace('Wk', 'Week').replace(/^R(\d)/, 'Round $1')).join(', ')}`, { ok: 'Mark paid' })) return;
-  const { error } = await sb.from('tournament_payments').insert(due.map(c => ({ tournament_id: cur.id, user_id: uid, period: c.period, amount: amountFor(uid) })));
+  const { error } = await sb.from('tournament_payments').insert(due.map(c => ({ tournament_id: cur.id, [whoCol(uid)]: uid, period: c.period, amount: amountFor(uid) })));
   if(error){ toast(errText(error), true); return; }
   toast(`${name} is paid up.`);
   await loadT();
@@ -1048,11 +1060,13 @@ function renderPeople(){
   let html = `<div class="card"><h3>Invite people</h3>
     <p class="sub" style="margin:0;">Send this link to everyone ${isSweep() ? 'in the sweepstake' : 'playing'}. They open it, log in (or sign up, it's free) and they're in.</p>
     <div class="share-link"><input readonly value="${esc(link)}" onclick="this.select()" aria-label="Invite link"><button class="btn small" onclick="shareLink()">${navigator.share ? 'Share' : 'Copy'}</button></div>
-    ${org ? '<div id="friend-chips"></div>' : ''}</div>`;
+    ${org ? '<div id="friend-chips"></div>' : ''}
+    ${org && isSweep() ? `<div class="note" style="margin-top:14px;">Someone without the app? Put them in yourself, by name:</div>
+      <div class="with-btn" style="margin-top:8px;"><input id="guest-add" maxlength="40" placeholder="e.g. Grandma" autocomplete="off" onkeydown="if(event.key === 'Enter') addGuest()"><button class="btn small ghost" onclick="addGuest()">Add</button></div>` : ''}</div>`;
   html += `<div class="section-title"><span>${plural(people.length, 'person', 'people')}</span></div><div class="card" style="padding:4px 16px;">
     ${people.map(p => `<div class="person${org ? ' tap' : ''}"${org ? ` onclick="openPerson('${p.user_id}')"` : ''}><div class="av">${initials(p.name)}</div>
-      <div class="who"><strong>${esc(p.name)}${p.me ? ' (you)' : ''}</strong>${p.username ? `<small>@${esc(p.username)}</small>` : ''}</div>
-      <div class="tags">${p.organiser ? '<span class="pill blue">Organiser</span>' : ''}${p.treasurer ? '<span class="pill gold">Treasurer</span>' : ''}${p.plays ? '' : `<span class="pill grey">${isSweep() ? 'Not in the draw' : 'Not playing'}</span>`}</div>${org ? CHEV : ''}</div>`).join('')}
+      <div class="who"><strong>${esc(p.name)}${p.me ? ' (you)' : ''}</strong>${p.username ? `<small>@${esc(p.username)}</small>` : p.guest ? '<small>Without the app</small>' : ''}</div>
+      <div class="tags">${p.guest ? '<span class="pill grey">Guest</span>' : ''}${p.organiser ? '<span class="pill blue">Organiser</span>' : ''}${p.treasurer ? '<span class="pill gold">Treasurer</span>' : ''}${p.plays ? '' : `<span class="pill grey">${isSweep() ? 'Not in the draw' : 'Not playing'}</span>`}</div>${org ? CHEV : ''}</div>`).join('')}
   </div>`;
   if(org && !isSweep()){
     const scored = matches.some(m => m.status !== 'to_play');
@@ -1103,15 +1117,63 @@ async function shareLink(){
 function openPerson(uid){
   const p = people.find(x => x.user_id === uid);
   if(!p || !isOrg()) return;
+  if(p.guest) return openGuest(p);
   $('sheet-body').innerHTML = `<h2>${esc(p.name)}</h2>
     <p class="sub">${p.username ? '@' + esc(p.username) : ''}</p>
     <div class="card" style="padding:8px 14px;">
-      <label class="switch"><span><strong>${isSweep() ? 'In the draw' : 'Plays in it'}</strong><small>${isSweep() ? (teams.some(x => x.owner_id) ? 'Do the draw again for a change to show in it.' : 'Turn off if they only look after the money, say.') : matches.length ? 'Make the fixtures again for a change to show in them.' : 'Turn off if they only look after the money, say.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setMember('${uid}', this.checked, null)"></label>
+      <label class="switch"><span><strong>${isSweep() ? 'In the draw' : 'Plays in it'}</strong><small>${isSweep() ? (teams.some(own) ? 'Do the draw again for a change to show in it.' : 'Turn off if they only look after the money, say.') : matches.length ? 'Make the fixtures again for a change to show in them.' : 'Turn off if they only look after the money, say.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setMember('${uid}', this.checked, null)"></label>
       <label class="switch"><span><strong>Treasurer</strong><small>Ticks off who's paid. One at a time.</small></span><input type="checkbox" ${p.treasurer ? 'checked' : ''} onchange="setMember('${uid}', null, this.checked)"></label>
     </div>
     ${p.organiser ? '' : `<button class="btn danger" onclick="removePerson('${uid}')">Remove from the tournament</button>`}
     <button class="btn ghost" onclick="closeSheet()">Done</button>`;
   $('sheet').hidden = false;
+}
+// ---------- GUESTS (sweepstakes: people without the app) ----------
+async function addGuest(){
+  const name = $('guest-add').value.trim();
+  if(!name){ toast('Type their name first.'); $('guest-add').focus(); return; }
+  if(people.some(p => p.name.toLowerCase() === name.toLowerCase()) && !await hsConfirm(`There's already a ${name}. Add another?`, { ok: 'Add' })) return;
+  const { error } = await sb.from('tournament_guests').insert({ tournament_id: cur.id, name: name.slice(0, 40) });
+  if(error){ toast(/tournament_guests/.test(error.message) ? 'Guests aren\'t set up yet. Run homestead-tournaments-guests.sql in Supabase.' : errText(error), true); return; }
+  toast(`${name} is in.${teams.some(own) ? ' Do the draw again to give them teams, or give them one in Draw.' : ''}`);
+  await loadT();
+  setTimeout(() => { const i = $('guest-add'); if(i) i.focus(); }, 50);
+}
+function openGuest(p){
+  const n = teamsOf(p.user_id).length;
+  $('sheet-body').innerHTML = `<h2>${esc(p.name)}</h2>
+    <p class="sub">A guest: in the sweepstake without the app. You look after their teams, and the treasurer ticks off what they've paid.</p>
+    <div class="field"><label class="lbl" for="g-name">Name</label><div class="with-btn"><input id="g-name" maxlength="40" value="${esc(p.name)}"><button class="btn small ghost" onclick="renameGuest('${p.user_id}')">Save</button></div></div>
+    <div class="card" style="padding:8px 14px;">
+      <label class="switch"><span><strong>In the draw</strong><small>${teams.some(own) ? 'Do the draw again for a change to show in it.' : 'On unless you turn it off.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setGuestPlays('${p.user_id}', this.checked)"></label>
+    </div>
+    <button class="btn danger" onclick="removeGuest('${p.user_id}')">Take ${esc(p.name)} out${n ? ` (${plural(n, 'team')} go back undrawn)` : ''}</button>
+    <div class="status" id="g-status"></div>
+    <button class="btn ghost" onclick="closeSheet()">Done</button>`;
+  $('sheet').hidden = false;
+}
+async function renameGuest(id){
+  const name = $('g-name').value.trim();
+  if(!name){ setStatus('g-status', 'Type their name.', true); return; }
+  const { error } = await sb.from('tournament_guests').update({ name: name.slice(0, 40) }).eq('id', id);
+  if(error){ setStatus('g-status', errText(error), true); return; }
+  setStatus('g-status', 'Saved.');
+  await loadT();
+}
+async function setGuestPlays(id, plays){
+  const { error } = await sb.from('tournament_guests').update({ plays }).eq('id', id);
+  if(error){ toast(errText(error), true); return; }
+  await loadT();
+}
+async function removeGuest(id){
+  const name = nameOf(id);
+  if(!await hsConfirm(`Take ${name} out of the sweepstake?
+
+Their teams go back undrawn, and what they've paid is taken off the record.`, { ok: 'Take out', danger: true })) return;
+  const { error } = await sb.from('tournament_guests').delete().eq('id', id);
+  if(error){ toast(errText(error), true); return; }
+  closeSheet(); toast(`${name} is out.`);
+  await loadT();
 }
 async function setMember(uid, plays, treasurer){
   const { error } = await sb.rpc('tournament_set_member', { p_t: cur.id, p_user: uid, p_plays: plays, p_treasurer: treasurer });
