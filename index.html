@@ -1557,10 +1557,13 @@ async function loadApps(){
   applyApps();
   // No choice saved yet on this account: first time in. Closed halfway
   // through? Carry on from the same step.
+  // No app choice saved on the account (new, or reset from Admin): start
+  // from the first step, even if this phone went through them before.
   const step = setupSaved();
-  if(step === 'friends') setupFriends();
+  if(!(data && data[0])) startSetup(true);
+  else if(step === 'friends') setupFriends();
   else if(step === 'faqs') setupFaqs();
-  else if(step === 'apps' || (!(data && data[0]) && !setupDone())) startSetup(!(data && data[0]));
+  else if(step === 'apps') startSetup(false);
 }
 function applyApps(){
   document.querySelectorAll('.app[data-app]').forEach(a => { a.hidden = !apps[a.dataset.app]; });
@@ -1593,7 +1596,7 @@ function clock(hm){   // '07:30' → '7:30am'
 // same screens, with other people's details hidden and nothing changeable.
 let myRole = null;
 const startedOnAdmin = window.location.hash === '#admin';
-const admin = { users: [], open: null, deleting: null, q: '', loaded: false };
+const admin = { users: [], open: null, deleting: null, resetting: null, q: '', loaded: false };
 async function loadRole(){
   if(!user) return;
   const { data, error } = await sb.rpc('homestead_my_role');
@@ -1652,7 +1655,17 @@ function adminDetail(u){
       This deletes their login and everything they've made in Keeper, Fuel, To Do and Occasions, and takes them off anything shared with them. It can't be undone.
       <input id="del-confirm" placeholder="Type their email address to confirm" autocomplete="off" autocapitalize="none" spellcheck="false" data-email="${escapeHtml(String(u.email).toLowerCase())}" oninput="$('del-go').disabled = this.value.trim().toLowerCase() !== this.dataset.email">
       <div class="row"><button class="btn danger" id="del-go" disabled onclick="adminDelete('${id}')" style="flex:1;margin-top:0;">Delete forever</button><button class="btn ghost" onclick="admin.deleting = null; renderAdmin();" style="flex:1;margin-top:0;">Cancel</button></div></div>`;
-  else del = `<button class="btn danger" onclick="admin.deleting = '${id}'; renderAdmin(); $('del-confirm').focus();">Delete account…</button>`;
+  else del = `<button class="btn danger" onclick="admin.deleting = '${id}'; admin.resetting = null; renderAdmin(); $('del-confirm').focus();">Delete account…</button>`;
+  // Reset: back to just after the email was confirmed, starting the welcome
+  // steps again. Their login and role stay.
+  let reset;
+  if(test) reset = '<p class="hint">Only an admin can reset an account.</p>';
+  else if(admin.resetting === id) reset = `<div class="remove-warn"><strong>Reset this account?</strong>
+      Everything they've made in every app goes, along with their username, friends, shares and settings. Their email and password stay${u.me ? ', and so does your admin' : u.role ? `, and so does their ${u.role === 'admin' ? 'admin' : 'test account'} role` : ''}. Next time they open Home, it starts again at the first welcome step, Choose your apps. It can't be undone.
+      <input id="reset-confirm" placeholder="Type their email address to confirm" autocomplete="off" autocapitalize="none" spellcheck="false" data-email="${escapeHtml(String(u.email).toLowerCase())}" oninput="$('reset-go').disabled = this.value.trim().toLowerCase() !== this.dataset.email">
+      <div class="row"><button class="btn danger" id="reset-go" disabled onclick="adminResetAccount('${id}')" style="flex:1;margin-top:0;">Reset account</button><button class="btn ghost" onclick="admin.resetting = null; renderAdmin();" style="flex:1;margin-top:0;">Cancel</button></div></div>`;
+  else reset = `<button class="btn ghost" onclick="admin.resetting = '${id}'; admin.deleting = null; renderAdmin(); $('reset-confirm').focus();">Reset account…</button>
+    <p class="hint">Takes ${u.me ? 'your' : 'their'} account back to just after the email was confirmed, starting the welcome steps again. Handy for testing.</p>`;
   return `<div class="admin-detail" onclick="event.stopPropagation()">
     <dl>
       <dt>Email</dt><dd>${escapeHtml(u.email)}</dd>
@@ -1687,6 +1700,8 @@ function adminDetail(u){
       ${[['none', 'Normal'], ['test', 'Test account'], ['admin', 'Admin']].map(([r, l]) => `<button class="pill${role === r ? ' on' : ''}" onclick="adminRole('${id}', '${r}')">${l}</button>`).join('')}
     </div></fieldset>
     <p class="hint">${u.me ? 'You can\'t change your own role. Another admin can.' : test ? 'Only an admin can change roles.' : 'Admins can see and change every account. Test accounts are for Apple\'s and Google\'s reviewers: they see this tab with other people\'s details hidden, and can\'t change anything.'}</p>
+    <h4>Reset account</h4>
+    ${reset}
     <h4>Delete account</h4>
     ${del}
   </div>`;
@@ -1725,6 +1740,23 @@ async function adminRole(id, role){
   if(!await hsConfirm(ask)) return;
   adminRun('homestead_admin_set_role', { p_user: id, p_role: role === 'none' ? null : role },
     role === 'admin' ? `${who} is an admin now` : role === 'test' ? `${who} is a test account now` : `${who} is a normal account now`);
+}
+async function adminResetAccount(id){
+  const u = adminUser(id), typed = $('reset-confirm').value;
+  if(!await hsConfirm(`Last check: reset ${u.me ? 'your account' : adminLabel(u)}? Everything in it goes, apart from the login. This can't be undone.`, { ok: 'Reset' })) return;
+  $('reset-go').disabled = true;
+  const ok = await adminRun('homestead_admin_reset_user', { p_user: id, p_confirm: typed }, u.me ? 'Your account has been reset' : `${adminLabel(u)}'s account has been reset`);
+  if(ok){
+    admin.resetting = null;
+    if(u.me){
+      // Start this device again too: welcome steps from the first one.
+      try{ localStorage.removeItem(setupKey()); localStorage.removeItem(appsKey()); } catch(e){}
+      setTimeout(() => location.reload(), 900);
+      return;
+    }
+    renderAdmin();
+  }
+  else if($('reset-go')) $('reset-go').disabled = false;
 }
 async function adminDelete(id){
   const u = adminUser(id), typed = $('del-confirm').value;
