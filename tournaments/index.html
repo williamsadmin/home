@@ -176,7 +176,7 @@
   .prize-row input, .prize-row select{margin:0;}
   .prize-row input:disabled{opacity:.35;}
   .prize-list .owes .pl{display:inline-block;min-width:40px;font-weight:800;color:var(--dim);}
-  .prize-list .owes.me{color:var(--accent);}
+  .owes.me{color:var(--accent);}
   .prize-list .owes b small{color:var(--dim);font-weight:600;font-size:12px;margin-left:4px;}
   .chip.on{border-color:rgba(96,165,250,.5);color:var(--accent);cursor:default;}
   #f-rule-chips .chip.on{cursor:pointer;background:rgba(96,165,250,.12);}
@@ -319,7 +319,7 @@
           <div class="field"><label class="lbl" for="f-places">Who wins money</label><select id="f-places" onchange="placesChanged()">
             <option value="none">No prizes</option><option value="1">The winner</option><option value="2">Top 2</option><option value="3">Top 3</option><option value="n">Top …</option><option value="all">Everyone, by where they finish</option>
           </select></div>
-          <div class="field" id="f-topn-field" hidden><label class="lbl" for="f-topn">How many places</label><input id="f-topn" type="number" inputmode="numeric" min="1" max="50" oninput="placesChanged(true)"></div>
+          <div class="field" id="f-topn-field" hidden><label class="lbl" for="f-topn">How many places</label><input id="f-topn" type="number" inputmode="numeric" min="1" max="50" oninput="topnTyped()" onblur="topnDone()"></div>
         </div>
         <div id="f-prize-rows"></div>
         <button type="button" class="link-btn" id="f-prize-add" hidden onclick="addPlace()">+ Add a place</button>
@@ -500,6 +500,9 @@ function placesChanged(keepRows){
   }
   drawPrizeRows();
 }
+// Typing the number of places: leave the box empty while it's being changed.
+function topnTyped(){ if($('f-topn').value.trim() !== '') placesChanged(true); }
+function topnDone(){ if($('f-topn').value.trim() === '') $('f-topn').value = prizeRows.length || 4; placesChanged(true); }
 function addPlace(){ prizeRows.push({ k: 'pct', v: 0 }); drawPrizeRows(); }
 function prizeRowHtml(ru, i, label){
   return `<div class="prize-row"><span class="pl">${label}</span>
@@ -926,6 +929,8 @@ function renderDraw(){
     const peopleIn = sweepRanking().filter(r => r.left).length;
     html += `<div class="money-sum"><div><b>${winner ? '🏆' : teamsIn}</b><small>${winner ? esc(winner.name) + ' won' : `of ${plural(teams.length, 'team')} still in`}</small></div><div>${winner && own(winner) ? `<b>🎉</b><small>${esc(own(winner) === user.id ? 'You win' : nameOf(own(winner)) + ' wins')}</small>` : `<b>${peopleIn}</b><small>of ${plural(ps.length, 'person', 'people')} still in</small>`}</div></div>`;
     html += prizesCard();
+    const soon = teams.filter(x => x.status === 'in' && x.next_game && x.next_date >= todayStr()).sort((a, b) => a.next_date.localeCompare(b.next_date) || a.name.localeCompare(b.name));
+    if(soon.length) html += `<div class="card"><h3>Coming up</h3>${soon.slice(0, 8).map(x => `<div class="owes${own(x) === user.id ? ' me' : ''}"><span><b>${esc(x.name)}</b> ${esc(x.next_game)}<small style="display:block;color:var(--dim);font-size:12.5px;">${own(x) ? esc(own(x) === user.id ? 'Yours' : nameOf(own(x)) + "'s") : 'Not drawn'}</small></span><span style="color:var(--dim);white-space:nowrap;">${fmtDate(x.next_date)}</span></div>`).join('')}</div>`;
     html += `<div class="seg"><button class="${drawView === 'people' ? 'active' : ''}" onclick="drawView='people'; renderDraw()">By person</button><button class="${drawView === 'teams' ? 'active' : ''}" onclick="drawView='teams'; renderDraw()">By team</button></div>`;
     if(drawView === 'people'){
       html += `<div class="card" style="padding:2px 16px;">${sweepRanking().map(r => `<div class="sw-person${r.left ? '' : ' gone'}"><div class="top"><strong>${esc(r.p.name)}${r.p.user_id === user.id ? ' (you)' : ''}</strong>
@@ -935,10 +940,10 @@ function renderDraw(){
       const order = x => x.status === 'winner' ? 0 : x.status === 'in' ? 1 : 2;
       const list = [...teams].sort((a, b) => (order(a) - order(b)) || (order(a) === 2 ? (b.out_at || '').localeCompare(a.out_at || '') : a.name.localeCompare(b.name)));
       html += `<div class="card" style="padding:2px 16px;">${list.map(x => `<div class="tm-row${x.status === 'out' ? ' out' : ''}${helper ? ' tap' : ''}"${helper ? ` onclick="openTeam('${x.id}')"` : ''}>
-        <span class="nm">${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}<small>${own(x) ? esc(own(x) === user.id ? 'You' : nameOf(own(x))) : 'Not drawn'}</small></span>
+        <span class="nm">${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}<small>${own(x) ? esc(own(x) === user.id ? 'You' : nameOf(own(x))) : 'Not drawn'}${x.status === 'in' && x.next_game && x.next_date >= todayStr() ? ' · Next: ' + esc(x.next_game) + ', ' + fmtDate(x.next_date) : ''}</small></span>
         ${x.status === 'winner' ? '<span class="pill gold">Winner</span>' : x.status === 'out' ? `<span class="pill grey">Out${x.stage ? ' · ' + esc(x.stage) : ''}</span>` : '<span class="pill green">Still in</span>'}${helper ? CHEV : ''}</div>`).join('')}</div>`;
     }
-    if(helper) html += `<p class="note" style="margin:-4px 2px 14px;">Tap a team to mark it out, or as the winner.</p>`;
+    if(helper) html += `<p class="note" style="margin:-4px 2px 14px;">Tap a team to mark it out or as the winner, or to add its next game.</p>`;
   }
   // The teams: the organiser adds and takes away; before the draw everyone sees the list.
   if(org || !drawn){
@@ -995,6 +1000,10 @@ function openTeam(id){
       <button class="btn ghost" onclick="setTeam('${x.id}', 'in')"${x.status === 'in' ? ' disabled' : ''}>Still in</button>
       <button class="btn ghost" onclick="setTeam('${x.id}', 'winner')"${x.status === 'winner' ? ' disabled' : ''}>🏆 Winner</button>
     </div>
+    ${x.status === 'in' ? `<div class="field" style="margin-top:16px;"><label class="lbl" for="tm-next">Next game (optional)</label>
+      <div class="grid2" style="margin:0;"><input id="tm-next" maxlength="80" value="${esc(x.next_game || '')}" placeholder="e.g. v Iran" style="margin:0;"><input type="date" id="tm-next-date" value="${x.next_date || ''}" style="margin:0;"></div>
+      <p class="note">Shows in Coming up, and in everyone's weekly round-up.</p></div>
+      <button class="btn ghost" onclick="setNext('${x.id}')">Save next game</button>` : ''}
     ${isOrg() ? `<div class="field" style="margin-top:16px;"><label class="lbl" for="tm-owner">In whose draw</label><select id="tm-owner" onchange="setOwner('${x.id}', this.value)"><option value="">Nobody's</option>${players().map(p => `<option value="${p.user_id}"${p.user_id === own(x) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
       <button class="btn danger" onclick="removeTeam('${x.id}')">Take ${esc(x.name)} out of the sweepstake</button>` : ''}
     <div class="status" id="tm-status"></div>
@@ -1008,6 +1017,14 @@ async function setTeam(id, status){
   const x = teams.find(t => t.id === id);
   closeSheet();
   toast(status === 'winner' ? `🏆 ${x.name} won${own(x) ? `: ${nameOf(own(x))} wins the sweepstake` : ''}.` : status === 'out' ? `${x.name} is out${own(x) ? ` (${nameOf(own(x))}'s team)` : ''}.` : `${x.name} is back in.`);
+  await loadT();
+}
+async function setNext(id){
+  const text = $('tm-next').value.trim(), date = $('tm-next-date').value || null;
+  if(text && !date){ setStatus('tm-status', 'Add the date too.', true); return; }
+  const { error } = await sb.rpc('tournament_team_next', { p_team: id, p_text: text || null, p_date: text ? date : null });
+  if(error){ setStatus('tm-status', /tournament_team_next|next_game/.test(error.message) ? 'Run homestead-tournaments-notifications.sql in Supabase first.' : errText(error), true); return; }
+  closeSheet(); toast(text ? 'Saved.' : 'Next game cleared.');
   await loadT();
 }
 async function setOwner(id, uid){
