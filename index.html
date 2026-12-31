@@ -198,6 +198,18 @@
   .btn:disabled{opacity:.6;}
   .link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;}
   .status{font-size:13.5px;margin-top:10px;}
+  /* Contact form */
+  .fb-note{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.28);border-radius:12px;padding:12px 14px;margin:0 0 16px;}
+  .fb-note strong{color:var(--accent);}
+  #contact-form .lbl{display:block;font-size:13px;font-weight:700;color:var(--dim);margin:14px 0 0;}
+  #contact-form select, #contact-form textarea{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;font-size:16px;padding:11px 12px;margin-top:8px;}
+  #contact-form select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px;}
+  #contact-form textarea{resize:vertical;min-height:110px;line-height:1.45;}
+  #contact-form input{margin-top:8px;}
+  #contact-form select:focus, #contact-form textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent;}
+  .trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+  .c-alt{font-size:13.5px;color:var(--dim);margin:14px 0 0;}
+  .c-alt a{color:var(--accent);}
   .opt{display:flex;gap:12px;align-items:center;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--border);cursor:pointer;}
   .opt input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--accent);flex-shrink:0;}
   .opt span{flex:1;min-width:0;font-size:14px;}
@@ -303,10 +315,19 @@
   .faq[open] summary::after{content:'–';}
   .faq p{margin:0 0 14px;color:var(--dim);font-size:14px;}
   .faq:last-child{border-bottom:0;}
-  .faq-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:18px 0 2px;}
-  .faq-group:first-child .faq-head{margin-top:2px;}
+  /* Each FAQ section opens and closes, like the questions in it */
+  .faq-group > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 0;font-size:15.5px;font-weight:800;}
+  .faq-group > summary::-webkit-details-marker{display:none;}
+  .faq-group > summary small{margin-left:auto;color:var(--dim);font-weight:600;font-size:12.5px;white-space:nowrap;}
+  .faq-group > summary::after{content:'';flex-shrink:0;width:7px;height:7px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:-4px 3px 0 0;transition:transform .15s;}
+  .faq-group[open] > summary{color:var(--accent);}
+  .faq-group[open] > summary::after{transform:rotate(225deg);margin-top:4px;}
+  .faq-group[open]{padding-bottom:4px;}
+  .faq-group .faq{margin-left:12px;}
   .faq-group .faq:last-child{border-bottom:0;}
-  .faq-group + .faq-group{border-top:1px solid var(--border);margin-top:4px;}
+  .faq-group + .faq-group{border-top:1px solid var(--border);}
+  #faq-list .faq-group:first-child > summary{padding-top:4px;}
+  #faq-list .faq-group:last-child:not([open]) > summary{padding-bottom:4px;}
   @media (max-width:340px){ .grid{grid-template-columns:1fr;} .app{min-height:0;} }
 </style>
 </head>
@@ -487,12 +508,12 @@
   <div class="card setup-card" id="setup-faqs" hidden>
     <span class="step">Welcome · Step 3 of 3</span>
     <h3>Good to know</h3>
-    <p>The questions people ask most. Tap one to open it. They're always here in Account.</p>
+    <p>The questions people ask most. Tap a section, then a question, to open it. They're always here in Account.</p>
   </div>
   <section id="faqs">
     <h2>FAQs</h2>
     <div class="card">
-      <div id="faq-list"><div class="faq-group"><h3 class="faq-head">Getting started</h3><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists, Tournaments and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details></div><div class="faq-group"><h3 class="faq-head">Sharing and privacy</h3><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></div><div class="faq-group"><h3 class="faq-head">Notifications, widgets and calendar</h3><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>What does Time Sensitive do?</summary><p>It makes Homestead's notifications harder to miss. Turn it on in Account → Notifications. On iPhone they then come through Focus and Do Not Disturb, and stay near the top of your notifications for a while. On Android they're sent as the highest priority and shown in full on the lock screen. It's off unless you turn it on. If it doesn't seem to work on an iPhone, open Settings → Homestead → Notifications and check Time Sensitive Notifications is on.</p></details><details class="faq"><summary>When do the notifications come?</summary><p>Two summaries a day: the morning one at the time you choose (7:30am unless you change it), with what's due today, anything overdue, tasks just moved up to ASAP and occasions coming up; and the evening one (7pm unless you change it), with what's due tomorrow and today's eggs. The only other notifications are To Do reminders, on their own: when a task starts and when its deadline arrives, at their times, or at your all-day time (9am unless you change it) if they don't have one. They're all on to start with. In Account → Notifications you can change the times, choose what goes in each summary and turn anything off.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details></div><div class="faq-group" data-for="keeper"><h3 class="faq-head">Keeper</h3><details class="faq"><summary>How do I log today's eggs?</summary><p>Open Keeper and add the day's count. Keeper adds up your weekly totals and averages, and the egg count shows on Home and in the widget.</p></details><details class="faq"><summary>What's a withdrawal date?</summary><p>When you record a treatment, add its withdrawal period in days. Keeper shows the date it ends, so you know when eggs or meat can be used again, and the date also shows in your calendar if you've added it.</p></details><details class="faq"><summary>Can my family help with the smallholding?</summary><p>Yes. Share your smallholding with a friend from Keeper, and you'll both see and update the same animals, eggs and sales.</p></details></div><div class="faq-group" data-for="fuel"><h3 class="faq-head">Fuel</h3><details class="faq"><summary>How is MPG worked out?</summary><p>Between full tanks. Fill up to full and log it, and the next time you fill up to full, Fuel works out the MPG for the miles in between. A top-up that isn't full is fine: its litres are counted towards the MPG at your next full tank.</p></details><details class="faq"><summary>Can I share a car?</summary><p>Yes. Share a car with a friend from Fuel and you can both log fill-ups, so the costs and MPG include everyone's.</p></details></div><div class="faq-group" data-for="todo"><h3 class="faq-head">To Do</h3><details class="faq"><summary>Why did a task move up the list?</summary><p>Its deadline is getting closer. As a deadline approaches, To Do moves a task up a priority at a time, so the urgent things are at the top. It never goes below the priority you gave it. You can change when it moves up in Categories → Deadlines.</p></details><details class="faq"><summary>How do repeating tasks work?</summary><p>Choose how often it repeats when you add the task, such as every week for bin day. When you tick it off, the next one is added with the next due date.</p></details></div><div class="faq-group" data-for="gift"><h3 class="faq-head">Occasions</h3><details class="faq"><summary>Can a list be for just one person?</summary><p>Yes. When you make a list, choose One person, for something like Mum's birthday. It opens straight on the presents, with one budget and the wrapped and delivered ticks. For Christmas or anything with several people, choose Several people and add each one.</p></details><details class="faq"><summary>How do budgets work?</summary><p>Give each person on a list a budget, and Occasions shows how much is left as you add presents. Mark each present as bought, wrapped and delivered to keep track.</p></details><details class="faq"><summary>How do we avoid buying the same present?</summary><p>Share the list with a friend from Occasions. You'll both see what's been bought, so nobody doubles up.</p></details></div><div class="faq-group" data-for="wishlist"><h3 class="faq-head">Wishlists</h3><details class="faq"><summary>Do people need an account to see my wishlist?</summary><p>No. Send the link to anyone. They can reserve something as a guest with their name, or log in. You can also send a wishlist straight to your Homestead friends.</p></details><details class="faq"><summary>Will I see what people have reserved?</summary><p>Not unless you choose to. Keep it a surprise is on to start with, so you won't see what's been reserved or by whom. Turn it off on the list if you'd rather know.</p></details><details class="faq"><summary>How do I add something from a shop?</summary><p>Paste the link and tap Fill in. The name, price and picture fill themselves in when the shop allows it. Some shops block this, so you can type them in instead.</p></details></div><div class="faq-group" data-for="tournaments"><h3 class="faq-head">Tournaments</h3><details class="faq"><summary>How do I start a league?</summary><p>Open Tournaments and tap New tournament. Choose the sport, best of how many legs (or frames, sets or games) and what each player pays, then send the invite link to everyone playing. When they've all joined, tap Make the fixtures in People: everyone plays everyone, one game a week.</p></details><details class="faq"><summary>How are scores put in?</summary><p>After a game, either player puts in the score, and the other is asked to agree it. Only agreed scores count in the table. If it's wrong, they can say so or put in the right one, and the organiser can sort out anything you can't agree on.</p></details><details class="faq"><summary>How do I keep track of who's paid?</summary><p>The organiser makes someone the treasurer in People. In Payments, the treasurer taps each box to tick it off when someone pays, and everyone in the tournament can see who has and hasn't paid. Homestead doesn't take or hold any money: it's just the record.</p></details><details class="faq"><summary>Can I run a sweepstake, say for the World Cup?</summary><p>Yes. Tap New tournament, choose Sweepstake and list the teams. When everyone has joined, the organiser does the draw, which shares the teams out at random. With more teams than people, either every team is shared out (some people may get one more) or everyone gets the same number. As teams go out, the organiser or treasurer marks them out, and the winner, so everyone can see who's still in. Money can be per person or per team. Someone who doesn't use the app, like a grandparent, can still be in it: the organiser adds them by name in People, and looks after their teams for them.</p></details></div></div>
+      <div id="faq-list"><details class="faq-group"><summary class="faq-head">Getting started<small>4 questions</small></summary><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists, Tournaments and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details></details><details class="faq-group"><summary class="faq-head">Sharing and privacy<small>2 questions</small></summary><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then share from inside an app: an Occasions list, a car in Fuel or your smallholding in Keeper. Only the people you pick can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></details><details class="faq-group"><summary class="faq-head">Notifications, widgets and calendar<small>5 questions</small></summary><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>What does Time Sensitive do?</summary><p>It makes Homestead's notifications harder to miss. Turn it on in Account → Notifications. On iPhone they then come through Focus and Do Not Disturb, and stay near the top of your notifications for a while. On Android they're sent as the highest priority and shown in full on the lock screen. It's off unless you turn it on. If it doesn't seem to work on an iPhone, open Settings → Homestead → Notifications and check Time Sensitive Notifications is on.</p></details><details class="faq"><summary>When do the notifications come?</summary><p>Two summaries a day: the morning one at the time you choose (7:30am unless you change it), with what's due today, anything overdue, tasks just moved up to ASAP and occasions coming up; and the evening one (7pm unless you change it), with what's due tomorrow and today's eggs. The only other notifications are To Do reminders, on their own: when a task starts and when its deadline arrives, at their times, or at your all-day time (9am unless you change it) if they don't have one. They're all on to start with. In Account → Notifications you can change the times, choose what goes in each summary and turn anything off.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details></details><details class="faq-group" data-for="keeper"><summary class="faq-head">Keeper<small>3 questions</small></summary><details class="faq"><summary>How do I log today's eggs?</summary><p>Open Keeper and add the day's count. Keeper adds up your weekly totals and averages, and the egg count shows on Home and in the widget.</p></details><details class="faq"><summary>What's a withdrawal date?</summary><p>When you record a treatment, add its withdrawal period in days. Keeper shows the date it ends, so you know when eggs or meat can be used again, and the date also shows in your calendar if you've added it.</p></details><details class="faq"><summary>Can my family help with the smallholding?</summary><p>Yes. Share your smallholding with a friend from Keeper, and you'll both see and update the same animals, eggs and sales.</p></details></details><details class="faq-group" data-for="fuel"><summary class="faq-head">Fuel<small>2 questions</small></summary><details class="faq"><summary>How is MPG worked out?</summary><p>Between full tanks. Fill up to full and log it, and the next time you fill up to full, Fuel works out the MPG for the miles in between. A top-up that isn't full is fine: its litres are counted towards the MPG at your next full tank.</p></details><details class="faq"><summary>Can I share a car?</summary><p>Yes. Share a car with a friend from Fuel and you can both log fill-ups, so the costs and MPG include everyone's.</p></details></details><details class="faq-group" data-for="todo"><summary class="faq-head">To Do<small>2 questions</small></summary><details class="faq"><summary>Why did a task move up the list?</summary><p>Its deadline is getting closer. As a deadline approaches, To Do moves a task up a priority at a time, so the urgent things are at the top. It never goes below the priority you gave it. You can change when it moves up in Categories → Deadlines.</p></details><details class="faq"><summary>How do repeating tasks work?</summary><p>Choose how often it repeats when you add the task, such as every week for bin day. When you tick it off, the next one is added with the next due date.</p></details></details><details class="faq-group" data-for="gift"><summary class="faq-head">Occasions<small>3 questions</small></summary><details class="faq"><summary>Can a list be for just one person?</summary><p>Yes. When you make a list, choose One person, for something like Mum's birthday. It opens straight on the presents, with one budget and the wrapped and delivered ticks. For Christmas or anything with several people, choose Several people and add each one.</p></details><details class="faq"><summary>How do budgets work?</summary><p>Give each person on a list a budget, and Occasions shows how much is left as you add presents. Mark each present as bought, wrapped and delivered to keep track.</p></details><details class="faq"><summary>How do we avoid buying the same present?</summary><p>Share the list with a friend from Occasions. You'll both see what's been bought, so nobody doubles up.</p></details></details><details class="faq-group" data-for="wishlist"><summary class="faq-head">Wishlists<small>3 questions</small></summary><details class="faq"><summary>Do people need an account to see my wishlist?</summary><p>No. Send the link to anyone. They can reserve something as a guest with their name, or log in. You can also send a wishlist straight to your Homestead friends.</p></details><details class="faq"><summary>Will I see what people have reserved?</summary><p>Not unless you choose to. Keep it a surprise is on to start with, so you won't see what's been reserved or by whom. Turn it off on the list if you'd rather know.</p></details><details class="faq"><summary>How do I add something from a shop?</summary><p>Paste the link and tap Fill in. The name, price and picture fill themselves in when the shop allows it. Some shops block this, so you can type them in instead.</p></details></details><details class="faq-group" data-for="tournaments"><summary class="faq-head">Tournaments<small>4 questions</small></summary><details class="faq"><summary>How do I start a league?</summary><p>Open Tournaments and tap New tournament. Choose the sport, best of how many legs (or frames, sets or games) and what each player pays, then send the invite link to everyone playing. When they've all joined, tap Make the fixtures in People: everyone plays everyone, one game a week.</p></details><details class="faq"><summary>How are scores put in?</summary><p>After a game, either player puts in the score, and the other is asked to agree it. Only agreed scores count in the table. If it's wrong, they can say so or put in the right one, and the organiser can sort out anything you can't agree on.</p></details><details class="faq"><summary>How do I keep track of who's paid?</summary><p>The organiser makes someone the treasurer in People. In Payments, the treasurer taps each box to tick it off when someone pays, and everyone in the tournament can see who has and hasn't paid. Homestead doesn't take or hold any money: it's just the record.</p></details><details class="faq"><summary>Can I run a sweepstake, say for the World Cup?</summary><p>Yes. Tap New tournament, choose Sweepstake and list the teams. When everyone has joined, the organiser does the draw, which shares the teams out at random. With more teams than people, either every team is shared out (some people may get one more) or everyone gets the same number. As teams go out, the organiser or treasurer marks them out, and the winner, so everyone can see who's still in. Money can be per person or per team. Someone who doesn't use the app, like a grandparent, can still be in it: the organiser adds them by name in People, and looks after their teams for them.</p></details></details></div>
     </div>
     <div id="setup-faqs-next" hidden style="margin:16px 0 0;">
       <button class="btn" onclick="finishSetup()">Go to Home</button>
@@ -635,8 +656,31 @@
   <section id="contact">
     <h2>Contact us</h2>
     <div class="card">
-      <p>Having an issue? Please email us with as much information and photos/screenshots as possible.</p>
-      <button class="btn" onclick="contactUs()">Contact us</button>
+      <p class="fb-note"><strong>Your feedback really matters.</strong> Homestead is still being built, and while it's in testing, what you tell us shapes what comes next: something that's broken, something that's confusing, or something you'd love it to do. No message is too small, and every one gets read.</p>
+      <p>Having an issue? Tell us below with as much detail as you can.</p>
+      <form id="contact-form" onsubmit="sendContact(event)" novalidate>
+        <input type="checkbox" class="trap" id="c-trap" tabindex="-1" aria-hidden="true" autocomplete="off">
+        <label class="lbl" for="c-about">What's it about?</label>
+        <select id="c-about">
+          <option>Something isn't working</option>
+          <option>An idea or suggestion</option>
+          <option>A question</option>
+          <option>Something else</option>
+        </select>
+        <label class="lbl" for="c-app">Which part of Homestead?</label>
+        <select id="c-app">
+          <option>Not sure, or all of it</option>
+          <option>Home</option><option>Keeper</option><option>Fuel</option><option>To Do</option><option>Occasions</option><option>Wishlists</option><option>Tournaments</option>
+          <option>Notifications</option><option>Widgets</option><option>Calendar</option><option>My account or logging in</option>
+        </select>
+        <label class="lbl" for="c-msg">Your message</label>
+        <textarea id="c-msg" rows="5" maxlength="5000" placeholder="What happened, and what did you expect? Or your idea."></textarea>
+        <label class="lbl" for="c-email">Your email, so we can reply</label>
+        <input type="email" id="c-email" maxlength="200" autocomplete="email" placeholder="you@example.com" onfocus="fillContactEmail()">
+        <button class="btn" type="submit" id="c-send">Send</button>
+        <div class="status" id="c-status"></div>
+      </form>
+      <p class="c-alt">Got photos or screenshots? They help a lot. <a href="#" onclick="contactUs(); return false;">Email them to us</a> at contact@williamsadmin.co.uk.</p>
     </div>
     <p style="text-align:center;margin:14px 0 0;font-size:13.5px;"><a href="https://home.williamsadmin.co.uk/about/" style="color:var(--dim);">About Homestead</a> · <a href="https://home.williamsadmin.co.uk/privacy/" style="color:var(--dim);">Privacy policy</a></p>
   </section>
@@ -1595,26 +1639,74 @@ async function buyTip(id){
   else if(err) $('tip-status').textContent = '';
 }
 
-function contactUs(){
-  const where = document.documentElement.classList.contains('in-app') ? 'the Homestead iPhone app' : 'the website';
-  const body = [
-    'What are you having an issue with? (Keeper, Fuel, To Do, Occasions, Home, widgets, notifications...)',
+// The contact form goes to contact@williamsadmin.co.uk through Web3Forms,
+// like the farm website's. The key is meant to be public: it can only send
+// mail to the address it belongs to. Until it's filled in, the form opens
+// an email with the message in it instead.
+const CONTACT_FORM_KEY = 'PASTE-WEB3FORMS-KEY';
+function contactWhere(){ return document.documentElement.classList.contains('in-app') ? 'the Homestead app' : 'the website'; }
+function fillContactEmail(){
+  const el = $('c-email');
+  if(el && !el.value && user && user.email) el.value = user.email;
+}
+async function sendContact(e){
+  e.preventDefault();
+  if($('c-trap').checked) return;
+  const msg = $('c-msg').value.trim(), email = $('c-email').value.trim();
+  const about = $('c-about').value, app = $('c-app').value;
+  if(!msg){ setStatus('c-status', 'Type your message first.', true); $('c-msg').focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ setStatus('c-status', 'Add your email, so we can reply.', true); $('c-email').focus(); return; }
+  if(!CONTACT_FORM_KEY || CONTACT_FORM_KEY.startsWith('PASTE')){ contactUs({ about, app, msg }); return; }
+  const btn = $('c-send');
+  btn.disabled = true; btn.textContent = 'Sending…'; $('c-status').textContent = '';
+  try{
+    const r = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        access_key: CONTACT_FORM_KEY, from_name: 'Homestead', subject: `Homestead: ${about} (${app})`,
+        email, 'about': about, 'part of Homestead': app, message: msg,
+        account: user ? user.email : 'Not logged in', using: contactWhere(), device: navigator.userAgent
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.success) throw new Error(j.message || 'Not sent');
+    $('c-msg').value = '';
+    setStatus('c-status', "Thanks, that's sent. We'll reply by email as soon as we can.", false);
+  } catch(err){
+    $('c-status').className = 'status err';
+    $('c-status').innerHTML = (navigator.onLine === false ? "You're offline, so that didn't send. " : "Sorry, that didn't send. ") + 'Your message is still here, so try again, or <a href="#" onclick="contactUs(); return false;" style="color:inherit;">email it to us</a>.';
+  }
+  btn.disabled = false; btn.textContent = 'Send';
+}
+function contactUs(filled){
+  const where = contactWhere();
+  // Anything typed in the form comes too.
+  const f = filled || { about: $('c-about') && $('c-about').value, app: $('c-app') && $('c-app').value, msg: $('c-msg') && $('c-msg').value.trim() };
+  const body = (f && f.msg ? [
+    'About: ' + f.about + ' (' + f.app + ')',
+    '',
+    f.msg,
+    '', '',
+    'Add any photos or screenshots that show it.',
+  ] : [
+    'What are you having an issue with? (Keeper, Fuel, To Do, Occasions, Wishlists, Tournaments, Home, widgets, notifications...)',
     '', '',
     'What happened, and what did you expect to happen?',
     '', '',
     'Please attach any photos or screenshots that show it.',
+  ]).concat([
     '', '---',
     'Account: ' + (user ? user.email : 'not logged in'),
     'Using: ' + where,
     'Device: ' + navigator.userAgent
-  ].join('\n');
+  ]).join('\n');
   location.href = 'mailto:contact@williamsadmin.co.uk?subject=' + encodeURIComponent('Help with Williams Admin apps') + '&body=' + encodeURIComponent(body);
 }
 
 // ---------- YOUR APPS ----------
 // Which apps are in use (Account tab). All on until changed. Kept on the
 // phone too, so Home shows the right tiles straight away.
-const ALL_APPS = { keeper: true, fuel: true, todo: true, gift: true, wishlist: true, tournaments: false };   // Tournaments: off until chosen
+const ALL_APPS = { keeper: true, fuel: true, todo: true, gift: true, wishlist: true, tournaments: true };   // new apps start on for everyone
 const NUM_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 let apps = { ...ALL_APPS };
 function appsKey(){ return 'hsApps_' + (user ? user.id : ''); }
@@ -1641,6 +1733,7 @@ async function loadApps(){
   else if(step === 'apps') startSetup(false);
 }
 function applyApps(){
+  fillContactEmail();
   document.querySelectorAll('.app[data-app]').forEach(a => { a.hidden = !apps[a.dataset.app]; });
   document.querySelectorAll('#apps-card input[data-app]').forEach(i => { i.checked = !!apps[i.dataset.app]; });
   document.querySelectorAll('#notifications [data-for]').forEach(l => { l.hidden = !apps[l.dataset.for]; });
@@ -1867,10 +1960,6 @@ function startSetup(nothingSaved){
     applyApps();
     sb.from('collaborators').select('id').limit(1).then(({ data }) => {
       if(data && data.length && setupStep === 'apps'){ apps.keeper = true; applyApps(); updateSetupAppsBtn(); }
-    });
-    // The same for Tournaments: on if they've joined one.
-    sb.from('tournament_members').select('tournament_id').eq('user_id', user.id).limit(1).then(({ data }) => {
-      if(data && data.length && setupStep === 'apps'){ apps.tournaments = true; applyApps(); updateSetupAppsBtn(); }
     });
   }
   document.body.classList.add('setup');

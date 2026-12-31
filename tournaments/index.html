@@ -168,7 +168,11 @@
   .share-link input{font-size:13.5px;color:var(--dim);}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
   .chip{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;color:var(--text);font-size:13.5px;font-weight:600;padding:6px 12px;cursor:pointer;}
+  .rules{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:12px;padding:10px 14px;margin:0 0 14px;}
+  .rules b{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-bottom:2px;}
+  .rules p{margin:0;white-space:pre-wrap;}
   .chip.on{border-color:rgba(96,165,250,.5);color:var(--accent);cursor:default;}
+  #f-rule-chips .chip.on{cursor:pointer;background:rgba(96,165,250,.12);}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px;}
   .opt-btn{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;font-size:14px;font-weight:700;padding:12px 8px;cursor:pointer;text-align:center;}
@@ -313,8 +317,14 @@
           <div class="field" id="f-draw-field"><label class="lbl" for="f-draw">For a draw</label><input id="f-draw" type="number" inputmode="numeric" min="0" max="10" value="1"></div>
         </div>
       </div>
+      <div class="card f-league" id="f-rules-card">
+        <h3>How it's played</h3>
+        <p class="note" style="margin:-4px 0 0;">So everyone plays the same way. Tap to add, or write your own.</p>
+        <div class="chips" id="f-rule-chips"></div>
+        <div class="field" style="margin:10px 0 0;"><textarea id="f-rules" maxlength="1000" rows="3" placeholder="e.g. 501, double out. Bull to decide who throws first." oninput="ruleChips()"></textarea></div>
+      </div>
       <div class="card">
-        <div class="field" style="margin:0;"><label class="lbl" for="f-note">Rules or prizes (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Winner takes 70% of the pot, runner-up 30%. 501, double out."></textarea></div>
+        <div class="field" style="margin:0;"><label class="lbl" for="f-note">Prizes or anything else (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Winner takes 70% of the pot, runner-up 30%."></textarea></div>
       </div>
       <button class="btn" id="f-save" onclick="saveTournament()">Save</button>
       <button class="btn danger" id="f-delete" onclick="deleteTournament()" hidden>Delete this tournament</button>
@@ -377,6 +387,18 @@ const SWEEP_SPORTS = [
   { id: 'motor racing', name: 'Motor racing' },
   { id: 'other', name: 'Something else' }
 ];
+// Quick-add rules for "How it's played", per sport.
+const RULES = {
+  darts: ['501', '301', 'Double out', 'Straight out', 'Double in', 'Bull to decide who throws first', 'Loser of each leg throws first in the next'],
+  pool: ['UK 8-ball', 'US 8-ball', 'Two shots after a foul', 'One shot after a foul', 'Call the black', 'Alternate breaks', 'Winner breaks'],
+  snooker: ['15 reds', '10 reds', '6 reds', 'Free ball after a foul snooker', 'Re-spotted black on a tie', 'Alternate breaks'],
+  'table tennis': ['Games to 11', 'Games to 21', 'Win by 2', 'Serve changes every 2 points'],
+  tennis: ['Tie-break at 6–6', 'Match tie-break instead of a 3rd set', 'No-ad scoring', 'Short sets (first to 4)'],
+  padel: ['Tie-break at 6–6', 'Golden point at deuce', 'Match tie-break instead of a 3rd set'],
+  badminton: ['Games to 21', 'Win by 2 (up to 30)', 'Games to 15'],
+  squash: ['Games to 11', 'Win by 2', 'Lets allowed'],
+  chess: ['10 minutes each', '5 minutes each', '15 + 10 increment', 'Touch-move', 'Swap colours each game']
+};
 const STAGES = ['Group stage', 'Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final'];
 const RACE_STAGES = ['Fell', 'Pulled up', 'Unseated rider', 'Finished', 'Didn\'t run'];
 const UNIT_ONE = { legs: 'leg', frames: 'frame', sets: 'set', games: 'game', points: 'point' };
@@ -419,6 +441,7 @@ function errText(e){
   const m = (e && e.message) || String(e || '');
   if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
   if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
+  if(/'rules'|"rules"|rules column|tournaments_rules/i.test(m)) return 'How it\'s played isn\'t set up yet. Run homestead-tournaments-rules.sql in Supabase, or leave it empty for now.';
   if(/tournament_teams|tournament_draw|tournament_team_status|'format'|"format"|draw_mode|teams_each/i.test(m)) return 'Sweepstakes aren\'t set up yet. Run homestead-tournaments-sweepstake.sql in Supabase.';
   if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament|could not find .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
   return m.replace(/^.*?: /, '') || 'Something went wrong. Try again.';
@@ -557,6 +580,7 @@ async function showJoin(code){
       ${data.format === 'sweepstake' ? `<div class="owes"><span>Teams to draw</span><b>${data.teams}</b></div>` : `<div class="owes"><span>Each game</span><b>${esc(bestOfText(data))}</b></div>`}
       <div class="owes"><span>Each player pays</span><b>${esc(feeText(data))}</b></div>
     </div>
+    ${data.rules && data.format !== 'sweepstake' ? `<div class="rules"><b>How it's played</b><p>${esc(data.rules)}</p></div>` : ''}
     <button class="btn" id="join-go" onclick="joinIt()">Join</button>
     <button class="btn ghost" onclick="joinDone(); toList()">Not now</button>
     <div class="status" id="join-status"></div>`;
@@ -626,6 +650,7 @@ function render(){
   const t = cur;
   $('t-head').innerHTML = `<h1>${esc(t.name)}</h1>
     <p class="sub">${esc((isSweep() ? [sportName(t.sport) + ' sweepstake', plural(teams.length, 'team'), feeText(t)] : [sportName(t.sport), bestOfText(t), feeText(t)]).join(' · '))}${isOrg() ? ` · <button class="link-btn" onclick="editTournament('${t.id}')">Edit</button>` : ''}</p>
+    ${t.rules && !isSweep() ? `<div class="rules"><b>How it's played</b><p>${esc(t.rules)}</p></div>` : ''}
     ${t.note ? `<p class="sub" style="white-space:pre-wrap;margin-top:-4px;">${esc(t.note)}</p>` : ''}`;
   $('tab-money').hidden = !paysMoney();
   const sw = isSweep();
@@ -1234,6 +1259,8 @@ function editTournament(id){
   $('f-win').value = t.win_points;
   $('f-draw').value = t.draw_points;
   $('f-note').value = t.note || '';
+  $('f-rules').value = t.rules || '';
+  ruleChips();
   $('f-delete').hidden = !editing;
   setStatus('f-status', '');
   bestNote();
@@ -1276,7 +1303,33 @@ function sportChanged(){
   const s = (fmt === 'sweepstake' ? SWEEP_SPORTS : SPORTS).find(x => x.id === $('f-sport').value);
   $('f-other-field').hidden = s.id !== 'other';
   if(!editing && fmt === 'league'){ $('f-unit').value = s.unit; $('f-best').value = s.best; bestNote(); }
+  ruleChips();
   if(s.id === 'other') $('f-other').focus();
+}
+function ruleChips(){
+  const box = $('f-rule-chips'), list = RULES[$('f-sport').value] || [];
+  const have = $('f-rules').value.toLowerCase();
+  box.hidden = !list.length;
+  box.innerHTML = list.map((x, i) => {
+    const on = have.includes(x.toLowerCase());
+    return `<button type="button" class="chip${on ? ' on' : ''}" onclick="toggleRule(${i})">${on ? '✓ ' : '+ '}${esc(x)}</button>`;
+  }).join('');
+}
+// Tap a rule to add it to the box, or again to take it out.
+function toggleRule(i){
+  const x = (RULES[$('f-sport').value] || [])[i];
+  if(!x) return;
+  const el = $('f-rules');
+  let v = el.value;
+  const at = v.toLowerCase().indexOf(x.toLowerCase());
+  if(at >= 0){
+    v = (v.slice(0, at) + v.slice(at + x.length)).replace(/^[\s,.]+/, '').replace(/,\s*([,.]|$)/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
+  } else {
+    const t = v.replace(/\s+$/, '');
+    v = !t ? x : /[.,;\n]$/.test(t) ? t + ' ' + x : t + ', ' + x;
+  }
+  el.value = v.slice(0, 1000);
+  ruleChips();
 }
 function bestNote(){
   const n = parseInt($('f-best').value, 10);
@@ -1307,6 +1360,8 @@ async function saveTournament(){
     draw_points: Math.max(0, Math.min(10, parseInt($('f-draw').value, 10) || 0)),
     note: $('f-note').value.trim() || null
   };
+  const rules = $('f-rules').value.trim();
+  if(rules || (editing && editing.rules)) row.rules = rules || null;   // works before the rules SQL is run, if left empty
   if(editing && matches.some(m => m.status !== 'to_play') && row.best_of !== editing.best_of
      && !await hsConfirm('Change best of now? Scores already in stay as they are.')) return;
   $('f-save').disabled = true;
