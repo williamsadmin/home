@@ -175,6 +175,29 @@
   .opt-btn small{display:block;color:var(--dim);font-weight:800;font-size:16px;margin-top:2px;}
   .opt-btn.on{background:var(--accent);border-color:var(--accent);color:var(--ink);}
   .opt-btn.on small{color:var(--ink);opacity:.75;}
+  .opt-btn.fmt small{font-size:12px;font-weight:600;}
+  .team{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;font-size:13.5px;font-weight:700;padding:6px 12px;color:var(--text);font-family:inherit;}
+  button.team{cursor:pointer;}
+  .team.in{border-color:rgba(61,220,151,.45);}
+  .team.in::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--good);}
+  .team.out{color:var(--dim);text-decoration:line-through;opacity:.75;}
+  .team.winner{background:rgba(245,196,81,.16);border-color:rgba(245,196,81,.6);color:var(--gold);}
+  .team .x{color:var(--dim);font-weight:800;margin-left:2px;}
+  .sw-person{padding:12px 0;border-bottom:1px solid var(--border);}
+  .sw-person:last-child{border-bottom:0;}
+  .sw-person .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;}
+  .sw-person .top strong{overflow-wrap:anywhere;}
+  .sw-person .top span{font-size:13px;font-weight:700;color:var(--dim);white-space:nowrap;}
+  .sw-person .top span.in{color:var(--good);}
+  .sw-person.gone .top strong{color:var(--dim);}
+  .tm-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);}
+  .tm-row:last-child{border-bottom:0;}
+  .tm-row.tap{cursor:pointer;}
+  .tm-row .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere;}
+  .tm-row .nm small{display:block;color:var(--dim);font-weight:600;font-size:12.5px;}
+  .tm-row.out .nm{color:var(--dim);}
+  .banner.win{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.5);font-size:15px;}
+  .radio-group .check{margin-bottom:8px;}
   .switch{display:flex;align-items:center;gap:12px;cursor:pointer;padding:6px 0;}
   .switch span{flex:1;}
   .switch small{display:block;color:var(--dim);font-size:13px;margin-top:2px;}
@@ -242,27 +265,43 @@
     <section id="v-form" hidden>
       <button class="back" onclick="cancelForm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</button>
       <h1 id="f-title">New tournament</h1>
+      <div class="opts" id="f-format" style="margin:0 0 14px;">
+        <button class="opt-btn fmt on" data-f="league" onclick="setFormat('league')">League<small>Everyone plays everyone, a game a week</small></button>
+        <button class="opt-btn fmt" data-f="sweepstake" onclick="setFormat('sweepstake')">Sweepstake<small>Draw teams for a World Cup or any big event</small></button>
+      </div>
       <div class="card">
         <div class="field"><label class="lbl" for="f-name">Name</label><input id="f-name" maxlength="80" placeholder="e.g. Friday night darts"></div>
         <div class="grid2">
           <div class="field"><label class="lbl" for="f-sport">Sport or game</label><select id="f-sport" onchange="sportChanged()"></select></div>
           <div class="field" id="f-other-field" hidden><label class="lbl" for="f-other">What is it?</label><input id="f-other" maxlength="40" placeholder="e.g. Cribbage"></div>
         </div>
-        <div class="grid2">
+        <div class="grid2 f-league">
           <div class="field"><label class="lbl" for="f-best">Best of</label><input id="f-best" type="number" inputmode="numeric" min="1" max="99" value="3"></div>
           <div class="field"><label class="lbl" for="f-unit">Counted in</label><select id="f-unit"><option value="legs">Legs</option><option value="frames">Frames</option><option value="sets">Sets</option><option value="games">Games</option><option value="points">Points</option></select></div>
         </div>
-        <p class="note" id="f-best-note" style="margin:-4px 0 12px;"></p>
+        <p class="note f-league" id="f-best-note" style="margin:-4px 0 12px;"></p>
+      </div>
+      <div class="card" id="f-sweep-card" hidden>
+        <h3>Teams</h3>
+        <div class="field" id="f-teams-field"><label class="lbl" for="f-teams">The teams, countries or horses, one on each line</label><textarea id="f-teams" rows="8" placeholder="England&#10;France&#10;Brazil&#10;Japan" oninput="teamsCount()"></textarea><p class="note" id="f-teams-count"></p></div>
+        <p class="note" id="f-teams-later" hidden style="margin-top:0;">Add or take away teams in the Draw tab.</p>
+        <label class="lbl">With more teams than people</label>
+        <div class="radio-group">
+          <label class="check"><input type="radio" name="f-mode" value="all" checked onchange="modeChanged()"><span>Share out every team<small>Some people may get one more than others</small></span></label>
+          <label class="check"><input type="radio" name="f-mode" value="even" onchange="modeChanged()"><span>Same number each<small>Any left over aren't drawn</small></span></label>
+        </div>
+        <div class="field" id="f-each-field" hidden><label class="lbl" for="f-each">Teams each (leave blank for as many as possible)</label><input id="f-each" type="number" inputmode="numeric" min="1" max="200"></div>
+        <div class="field"><label class="lbl" for="f-sstart">It starts on</label><input type="date" id="f-sstart"></div>
       </div>
       <div class="card">
         <h3>Money</h3>
         <div class="grid2">
           <div class="field"><label class="lbl" for="f-fee">Each player pays</label><div class="money"><span>£</span><input id="f-fee" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="5"></div></div>
-          <div class="field"><label class="lbl" for="f-per">How often</label><select id="f-per"><option value="match">Each game</option><option value="week">Each week</option><option value="once">Once, to enter</option><option value="none">Nothing (free)</option></select></div>
+          <div class="field"><label class="lbl" for="f-per">For</label><select id="f-per"></select></div>
         </div>
         <p class="note" style="margin-top:0;">Choose a treasurer in People once everyone's joined. They tick off who's paid, and everyone can see.</p>
       </div>
-      <div class="card">
+      <div class="card" id="f-league-card">
         <h3>Fixtures</h3>
         <div class="grid2">
           <div class="field"><label class="lbl" for="f-start">First week starts</label><input type="date" id="f-start"></div>
@@ -273,7 +312,9 @@
           <div class="field"><label class="lbl" for="f-win">Points for a win</label><input id="f-win" type="number" inputmode="numeric" min="0" max="10" value="2"></div>
           <div class="field" id="f-draw-field"><label class="lbl" for="f-draw">For a draw</label><input id="f-draw" type="number" inputmode="numeric" min="0" max="10" value="1"></div>
         </div>
-        <div class="field"><label class="lbl" for="f-note">Rules or prizes (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Winner takes 70% of the pot, runner-up 30%. 501, double out."></textarea></div>
+      </div>
+      <div class="card">
+        <div class="field" style="margin:0;"><label class="lbl" for="f-note">Rules or prizes (optional)</label><textarea id="f-note" maxlength="1000" placeholder="e.g. Winner takes 70% of the pot, runner-up 30%. 501, double out."></textarea></div>
       </div>
       <button class="btn" id="f-save" onclick="saveTournament()">Save</button>
       <button class="btn danger" id="f-delete" onclick="deleteTournament()" hidden>Delete this tournament</button>
@@ -285,12 +326,14 @@
       <button class="back" onclick="go('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Tournaments</button>
       <div class="t-head" id="t-head"></div>
       <div class="tabs" role="tablist">
+        <button data-tab="draw" onclick="tab('draw')">Draw</button>
         <button data-tab="games" onclick="tab('games')">Games</button>
         <button data-tab="table" onclick="tab('table')">Table</button>
         <button data-tab="money" onclick="tab('money')" id="tab-money">Payments</button>
         <button data-tab="people" onclick="tab('people')">People</button>
       </div>
       <div id="t-asks"></div>
+      <div id="tab-draw-box" hidden></div>
       <div id="tab-games-box"></div>
       <div id="tab-table-box" hidden></div>
       <div id="tab-money-box" hidden></div>
@@ -321,13 +364,33 @@ const SPORTS = [
   { id: 'chess', name: 'Chess', unit: 'games', best: 2 },
   { id: 'other', name: 'Something else', unit: 'games', best: 3 }
 ];
+// For sweepstakes: big competitions someone else runs.
+const SWEEP_SPORTS = [
+  { id: 'football', name: 'Football' },
+  { id: 'rugby', name: 'Rugby' },
+  { id: 'cricket', name: 'Cricket' },
+  { id: 'horse racing', name: 'Horse racing' },
+  { id: 'golf', name: 'Golf' },
+  { id: 'tennis', name: 'Tennis' },
+  { id: 'darts', name: 'Darts' },
+  { id: 'snooker', name: 'Snooker' },
+  { id: 'motor racing', name: 'Motor racing' },
+  { id: 'other', name: 'Something else' }
+];
+const STAGES = ['Group stage', 'Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final'];
+const RACE_STAGES = ['Fell', 'Pulled up', 'Unseated rider', 'Finished', 'Didn\'t run'];
 const UNIT_ONE = { legs: 'leg', frames: 'frame', sets: 'set', games: 'game', points: 'point' };
-const FEE_PER = { match: 'a game', week: 'a week', once: 'to enter', none: '' };
+const FEE_PER = { match: 'a game', week: 'a week', once: 'to enter', none: '', team: 'a team' };
+const FEE_OPTS = {
+  league: [['match', 'Each game'], ['week', 'Each week'], ['once', 'Once, to enter'], ['none', 'Nothing (free)']],
+  sweepstake: [['team', 'Each team they get'], ['once', 'Once, to enter'], ['none', 'Nothing (free)']]
+};
 
 // ---------- STATE ----------
 let user = null, isSignup = false;
-let tours = [], allMembers = [], allMatches = [];   // everything you're in, for the list
-let cur = null, people = [], matches = [], payments = [];   // the tournament that's open
+let tours = [], allMembers = [], allMatches = [], allTeams = [];   // everything you're in, for the list
+let cur = null, people = [], matches = [], payments = [], teams = [];   // the tournament that's open
+let fmt = 'league', drawView = 'people';
 let curTab = 'games', gameFilter = 'all', scrolledTo = null;
 let editing = null, friends = null, joinCode = null, picked = null;
 
@@ -356,13 +419,15 @@ function errText(e){
   const m = (e && e.message) || String(e || '');
   if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
   if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
+  if(/tournament_teams|tournament_draw|tournament_team_status|'format'|"format"|draw_mode|teams_each/i.test(m)) return 'Sweepstakes aren\'t set up yet. Run homestead-tournaments-sweepstake.sql in Supabase.';
   if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament|could not find .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
   return m.replace(/^.*?: /, '') || 'Something went wrong. Try again.';
 }
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
-function sportName(s){ const k = SPORTS.find(x => x.id === s); return k ? k.name : (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Games'); }
+function sportName(s){ const k = SPORTS.find(x => x.id === s) || SWEEP_SPORTS.find(x => x.id === s); return k ? k.name : (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Games'); }
 function bestOfText(t){ return `Best of ${t.best_of} ${t.best_of === 1 ? UNIT_ONE[t.unit] : t.unit}`; }
 function feeText(t){ return t.fee_per === 'none' || !(Number(t.fee) > 0) ? 'Free' : `${money(t.fee)} ${FEE_PER[t.fee_per]}`; }
+const isSweep = t => (t || cur).format === 'sweepstake';
 function weekWord(t){ return (t || cur).days_between === 7 ? 'Week' : 'Round'; }
 function initials(n){ return esc((n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()); }
 
@@ -435,15 +500,17 @@ async function start(){
   else go('list');
 }
 async function loadAll(){
-  const [t, mem, mat] = await Promise.all([
+  const [t, mem, mat, tms] = await Promise.all([
     sb.from('tournaments').select('*'),
     sb.from('tournament_members').select('tournament_id,user_id,plays,treasurer'),
-    sb.from('tournament_matches').select('*')
+    sb.from('tournament_matches').select('*'),
+    sb.from('tournament_teams').select('*')   // none until sweepstakes are set up
   ]);
   if(t.error) toast(errText(t.error), true);
   tours = t.data || [];
   allMembers = mem.data || [];
   allMatches = mat.data || [];
+  allTeams = tms.data || [];
 }
 function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by !== user.id); }
 function renderList(){
@@ -457,7 +524,11 @@ function renderList(){
     const ms = allMatches.filter(m => m.tournament_id === t.id);
     const players = allMembers.filter(m => m.tournament_id === t.id && m.plays).length;
     const rs = roundsOf(ms), cr = currentRound(ms);
-    const meta = [sportName(t.sport), plural(players, 'player'),
+    const tms = allTeams.filter(x => x.tournament_id === t.id);
+    const meta = isSweep(t)
+      ? [sportName(t.sport) + ' sweepstake', plural(players, 'person', 'people'),
+         !tms.some(x => x.owner_id) ? 'Draw not done yet' : tms.some(x => x.status === 'winner') ? `${tms.find(x => x.status === 'winner').name} won` : `${tms.filter(x => x.status === 'in').length} of ${plural(tms.length, 'team')} still in`].join(' · ')
+      : [sportName(t.sport), plural(players, 'player'),
       !rs.length ? 'No fixtures yet' : rs[0].start > today ? `Starts ${fmtDate(rs[0].start)}` : `${weekWord(t)} ${cr} of ${rs.length}`].join(' · ');
     const n = toAgree(ms).length;
     const right = n ? `<span class="pill gold">${n} to agree</span>` : t.owner_id === user.id ? '<span class="pill grey">Organiser</span>' : '';
@@ -478,10 +549,10 @@ async function showJoin(code){
   }
   if(data.joined){ joinDone(); await loadAll(); openT(data.id); return; }
   box.innerHTML = `<h1>Join ${esc(data.name)}?</h1>
-    <p class="sub">${esc(data.organiser)} has invited you to their ${esc(sportName(data.sport).toLowerCase())} tournament.</p>
+    <p class="sub">${esc(data.organiser)} has invited you to their ${esc(sportName(data.sport).toLowerCase())} ${data.format === 'sweepstake' ? 'sweepstake' : 'tournament'}.</p>
     <div class="card">
-      <div class="owes"><span>Players so far</span><b>${data.players}</b></div>
-      <div class="owes"><span>Each game</span><b>${esc(bestOfText(data))}</b></div>
+      <div class="owes"><span>${data.format === 'sweepstake' ? 'People' : 'Players'} so far</span><b>${data.players}</b></div>
+      ${data.format === 'sweepstake' ? `<div class="owes"><span>Teams to draw</span><b>${data.teams}</b></div>` : `<div class="owes"><span>Each game</span><b>${esc(bestOfText(data))}</b></div>`}
       <div class="owes"><span>Each player pays</span><b>${esc(feeText(data))}</b></div>
     </div>
     <button class="btn" id="join-go" onclick="joinIt()">Join</button>
@@ -495,7 +566,7 @@ async function joinIt(){
   $('join-go').disabled = false;
   if(error){ setStatus('join-status', errText(error), true); return; }
   joinDone();
-  toast("You're in. Your games will show here once the fixtures are made.");
+  toast("You're in.");
   await loadAll();
   openT(data);
 }
@@ -505,9 +576,10 @@ async function toList(){ await loadAll(); go('list'); }
 async function openT(id, keepTab){
   cur = tours.find(t => t.id === id);
   if(!cur){ go('list'); return; }
-  if(!keepTab){ curTab = 'games'; gameFilter = 'all'; scrolledTo = null; }
+  if(!keepTab){ curTab = isSweep() ? 'draw' : 'games'; gameFilter = 'all'; scrolledTo = null; drawView = 'people'; }
   try{ people = JSON.parse(localStorage.getItem('tnPeople:' + id) || '[]'); } catch(e){ people = []; }
   matches = allMatches.filter(m => m.tournament_id === id);
+  teams = allTeams.filter(x => x.tournament_id === id);
   payments = [];
   go('t');
   render();
@@ -516,11 +588,12 @@ async function openT(id, keepTab){
 async function loadT(){
   if(!cur) return;
   const id = cur.id;
-  const [t, p, m, pay] = await Promise.all([
+  const [t, p, m, pay, tms] = await Promise.all([
     sb.from('tournaments').select('*').eq('id', id),
     sb.rpc('tournament_people', { p_t: id }),
     sb.from('tournament_matches').select('*').eq('tournament_id', id),
-    sb.from('tournament_payments').select('*').eq('tournament_id', id)
+    sb.from('tournament_payments').select('*').eq('tournament_id', id),
+    isSweep() ? sb.from('tournament_teams').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] })
   ]);
   if(!cur || cur.id !== id) return;
   if(t.data && !t.data.length){ toast("You're not in this tournament any more."); await toList(); return; }
@@ -528,6 +601,7 @@ async function loadT(){
   if(!p.error && p.data){ people = p.data; try{ localStorage.setItem('tnPeople:' + id, JSON.stringify(people)); } catch(e){} }
   if(!m.error){ matches = m.data || []; allMatches = allMatches.filter(x => x.tournament_id !== id).concat(matches); }
   if(!pay.error) payments = pay.data || [];
+  if(!tms.error){ teams = tms.data || []; allTeams = allTeams.filter(x => x.tournament_id !== id).concat(teams); }
   render();
 }
 const me = () => people.find(p => p.user_id === user.id) || {};
@@ -541,10 +615,16 @@ function render(){
   if(!cur) return;
   const t = cur;
   $('t-head').innerHTML = `<h1>${esc(t.name)}</h1>
-    <p class="sub">${esc([sportName(t.sport), bestOfText(t), feeText(t)].join(' · '))}${isOrg() ? ` · <button class="link-btn" onclick="editTournament('${t.id}')">Edit</button>` : ''}</p>
+    <p class="sub">${esc((isSweep() ? [sportName(t.sport) + ' sweepstake', plural(teams.length, 'team'), feeText(t)] : [sportName(t.sport), bestOfText(t), feeText(t)]).join(' · '))}${isOrg() ? ` · <button class="link-btn" onclick="editTournament('${t.id}')">Edit</button>` : ''}</p>
     ${t.note ? `<p class="sub" style="white-space:pre-wrap;margin-top:-4px;">${esc(t.note)}</p>` : ''}`;
   $('tab-money').hidden = !paysMoney();
-  if(curTab === 'money' && !paysMoney()) curTab = 'games';
+  const sw = isSweep();
+  document.querySelector('.tabs [data-tab=draw]').hidden = !sw;
+  document.querySelector('.tabs [data-tab=games]').hidden = sw;
+  document.querySelector('.tabs [data-tab=table]').hidden = sw;
+  if(sw && (curTab === 'games' || curTab === 'table')) curTab = 'draw';
+  if(!sw && curTab === 'draw') curTab = 'games';
+  if(curTab === 'money' && !paysMoney()) curTab = sw ? 'draw' : 'games';
   document.querySelectorAll('.tabs button').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === curTab);
     const old = b.querySelector('.dot'); if(old) old.remove();
@@ -552,8 +632,8 @@ function render(){
   const n = toAgree(matches).length;
   if(n){ const d = document.createElement('span'); d.className = 'dot'; d.textContent = n; document.querySelector('.tabs [data-tab=games]').appendChild(d); }
   renderAsks();
-  ['games', 'table', 'money', 'people'].forEach(x => { $(`tab-${x}-box`).hidden = x !== curTab; });
-  ({ games: renderGames, table: renderTable, money: renderMoney, people: renderPeople })[curTab]();
+  ['draw', 'games', 'table', 'money', 'people'].forEach(x => { $(`tab-${x}-box`).hidden = x !== curTab; });
+  ({ draw: renderDraw, games: renderGames, table: renderTable, money: renderMoney, people: renderPeople })[curTab]();
 }
 function tab(which){ curTab = which; render(); }
 
@@ -577,6 +657,147 @@ function renderAsks(){
     });
   }
   $('t-asks').innerHTML = out.join('');
+}
+
+// ---------- SWEEPSTAKE: THE DRAW ----------
+const teamsOf = uid => teams.filter(x => x.owner_id === uid).sort((a, b) => a.name.localeCompare(b.name));
+const stillIn = x => x.status !== 'out';
+function teamChip(x, tap){
+  const cls = x.status === 'winner' ? 'winner' : x.status === 'out' ? 'out' : 'in';
+  const label = `${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}`;
+  const title = x.status === 'winner' ? 'Winner' : x.status === 'out' ? 'Out' + (x.stage ? ': ' + x.stage : '') : 'Still in';
+  return tap ? `<button class="team ${cls}" title="${esc(title)}" onclick="openTeam('${x.id}')">${label}</button>` : `<span class="team ${cls}" title="${esc(title)}">${label}</span>`;
+}
+function drawText(nt, np){
+  if(np < 1) return 'Nobody is in the draw yet.';
+  if(nt < np) return `${plural(nt, 'team')} for ${plural(np, 'person', 'people')}: add at least ${np - nt} more, so everyone gets one.`;
+  const each = Math.floor(nt / np), extra = nt % np;
+  if(cur.draw_mode === 'even'){
+    const e = Math.min(cur.teams_each || each, each), left = nt - e * np;
+    return `${plural(nt, 'team')}, ${plural(np, 'person', 'people')}: everyone gets ${e}, at random${left ? `, and ${left} ${left === 1 ? "isn't" : "aren't"} drawn` : ''}.`;
+  }
+  return `${plural(nt, 'team')}, ${plural(np, 'person', 'people')}: everyone gets ${each}${extra ? `, and ${extra} ${extra === 1 ? 'person gets' : 'people get'} one more` : ''}, at random.`;
+}
+// People in order: the winner's first, then whoever has most still in,
+// then whoever's lasted longest.
+function sweepRanking(){
+  return players().map(p => {
+    const ts = teamsOf(p.user_id);
+    const last = ts.reduce((m, x) => x.status === 'out' && x.out_at > m ? x.out_at : m, '');
+    return { p, ts, won: ts.some(x => x.status === 'winner'), left: ts.filter(stillIn).length, last };
+  }).sort((a, b) => (b.won - a.won) || (b.left - a.left) || b.last.localeCompare(a.last) || a.p.name.localeCompare(b.p.name));
+}
+function renderDraw(){
+  const box = $('tab-draw-box');
+  const org = isOrg(), helper = canMark(), ps = players();
+  const drawn = teams.some(x => x.owner_id);
+  const anyOut = teams.some(x => x.status !== 'in');
+  const winner = teams.find(x => x.status === 'winner');
+  let html = '';
+  if(winner) html += `<div class="banner win">🏆 <b>${esc(winner.name)}</b> won${winner.owner_id ? `, so <b>${esc(winner.owner_id === user.id ? 'you win' : nameOf(winner.owner_id) + ' wins')}</b> the sweepstake!` : ". Nobody had them in the draw."}</div>`;
+  if(!drawn){
+    html += `<div class="card"><h3>The draw</h3><p class="sub" style="margin:0 0 12px;">${esc(drawText(teams.length, ps.length))} ${org
+      ? "When everyone's joined, do the draw. You can do it again until a team is out."
+      : `${esc(nameOf(cur.owner_id))} will do the draw once everyone's joined.`}</p>
+      ${org ? `<button class="btn" id="draw-go" onclick="doDraw()"${!ps.length || teams.length < ps.length ? ' disabled' : ''}>Do the draw</button>` : ''}</div>`;
+  } else {
+    const mine = teamsOf(user.id);
+    if(mine.length){
+      const left = mine.filter(stillIn).length;
+      html += `<div class="card"><h3>Your ${mine.length === 1 ? 'team' : 'teams'}</h3><div class="chips">${mine.map(x => teamChip(x, helper)).join('')}</div>
+        <p class="note" style="margin-top:10px;">${mine.some(x => x.status === 'winner') ? 'You won!' : left ? `${left === mine.length ? (mine.length === 1 ? 'Still in' : 'All still in') : `${left} of ${mine.length} still in`}.` : "All out, I'm afraid."}</p></div>`;
+    }
+    const teamsIn = teams.filter(x => x.status === 'in').length;
+    const peopleIn = sweepRanking().filter(r => r.left).length;
+    html += `<div class="money-sum"><div><b>${winner ? '🏆' : teamsIn}</b><small>${winner ? esc(winner.name) + ' won' : `of ${plural(teams.length, 'team')} still in`}</small></div><div>${winner && winner.owner_id ? `<b>🎉</b><small>${esc(winner.owner_id === user.id ? 'You win' : nameOf(winner.owner_id) + ' wins')}</small>` : `<b>${peopleIn}</b><small>of ${plural(ps.length, 'person', 'people')} still in</small>`}</div></div>`;
+    html += `<div class="seg"><button class="${drawView === 'people' ? 'active' : ''}" onclick="drawView='people'; renderDraw()">By person</button><button class="${drawView === 'teams' ? 'active' : ''}" onclick="drawView='teams'; renderDraw()">By team</button></div>`;
+    if(drawView === 'people'){
+      html += `<div class="card" style="padding:2px 16px;">${sweepRanking().map(r => `<div class="sw-person${r.left ? '' : ' gone'}"><div class="top"><strong>${esc(r.p.name)}${r.p.user_id === user.id ? ' (you)' : ''}</strong>
+        <span class="${r.left ? 'in' : ''}">${r.won ? '🏆 Winner' : !r.ts.length ? 'No teams' : r.left ? (r.left === r.ts.length ? (r.ts.length === 1 ? 'Still in' : 'All still in') : `${r.left} of ${r.ts.length} still in`) : 'Out'}</span></div>
+        <div class="chips" style="margin:0;">${r.ts.map(x => teamChip(x, helper)).join('')}</div></div>`).join('')}</div>`;
+    } else {
+      const order = x => x.status === 'winner' ? 0 : x.status === 'in' ? 1 : 2;
+      const list = [...teams].sort((a, b) => (order(a) - order(b)) || (order(a) === 2 ? (b.out_at || '').localeCompare(a.out_at || '') : a.name.localeCompare(b.name)));
+      html += `<div class="card" style="padding:2px 16px;">${list.map(x => `<div class="tm-row${x.status === 'out' ? ' out' : ''}${helper ? ' tap' : ''}"${helper ? ` onclick="openTeam('${x.id}')"` : ''}>
+        <span class="nm">${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}<small>${x.owner_id ? esc(x.owner_id === user.id ? 'You' : nameOf(x.owner_id)) : 'Not drawn'}</small></span>
+        ${x.status === 'winner' ? '<span class="pill gold">Winner</span>' : x.status === 'out' ? `<span class="pill grey">Out${x.stage ? ' · ' + esc(x.stage) : ''}</span>` : '<span class="pill green">Still in</span>'}${helper ? CHEV : ''}</div>`).join('')}</div>`;
+    }
+    if(helper) html += `<p class="note" style="margin:-4px 2px 14px;">Tap a team to mark it out, or as the winner.</p>`;
+  }
+  // The teams: the organiser adds and takes away; before the draw everyone sees the list.
+  if(org || !drawn){
+    html += `<div class="section-title"><span>${plural(teams.length, 'team')}</span></div><div class="card">`;
+    if(org) html += `<div class="with-btn" style="margin-bottom:${teams.length && !drawn ? 12 : 0}px;"><input id="tm-add" maxlength="600" placeholder="Add a team (or several, with commas)" onkeydown="if(event.key === 'Enter') addTeams()"><button class="btn small" onclick="addTeams()">Add</button></div>`;
+    if(!drawn) html += teams.length ? `<div class="chips" style="margin:0;">${[...teams].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map(x => org
+        ? `<button class="team" onclick="removeTeam('${x.id}')" aria-label="Take ${esc(x.name)} out">${esc(x.name)}<span class="x">×</span></button>`
+        : `<span class="team">${esc(x.name)}</span>`).join('')}</div>` : '<p class="note" style="margin:0;">No teams yet.</p>';
+    if(org && drawn) html += `<p class="note" style="margin:10px 0 0;">A team added now isn't in anyone's draw: tap it in By team to give it to someone.</p>${!anyOut ? `<button class="btn ghost" style="margin-top:12px;" onclick="doDraw()">Do the draw again</button>` : ''}`;
+    html += '</div>';
+  }
+  box.innerHTML = html;
+}
+async function doDraw(){
+  const again = teams.some(x => x.owner_id);
+  if(again && !await hsConfirm('Do the draw again?\n\nEveryone gets new teams, at random.', { ok: 'Draw again' })) return;
+  const b = $('draw-go'); if(b) b.disabled = true;
+  const { data, error } = await sb.rpc('tournament_draw', { p_t: cur.id });
+  if(b) b.disabled = false;
+  if(error){ toast(errText(error), true); return; }
+  toast(`Done: ${plural(data, 'team')} drawn.`);
+  drawView = 'people';
+  await loadT();
+}
+async function addTeams(){
+  const have = new Set(teams.map(x => x.name.trim().toLowerCase()));
+  const names = [...new Set($('tm-add').value.split(/[,\n]/).map(x => x.trim()).filter(Boolean))].filter(n => !have.has(n.toLowerCase()));
+  if(!names.length){ toast($('tm-add').value.trim() ? "That's already in." : 'Type a team first.'); return; }
+  const max = teams.reduce((m, x) => Math.max(m, x.sort), 0);
+  const { error } = await sb.from('tournament_teams').insert(names.map((name, i) => ({ tournament_id: cur.id, name: name.slice(0, 60), sort: max + i + 1 })));
+  if(error){ toast(/duplicate|unique/i.test(error.message) ? "That's already in." : errText(error), true); return; }
+  $('tm-add').value = '';
+  await loadT();
+  setTimeout(() => { const i = $('tm-add'); if(i) i.focus(); }, 50);
+}
+async function removeTeam(id){
+  const x = teams.find(t => t.id === id); if(!x) return;
+  if(x.owner_id && !await hsConfirm(`Take ${x.name} out of the sweepstake?\n\n${nameOf(x.owner_id)} has them in the draw.`, { ok: 'Take out', danger: true })) return;
+  const { error } = await sb.from('tournament_teams').delete().eq('id', id);
+  if(error){ toast(errText(error), true); return; }
+  closeSheet();
+  await loadT();
+}
+function openTeam(id){
+  const x = teams.find(t => t.id === id);
+  if(!x || !canMark()) return;
+  const stages = cur.sport === 'horse racing' ? RACE_STAGES : STAGES;
+  $('sheet-body').innerHTML = `<h2>${x.status === 'winner' ? '🏆 ' : ''}${esc(x.name)}</h2>
+    <p class="sub">${x.owner_id ? `In ${esc(x.owner_id === user.id ? 'your' : nameOf(x.owner_id) + "'s")} draw` : 'Not in anyone\'s draw'} · ${x.status === 'winner' ? 'Winner' : x.status === 'out' ? 'Out' + (x.stage ? ' in the ' + esc(x.stage.toLowerCase()) : '') : 'Still in'}</p>
+    <div class="field"><label class="lbl" for="tm-stage">Knocked out in</label><input id="tm-stage" list="tm-stages" maxlength="40" value="${esc(x.stage || '')}" placeholder="e.g. Round of 16"><datalist id="tm-stages">${stages.map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>
+    <button class="btn" onclick="setTeam('${x.id}', 'out')">${x.status === 'out' ? 'Save' : 'Mark as out'}</button>
+    <div class="btn-row">
+      <button class="btn ghost" onclick="setTeam('${x.id}', 'in')"${x.status === 'in' ? ' disabled' : ''}>Still in</button>
+      <button class="btn ghost" onclick="setTeam('${x.id}', 'winner')"${x.status === 'winner' ? ' disabled' : ''}>🏆 Winner</button>
+    </div>
+    ${isOrg() ? `<div class="field" style="margin-top:16px;"><label class="lbl" for="tm-owner">In whose draw</label><select id="tm-owner" onchange="setOwner('${x.id}', this.value)"><option value="">Nobody's</option>${players().map(p => `<option value="${p.user_id}"${p.user_id === x.owner_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+      <button class="btn danger" onclick="removeTeam('${x.id}')">Take ${esc(x.name)} out of the sweepstake</button>` : ''}
+    <div class="status" id="tm-status"></div>
+    <button class="btn ghost" onclick="closeSheet()">Close</button>`;
+  $('sheet').hidden = false;
+}
+async function setTeam(id, status){
+  const stage = status === 'out' ? $('tm-stage').value.trim() : null;
+  const { error } = await sb.rpc('tournament_team_status', { p_team: id, p_status: status, p_stage: stage });
+  if(error){ setStatus('tm-status', errText(error), true); return; }
+  const x = teams.find(t => t.id === id);
+  closeSheet();
+  toast(status === 'winner' ? `🏆 ${x.name} won${x.owner_id ? `: ${nameOf(x.owner_id)} wins the sweepstake` : ''}.` : status === 'out' ? `${x.name} is out${x.owner_id ? ` (${nameOf(x.owner_id)}'s team)` : ''}.` : `${x.name} is back in.`);
+  await loadT();
+}
+async function setOwner(id, uid){
+  const { error } = await sb.from('tournament_teams').update({ owner_id: uid || null }).eq('id', id);
+  if(error){ setStatus('tm-status', errText(error), true); return; }
+  setStatus('tm-status', 'Saved.');
+  await loadT();
 }
 
 // ---------- GAMES ----------
@@ -750,6 +971,8 @@ function renderTable(){
 // What's paid for: each week (or game), or once.
 function payCols(){
   if(!paysMoney()) return [];
+  // A sweepstake: paid once, as soon as you're in (per team: once the draw is done).
+  if(isSweep()) return cur.fee_per === 'team' && !teams.some(x => x.owner_id) ? [] : [{ period: 0, label: 'Entry', date: todayStr() }];
   if(cur.fee_per === 'once') return [{ period: 0, label: 'Entry', date: cur.start_date }];
   return roundsOf(matches).map(r => ({ period: r.round, label: (cur.days_between === 7 ? 'Wk ' : 'R') + r.round, date: r.start }));
 }
@@ -757,37 +980,40 @@ function cellState(uid, col){
   const paid = payments.some(p => p.user_id === uid && p.period === col.period);
   if(paid) return 'paid';
   if(cur.fee_per === 'match' && !matches.some(m => m.round === col.period && [m.home_id, m.away_id].includes(uid))) return 'none';
+  if(cur.fee_per === 'team' && !teamsOf(uid).length) return 'none';
   return col.date <= todayStr() ? 'due' : 'later';
 }
 function owedNow(uid){ return payCols().filter(c => cellState(uid, c) === 'due'); }
+// What one box is worth: the fee, or the fee for each team they have.
+function amountFor(uid){ return Number(cur.fee) * (cur.fee_per === 'team' ? teamsOf(uid).length : 1); }
 function renderMoney(){
   const box = $('tab-money-box');
   const cols = payCols(), ps = players();
   const treasurer = people.find(p => p.treasurer);
   const who = treasurer ? `${treasurer.user_id === user.id ? 'You are' : esc(treasurer.name) + ' is'} the treasurer` : 'No treasurer yet';
-  let html = `<p class="sub">${esc(feeText(cur))} each. ${who}${canMark() ? '. Tap a box to tick it off as paid (tap again to undo).' : treasurer ? `, and ticks off who's paid.` : `: ${isOrg() ? 'choose one in People' : esc(nameOf(cur.owner_id)) + ' can choose one'}.`}</p>`;
+  let html = `<p class="sub">${esc(feeText(cur))}${cur.fee_per === 'team' ? '' : ' each'}. ${who}${canMark() ? '. Tap a box to tick it off as paid (tap again to undo).' : treasurer ? `, and ticks off who's paid.` : `: ${isOrg() ? 'choose one in People' : esc(nameOf(cur.owner_id)) + ' can choose one'}.`}</p>`;
   if(!cols.length){
-    box.innerHTML = html + `<div class="empty">Payments show here once the fixtures are made.</div>`;
+    box.innerHTML = html + `<div class="empty">Payments show here once ${isSweep() ? 'the draw is done' : 'the fixtures are made'}.</div>`;
     return;
   }
   const collected = payments.reduce((s, p) => s + Number(p.amount), 0);
-  const owed = ps.reduce((s, p) => s + owedNow(p.user_id).length, 0) * Number(cur.fee);
-  const total = ps.reduce((s, p) => s + cols.filter(c => cellState(p.user_id, c) !== 'none').length, 0) * Number(cur.fee);
+  const owed = ps.reduce((s, p) => s + owedNow(p.user_id).length * amountFor(p.user_id), 0);
+  const total = ps.reduce((s, p) => s + cols.filter(c => cellState(p.user_id, c) !== 'none').length * amountFor(p.user_id), 0);
   html += `<div class="money-sum"><div><b>${money(collected)}</b><small>Paid in${total ? `, of ${money(total)} in all` : ''}</small></div><div><b style="color:${owed ? 'var(--bad)' : 'var(--good)'}">${money(owed)}</b><small>Owed so far</small></div></div>`;
   html += `<div class="card" style="padding:12px 6px 12px 12px;"><div class="pay-wrap"><table class="pay"><thead><tr><th></th>${cols.map(c => `<th>${c.label}</th>`).join('')}</tr></thead><tbody>
     ${ps.map(p => `<tr><td class="n">${canMark() ? `<button class="link-btn" style="padding:0;color:var(--text)" onclick="payAll('${p.user_id}')">${esc(p.name)}</button>` : esc(p.name)}</td>${cols.map(c => {
       const s = cellState(p.user_id, c);
-      const txt = s === 'paid' ? '✓' : s === 'none' ? '' : s === 'due' ? money(cur.fee) : '';
+      const txt = s === 'paid' ? '✓' : s === 'none' ? '' : s === 'due' ? money(amountFor(p.user_id)) : '';
       const title = s === 'paid' ? 'Paid' : s === 'due' ? 'Not paid yet' : s === 'none' ? 'No game' : 'Not due yet';
       return canMark() && s !== 'none'
         ? `<td><button class="cell ${s}" title="${title}" aria-label="${esc(p.name)} ${c.label}: ${title}" onclick="togglePaid('${p.user_id}', ${c.period})">${txt}</button></td>`
         : `<td><div class="cell ${s}" title="${title}">${txt}</div></td>`;
     }).join('')}</tr>`).join('')}
     </tbody></table></div></div>
-    <p class="note" style="margin:-4px 2px 14px;"><span style="color:var(--good)">✓ paid</span> · <span style="color:var(--bad)">${money(cur.fee)} not paid yet</span> · dashed: not due yet${cur.fee_per === 'match' ? ' · blank: no game that week' : ''}</p>`;
+    <p class="note" style="margin:-4px 2px 14px;"><span style="color:var(--good)">✓ paid</span> · <span style="color:var(--bad)">${cur.fee_per === 'team' ? '£' : money(cur.fee)} not paid yet</span> · dashed: not due yet${cur.fee_per === 'match' ? ' · blank: no game that week' : cur.fee_per === 'team' ? ' · blank: no teams' : ''}</p>`;
   html += `<div class="card"><h3>Who owes what</h3>${ps.map(p => {
     const n = owedNow(p.user_id).length;
-    return `<div class="owes"><span>${esc(p.name)}${p.user_id === user.id ? ' (you)' : ''}</span>${n ? `<b class="red">Owes ${money(n * cur.fee)}</b>` : '<b class="green">Paid up</b>'}</div>`;
+    return `<div class="owes"><span>${esc(p.name)}${p.user_id === user.id ? ' (you)' : ''}</span>${n ? `<b class="red">Owes ${money(n * amountFor(p.user_id))}</b>` : '<b class="green">Paid up</b>'}</div>`;
   }).join('')}</div>`;
   box.innerHTML = html;
 }
@@ -796,10 +1022,10 @@ async function togglePaid(uid, period){
   const paid = payments.find(p => p.user_id === uid && p.period === period);
   const r = paid
     ? await sb.from('tournament_payments').delete().eq('tournament_id', cur.id).eq('user_id', uid).eq('period', period)
-    : await sb.from('tournament_payments').insert({ tournament_id: cur.id, user_id: uid, period, amount: Number(cur.fee) });
+    : await sb.from('tournament_payments').insert({ tournament_id: cur.id, user_id: uid, period, amount: amountFor(uid) });
   if(r.error){ toast(errText(r.error), true); return; }
   if(paid) payments = payments.filter(p => p !== paid);
-  else payments.push({ tournament_id: cur.id, user_id: uid, period, amount: Number(cur.fee) });
+  else payments.push({ tournament_id: cur.id, user_id: uid, period, amount: amountFor(uid) });
   renderMoney();
   loadT();
 }
@@ -807,8 +1033,8 @@ async function payAll(uid){
   const due = owedNow(uid);
   const name = nameOf(uid);
   if(!due.length){ toast(`${name} is paid up.`); return; }
-  if(!await hsConfirm(`Mark ${money(due.length * cur.fee)} paid for ${name}?\n\n${due.map(c => c.label.replace('Wk', 'Week').replace(/^R(\d)/, 'Round $1')).join(', ')}`, { ok: 'Mark paid' })) return;
-  const { error } = await sb.from('tournament_payments').insert(due.map(c => ({ tournament_id: cur.id, user_id: uid, period: c.period, amount: Number(cur.fee) })));
+  if(!await hsConfirm(`Mark ${money(due.length * amountFor(uid))} paid for ${name}?\n\n${due.map(c => c.label.replace('Wk', 'Week').replace(/^R(\d)/, 'Round $1')).join(', ')}`, { ok: 'Mark paid' })) return;
+  const { error } = await sb.from('tournament_payments').insert(due.map(c => ({ tournament_id: cur.id, user_id: uid, period: c.period, amount: amountFor(uid) })));
   if(error){ toast(errText(error), true); return; }
   toast(`${name} is paid up.`);
   await loadT();
@@ -820,15 +1046,15 @@ function renderPeople(){
   const link = JOIN_BASE + cur.invite_code;
   const org = isOrg();
   let html = `<div class="card"><h3>Invite people</h3>
-    <p class="sub" style="margin:0;">Send this link to everyone playing. They open it, log in (or sign up, it's free) and they're in.</p>
+    <p class="sub" style="margin:0;">Send this link to everyone ${isSweep() ? 'in the sweepstake' : 'playing'}. They open it, log in (or sign up, it's free) and they're in.</p>
     <div class="share-link"><input readonly value="${esc(link)}" onclick="this.select()" aria-label="Invite link"><button class="btn small" onclick="shareLink()">${navigator.share ? 'Share' : 'Copy'}</button></div>
     ${org ? '<div id="friend-chips"></div>' : ''}</div>`;
   html += `<div class="section-title"><span>${plural(people.length, 'person', 'people')}</span></div><div class="card" style="padding:4px 16px;">
     ${people.map(p => `<div class="person${org ? ' tap' : ''}"${org ? ` onclick="openPerson('${p.user_id}')"` : ''}><div class="av">${initials(p.name)}</div>
       <div class="who"><strong>${esc(p.name)}${p.me ? ' (you)' : ''}</strong>${p.username ? `<small>@${esc(p.username)}</small>` : ''}</div>
-      <div class="tags">${p.organiser ? '<span class="pill blue">Organiser</span>' : ''}${p.treasurer ? '<span class="pill gold">Treasurer</span>' : ''}${p.plays ? '' : '<span class="pill grey">Not playing</span>'}</div>${org ? CHEV : ''}</div>`).join('')}
+      <div class="tags">${p.organiser ? '<span class="pill blue">Organiser</span>' : ''}${p.treasurer ? '<span class="pill gold">Treasurer</span>' : ''}${p.plays ? '' : `<span class="pill grey">${isSweep() ? 'Not in the draw' : 'Not playing'}</span>`}</div>${org ? CHEV : ''}</div>`).join('')}
   </div>`;
-  if(org){
+  if(org && !isSweep()){
     const scored = matches.some(m => m.status !== 'to_play');
     const inFixtures = new Set(matches.flatMap(m => [m.home_id, m.away_id]));
     const missing = players().filter(p => !inFixtures.has(p.user_id));
@@ -868,7 +1094,9 @@ async function addFriend(fid, el){
 }
 async function shareLink(){
   const link = JOIN_BASE + cur.invite_code;
-  const text = `Join ${cur.name} on Homestead: ${sportName(cur.sport).toLowerCase()}, ${bestOfText(cur).toLowerCase()}${paysMoney() ? `, ${feeText(cur)}` : ''}.`;
+  const text = isSweep()
+    ? `Join the ${cur.name} sweepstake on Homestead${paysMoney() ? `: ${feeText(cur)}` : ''}.`
+    : `Join ${cur.name} on Homestead: ${sportName(cur.sport).toLowerCase()}, ${bestOfText(cur).toLowerCase()}${paysMoney() ? `, ${feeText(cur)}` : ''}.`;
   if(navigator.share){ try{ await navigator.share({ title: cur.name, text, url: link }); } catch(e){} return; }
   try{ await navigator.clipboard.writeText(link); toast('Link copied.'); } catch(e){ toast('Press and hold the link to copy it.'); }
 }
@@ -878,7 +1106,7 @@ function openPerson(uid){
   $('sheet-body').innerHTML = `<h2>${esc(p.name)}</h2>
     <p class="sub">${p.username ? '@' + esc(p.username) : ''}</p>
     <div class="card" style="padding:8px 14px;">
-      <label class="switch"><span><strong>Plays in it</strong><small>${matches.length ? 'Make the fixtures again for a change to show in them.' : 'Turn off if they only look after the money, say.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setMember('${uid}', this.checked, null)"></label>
+      <label class="switch"><span><strong>${isSweep() ? 'In the draw' : 'Plays in it'}</strong><small>${isSweep() ? (teams.some(x => x.owner_id) ? 'Do the draw again for a change to show in it.' : 'Turn off if they only look after the money, say.') : matches.length ? 'Make the fixtures again for a change to show in them.' : 'Turn off if they only look after the money, say.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setMember('${uid}', this.checked, null)"></label>
       <label class="switch"><span><strong>Treasurer</strong><small>Ticks off who's paid. One at a time.</small></span><input type="checkbox" ${p.treasurer ? 'checked' : ''} onchange="setMember('${uid}', null, this.checked)"></label>
     </div>
     ${p.organiser ? '' : `<button class="btn danger" onclick="removePerson('${uid}')">Remove from the tournament</button>`}
@@ -916,10 +1144,18 @@ async function makeFixtures(){
 // ---------- NEW OR EDIT ----------
 function editTournament(id){
   editing = id ? tours.find(t => t.id === id) : null;
-  const t = editing || { name: '', sport: 'darts', unit: 'legs', best_of: 3, fee: 5, fee_per: 'match', start_date: nextMonday(), days_between: 7, rounds: 1, win_points: 2, draw_points: 1, note: '' };
-  $('f-title').textContent = editing ? 'Edit tournament' : 'New tournament';
-  $('f-sport').innerHTML = SPORTS.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-  const known = SPORTS.some(s => s.id === t.sport && s.id !== 'other');
+  const t = editing || { format: 'league', name: '', sport: 'darts', unit: 'legs', best_of: 3, fee: 5, fee_per: 'match', start_date: nextMonday(), days_between: 7, rounds: 1, win_points: 2, draw_points: 1, note: '', draw_mode: 'all', teams_each: null };
+  $('f-title').textContent = editing ? (isSweep(editing) ? 'Edit sweepstake' : 'Edit tournament') : 'New tournament';
+  $('f-format').hidden = !!editing;
+  $('f-teams').value = ''; teamsCount();
+  $('f-teams-field').hidden = !!editing;
+  $('f-teams-later').hidden = !editing;
+  document.querySelector(`input[name=f-mode][value=${t.draw_mode || 'all'}]`).checked = true;
+  $('f-each').value = t.teams_each || '';
+  $('f-sstart').value = t.start_date;
+  setFormat(t.format || 'league', true);
+  const list = isSweep(t) ? SWEEP_SPORTS : SPORTS;
+  const known = list.some(s => s.id === t.sport && s.id !== 'other');
   $('f-sport').value = known ? t.sport : 'other';
   $('f-other').value = known ? '' : (t.sport === 'other' ? '' : t.sport);
   $('f-other-field').hidden = known;
@@ -928,6 +1164,7 @@ function editTournament(id){
   $('f-unit').value = t.unit;
   $('f-fee').value = Number(t.fee) || '';
   $('f-per').value = t.fee_per;
+  modeChanged();
   $('f-start').value = t.start_date;
   $('f-gap').value = String(t.days_between);
   if(!$('f-gap').value){ $('f-gap').insertAdjacentHTML('beforeend', `<option value="${t.days_between}">${t.days_between} days</option>`); $('f-gap').value = String(t.days_between); }
@@ -946,10 +1183,37 @@ function nextMonday(){
   d.setDate(d.getDate() + (day === 1 ? 0 : (8 - day) % 7));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+// League or sweepstake (chosen when it's made).
+function setFormat(f, keep){
+  fmt = f;
+  const sw = f === 'sweepstake';
+  document.querySelectorAll('#f-format .opt-btn').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  document.querySelectorAll('.f-league').forEach(e => { e.hidden = sw; });
+  $('f-league-card').hidden = sw;
+  $('f-sweep-card').hidden = !sw;
+  const list = sw ? SWEEP_SPORTS : SPORTS, was = $('f-sport').value;
+  $('f-sport').innerHTML = list.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('f-sport').value = list.some(s => s.id === was) ? was : list[0].id;
+  $('f-sport').previousElementSibling.textContent = sw ? 'Sport' : 'Sport or game';
+  $('f-name').placeholder = sw ? 'e.g. World Cup sweepstake' : 'e.g. Friday night darts';
+  const per = $('f-per').value;
+  $('f-per').innerHTML = FEE_OPTS[f].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  $('f-per').value = FEE_OPTS[f].some(([v]) => v === per) ? per : FEE_OPTS[f][0][0];
+  if(!keep && !editing){ $('f-per').value = sw ? 'team' : 'match'; $('f-fee').value = sw ? 2 : 5; $('f-sport').value = sw ? 'football' : 'darts'; sportChanged(); }
+  $('f-other-field').hidden = $('f-sport').value !== 'other';
+}
+function modeChanged(){
+  $('f-each-field').hidden = document.querySelector('input[name=f-mode]:checked').value !== 'even';
+}
+function teamNames(){
+  const seen = new Set();
+  return $('f-teams').value.split(/\n|,/).map(x => x.trim().slice(0, 60)).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+}
+function teamsCount(){ const n = teamNames().length; $('f-teams-count').textContent = n ? plural(n, 'team') : 'You can add more later.'; }
 function sportChanged(){
-  const s = SPORTS.find(x => x.id === $('f-sport').value);
+  const s = (fmt === 'sweepstake' ? SWEEP_SPORTS : SPORTS).find(x => x.id === $('f-sport').value);
   $('f-other-field').hidden = s.id !== 'other';
-  if(!editing){ $('f-unit').value = s.unit; $('f-best').value = s.best; bestNote(); }
+  if(!editing && fmt === 'league'){ $('f-unit').value = s.unit; $('f-best').value = s.best; bestNote(); }
   if(s.id === 'other') $('f-other').focus();
 }
 function bestNote(){
@@ -968,8 +1232,10 @@ async function saveTournament(){
   const best = parseInt($('f-best').value, 10);
   const fee = $('f-fee').value === '' ? 0 : Number($('f-fee').value);
   if(!name){ setStatus('f-status', 'Give it a name.', true); $('f-name').focus(); return; }
-  if(!(best >= 1 && best <= 99)){ setStatus('f-status', 'Best of must be between 1 and 99.', true); return; }
+  const sw = fmt === 'sweepstake';
+  if(!sw && !(best >= 1 && best <= 99)){ setStatus('f-status', 'Best of must be between 1 and 99.', true); return; }
   if(!(fee >= 0)){ setStatus('f-status', 'Check the amount.', true); return; }
+  if(sw) return saveSweepstake(name, sport, fee);
   if(!$('f-start').value){ setStatus('f-status', 'Choose when the first week starts.', true); return; }
   const row = {
     name, sport, best_of: best, unit: $('f-unit').value,
@@ -993,9 +1259,37 @@ async function saveTournament(){
   if(!editing){ toast('Made. Now send the invite link to everyone playing.'); curTab = 'people'; await openT(id, true); }
   else { toast('Saved.'); await openT(id, true); }
 }
+async function saveSweepstake(name, sport, fee){
+  const names = editing ? [] : teamNames();
+  if(names.length > 200){ setStatus('f-status', 'That\'s more than 200 teams.', true); return; }
+  const each = parseInt($('f-each').value, 10);
+  const row = {
+    name, sport, format: 'sweepstake',
+    fee, fee_per: fee > 0 ? $('f-per').value : 'none',
+    draw_mode: document.querySelector('input[name=f-mode]:checked').value,
+    teams_each: each >= 1 ? Math.min(each, 200) : null,
+    start_date: $('f-sstart').value || todayStr(),
+    note: $('f-note').value.trim() || null
+  };
+  $('f-save').disabled = true;
+  setStatus('f-status', 'Saving…');
+  let id = editing && editing.id, error;
+  if(editing) ({ error } = await sb.from('tournaments').update(row).eq('id', id));
+  else {
+    id = crypto.randomUUID();
+    ({ error } = await sb.from('tournaments').insert({ id, ...row }));
+    if(!error && names.length) ({ error } = await sb.from('tournament_teams').insert(names.map((n, i) => ({ tournament_id: id, name: n, sort: i + 1 }))));
+  }
+  $('f-save').disabled = false;
+  if(error){ setStatus('f-status', errText(error), true); return; }
+  setStatus('f-status', '');
+  await loadAll();
+  if(!editing){ toast('Made. Now send the invite link to everyone in it.'); curTab = 'people'; await openT(id, true); }
+  else { toast('Saved.'); await openT(id, true); }
+}
 async function deleteTournament(){
   if(!editing) return;
-  if(!await hsConfirm(`Delete ${editing.name}?\n\nThe fixtures, scores and payments go for everyone in it. This can't be undone.`, { ok: 'Delete', danger: true })) return;
+  if(!await hsConfirm(`Delete ${editing.name}?\n\n${isSweep(editing) ? 'The teams, the draw' : 'The fixtures, scores'} and payments go for everyone in it. This can't be undone.`, { ok: 'Delete', danger: true })) return;
   const { error } = await sb.from('tournaments').delete().eq('id', editing.id);
   if(error){ setStatus('f-status', errText(error), true); return; }
   toast('Deleted.');
