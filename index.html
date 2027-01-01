@@ -142,6 +142,8 @@
   .sync.syncing i{background:#7AB8FF;animation:sync-pulse 1s ease-in-out infinite;}
   .sync.offline{color:#FFCF8A;border-color:rgba(255,181,71,.35);}
   .sync.offline i{background:#FFB547;}
+  .sync.slow{color:#FFCF8A;border-color:rgba(255,181,71,.35);}
+  .sync.slow i{background:#FFB547;animation:sync-pulse 1s ease-in-out infinite;}
   .sync.error{color:#FF8A8A;border-color:rgba(255,107,107,.4);}
   .sync.error i{background:var(--bad);}
   @keyframes sync-pulse{50%{opacity:.35;}}
@@ -2379,6 +2381,7 @@ function paintSync(s){
   // Not "Up to date": that sounded like the app's version (see Update available).
   let text = user ? 'All saved' : 'Online';
   if(s.state === 'offline') text = s.pending ? `Offline · ${s.pending} to sync` : 'Offline';
+  else if(s.state === 'slow') text = `Weak signal · ${s.slow === 'save' ? 'saving' : s.slow === 'load' ? 'loading' : 'waiting'}…`;
   else if(s.state === 'syncing') text = s.pending ? `Syncing ${s.pending}…` : 'Syncing…';
   else if(s.state === 'error') text = `${s.errors.length} not saved`;
   $('sync-text').textContent = text;
@@ -2399,6 +2402,7 @@ function syncTapped(){
     window.hsSync.flush();
     return;
   }
+  if(s.state === 'slow'){ showToast(`The signal looks weak, so this is taking a while. Leave the app open and it keeps trying. If it can't get through, changes are kept on this phone and sent once the signal's back.`); return; }
   if(s.state === 'syncing'){ showToast('Sending changes made offline…'); return; }
   showToast(user ? `Everything's saved${s.lastSync ? ' (synced ' + syncTime(s.lastSync) + ')' : ''}.` : 'Online.');
 }
