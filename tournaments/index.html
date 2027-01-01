@@ -154,6 +154,10 @@
   .owes:last-child{border-bottom:0;}
   .owes b.red{color:var(--bad);}
   .owes b.green{color:var(--good);}
+  .note.key b{color:var(--text);}
+  .owes b.dim{color:var(--dim);font-weight:600;}
+  .owes span small{display:block;color:var(--dim);font-size:12px;margin-top:1px;}
+  .owes{align-items:center;}
 
   .person{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
   .person:last-child{border-bottom:0;}
@@ -193,6 +197,25 @@
   .score-cols .opt-btn{font-size:20px;font-weight:800;padding:14px 8px;}
   .score-cols .opt-btn.draw{grid-column:1 / -1;font-size:15px;}
   .own-score{margin-top:10px;}
+  /* A game's details: the score, stats and who put it in */
+  .g-detail{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;}
+  .g-detail .big{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;}
+  .g-detail .big .nm{font-weight:700;overflow-wrap:anywhere;}
+  .g-detail .big .sc{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .g-detail .big .win{color:var(--text);} .g-detail .big .lose{color:var(--dim);}
+  .g-detail .who{font-size:13px;color:var(--dim);text-align:center;margin-top:8px;}
+  .g-stats{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums;}
+  .g-stats td{padding:7px 4px;border-top:1px solid var(--border);text-align:center;font-weight:700;width:30%;}
+  .g-stats td.k{color:var(--dim);font-weight:600;font-size:13px;width:40%;}
+  .g-stats td.best{color:var(--good);}
+  .stats-in{margin-top:12px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
+  .stats-in summary{font-weight:700;cursor:pointer;}
+  .stats-in .st-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;align-items:center;margin-top:10px;}
+  .stats-in .st-grid .h{font-size:12px;font-weight:700;color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .stats-in .st-grid label{font-size:13px;color:var(--dim);}
+  .stats-in input{padding:9px 10px;text-align:center;}
+  .g-mini{font-size:12px;color:var(--dim);text-align:center;margin-top:4px;font-variant-numeric:tabular-nums;}
+  .ask.tap p{cursor:pointer;}
   .team{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;font-size:13.5px;font-weight:700;padding:6px 12px;color:var(--text);font-family:inherit;}
   button.team{cursor:pointer;}
   .team.in{border-color:rgba(61,220,151,.45);}
@@ -344,6 +367,8 @@
         <div id="f-points-wrap"><div class="grid2">
           <div class="field"><label class="lbl" for="f-win">Points for a win</label><input id="f-win" type="number" inputmode="numeric" min="0" max="10" value="2" oninput="formHints()"></div>
           <div class="field" id="f-draw-field"><label class="lbl" for="f-draw">For a draw</label><input id="f-draw" type="number" inputmode="numeric" min="0" max="10" value="1" oninput="formHints()"></div>
+          <div class="field"><label class="lbl" for="f-loss">For a loss</label><input id="f-loss" type="number" inputmode="numeric" min="0" max="10" value="0" oninput="formHints()"></div>
+          <div class="field"><label class="lbl" for="f-upts" id="f-upts-lbl">For each leg won</label><input id="f-upts" type="number" inputmode="numeric" min="0" max="5" value="0" oninput="formHints()"></div>
         </div>
         <p class="note" id="f-points-note" style="margin:-4px 0 0;"></p></div>
         <p class="note" id="f-nodraw-note" style="margin:0;"></p>
@@ -629,6 +654,7 @@ function errText(e){
   if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
   if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
   if(/'payout'|"payout"|payout column|tournaments_payout/i.test(m)) return 'Prizes aren\'t set up yet. Run homestead-tournaments-payout.sql in Supabase, or choose No prizes for now.';
+  if(/loss_points|unit_points/i.test(m)) return 'Points for a loss, or for each leg won, need a database update: run homestead-tournaments-stats.sql in Supabase, or set them to 0 for now.';
   if(/'rules'|"rules"|rules column|tournaments_rules/i.test(m)) return 'How it\'s played isn\'t set up yet. Run homestead-tournaments-rules.sql in Supabase, or leave it empty for now.';
   if(/tournament_teams|tournament_draw|tournament_team_status|'format'|"format"|draw_mode|teams_each/i.test(m)) return 'Sweepstakes aren\'t set up yet. Run homestead-tournaments-sweepstake.sql in Supabase.';
   if(/tournament\w* (does not exist|not found)|relation .*tournament|function .*tournament|could not find .*tournament/i.test(m)) return 'Tournaments isn\'t set up yet. Run homestead-tournaments.sql in Supabase.';
@@ -636,6 +662,24 @@ function errText(e){
 }
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 function sportName(s){ const k = SPORTS.find(x => x.id === s) || SWEEP_SPORTS.find(x => x.id === s); return k ? k.name : (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Games'); }
+// Points a player gets from one game: f won, a lost.
+function gamePoints(t, f, a){
+  return (f > a ? t.win_points : f === a ? t.draw_points : (t.loss_points || 0)) + f * (t.unit_points || 0);
+}
+// How the points work, in words (with an example when asked).
+function pointsNote(t, example){
+  const u1 = UNIT_ONE[t.unit] || 'leg';
+  const bits = [plural(t.win_points, 'point') + ' for a win'];
+  if(t.best_of % 2 === 0) bits.push(`${t.draw_points} for a draw`);
+  if(t.loss_points) bits.push(`${t.loss_points} for a loss`);
+  let txt = bits.join(', ') + (t.unit_points ? `, plus ${plural(t.unit_points, 'point')} for each ${u1} won` : '') + '.';
+  if(example){
+    const bo = t.best_of, w = bo % 2 ? (bo + 1) / 2 : bo / 2 + 1, l = bo % 2 ? w - 1 : bo / 2 - 1;
+    if(w >= 1 && l >= 0) txt += ` So a ${w}–${l} win gets ${gamePoints(t, w, l)} and the loser ${gamePoints(t, l, w)}.`;
+    if(t.best_of % 2 === 0 && t.draw_points >= t.win_points) txt += ' A draw gets as many as a win here: check that\'s what you want.';
+  }
+  return txt;
+}
 function bestOfText(t){ return `Best of ${t.best_of} ${t.best_of === 1 ? UNIT_ONE[t.unit] : t.unit}`; }
 function feeText(t){ return t.fee_per === 'none' || !(Number(t.fee) > 0) ? 'Free' : `${money(t.fee)} ${FEE_PER[t.fee_per]}`; }
 const isSweep = t => (t || cur).format === 'sweepstake';
@@ -889,8 +933,8 @@ function tab(which){ curTab = which; render(); }
 function renderAsks(){
   const out = [];
   toAgree(matches).forEach(m => {
-    out.push(`<div class="ask"><p>${esc(nameOf(m.submitted_by))} put in the score for your game: ${esc(nameOf(m.home_id))} <b>${m.home_score} – ${m.away_score}</b> ${esc(nameOf(m.away_id))}. Is that right?</p>
-      <div class="btn-row"><button class="btn small" onclick="agree('${m.id}')">Yes, agree</button><button class="btn small ghost" onclick="openGame('${m.id}')">No, it's wrong</button></div></div>`);
+    out.push(`<div class="ask tap"><p onclick="openGame('${m.id}')">${esc(nameOf(m.submitted_by))} put in the score for your game: ${esc(nameOf(m.home_id))} <b>${m.home_score} – ${m.away_score}</b> ${esc(nameOf(m.away_id))}. Is that right?</p>${statsLine(m)}
+      <div class="btn-row"><button class="btn small" onclick="agree('${m.id}')">Yes, agree</button><button class="btn small ghost" onclick="openGame('${m.id}')">See details</button></div></div>`);
   });
   matches.filter(m => m.status === 'disputed' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by === user.id).forEach(m => {
     const other = m.home_id === user.id ? m.away_id : m.home_id;
@@ -1110,7 +1154,7 @@ function gameCard(m){
   const mine = [m.home_id, m.away_id].includes(user.id);
   const has = m.home_score != null;
   const hw = has && m.home_score > m.away_score, aw = has && m.away_score > m.home_score;
-  const tap = mine || isOrg();
+  const tap = mine || isOrg() || has;   // anyone can see a score's details
   let pill = '';
   if(m.status === 'confirmed') pill = '<span class="pill green">Agreed</span>';
   else if(m.status === 'submitted'){
@@ -1119,11 +1163,12 @@ function gameCard(m){
   }
   else if(m.status === 'disputed') pill = `<span class="pill red">Not agreed</span>${m.dispute_note ? ` <span>“${esc(m.dispute_note)}”</span>` : ''}`;
   else if(m.week_start <= todayStr()) pill = '<span class="pill grey">To play</span>';
-  const action = tap && m.status !== 'confirmed' && (m.status !== 'to_play' || m.week_start <= todayStr()) ? `<button class="link-btn" style="padding:0" onclick="event.stopPropagation(); openGame('${m.id}')">${m.status === 'to_play' ? 'Put in the score' : 'Change'}</button>` : '';
+  const action = (mine || isOrg()) && m.status !== 'confirmed' && (m.status !== 'to_play' || m.week_start <= todayStr()) ? `<button class="link-btn" style="padding:0" onclick="event.stopPropagation(); openGame('${m.id}')">${m.status === 'to_play' ? 'Put in the score' : 'Change'}</button>` : '';
   return `<div class="game${mine ? ' mine' : ''}${tap ? ' tap' : ''}"${tap ? ` onclick="openGame('${m.id}')"` : ''}>
     <div class="vs"><span class="p${has ? (hw ? ' win' : ' lose') : ''}">${esc(nameOf(m.home_id))}</span>
       <span class="score${has ? '' : ' none'}">${has ? `${m.home_score} – ${m.away_score}` : 'v'}</span>
       <span class="p r${has ? (aw ? ' win' : ' lose') : ''}">${esc(nameOf(m.away_id))}</span></div>
+    ${has ? statsLine(m) : ''}
     ${pill || action ? `<div class="game-foot"><span>${pill}</span>${action}</div>` : ''}</div>`;
 }
 
@@ -1134,6 +1179,60 @@ function scoreOptions(bo){
   else for(let h = bo; h >= 0; h--) out.push([h, bo - h]);
   return out;
 }
+// Stats for each game, by sport (kept in tournament_matches.stats; the
+// database keeps only these, in these ranges).
+const STATS = {
+  darts: [{ k: 'avg', label: '3-dart average', short: 'Avg', max: 180, dec: true, hi: true }, { k: 't180', label: '180s', max: 99, hi: true }, { k: 'co', label: 'Highest checkout', short: 'Best out', max: 170, hi: true }],
+  snooker: [{ k: 'brk', label: 'Highest break', short: 'Break', max: 147, hi: true }]
+};
+const statsFor = t => STATS[(t || cur).sport] || [];
+const statVal = (m, side, k) => m.stats && m.stats[side] && m.stats[side][k] != null ? Number(m.stats[side][k]) : null;
+const statText = (st, v) => v == null ? '–' : st.dec ? v.toFixed(2) : String(v);
+function hasStats(m){ return !!(m.stats && (m.stats.home || m.stats.away)); }
+// Stats side by side, the better one in green.
+function statsTable(m){
+  const rows = statsFor().filter(st => statVal(m, 'home', st.k) != null || statVal(m, 'away', st.k) != null);
+  if(!rows.length) return '';
+  return `<table class="g-stats">${rows.map(st => {
+    const h = statVal(m, 'home', st.k), a = statVal(m, 'away', st.k);
+    const hb = h != null && (a == null || h > a), ab = a != null && (h == null || a > h);
+    return `<tr><td class="${hb ? 'best' : ''}">${statText(st, h)}</td><td class="k">${esc(st.label)}</td><td class="${ab ? 'best' : ''}">${statText(st, a)}</td></tr>`;
+  }).join('')}</table>`;
+}
+// One line for the games list: "Avg 54.20 – 48.10".
+function statsLine(m){
+  const st = statsFor()[0];
+  if(!st) return '';
+  const h = statVal(m, 'home', st.k), a = statVal(m, 'away', st.k);
+  return h == null && a == null ? '' : `<div class="g-mini">${esc(st.short || st.label)} ${statText(st, h)} – ${statText(st, a)}</div>`;
+}
+// Boxes to put the stats in (both players), filled in from what's there.
+function statsInputs(m, H, A){
+  const list = statsFor();
+  if(!list.length) return '';
+  return `<details class="stats-in"${cur.sport === 'darts' || hasStats(m) ? ' open' : ''}><summary>${cur.sport === 'darts' ? 'Averages and more' : 'Stats'} (optional)</summary>
+    <div class="st-grid"><span></span><span class="h">${esc(H)}</span><span class="h">${esc(A)}</span>
+    ${list.map(st => `<label for="st-home-${st.k}">${esc(st.label)}</label>${['home', 'away'].map(side => `<input id="st-${side}-${st.k}" type="number" inputmode="${st.dec ? 'decimal' : 'numeric'}" min="0" max="${st.max}" step="${st.dec ? '0.01' : '1'}" oninput="setStatus('g-status', '')" value="${statVal(m, side, st.k) ?? ''}" aria-label="${esc(st.label)}, ${esc(side === 'home' ? H : A)}">`).join('')}`).join('')}
+    </div></details>`;
+}
+// The stats typed in, or an error.
+function readStats(){
+  const list = statsFor(), out = {};
+  for(const side of ['home', 'away']) for(const st of list){
+    const el = $(`st-${side}-${st.k}`);
+    if(!el || el.value.trim() === '') continue;
+    const v = Number(el.value);
+    if(!isFinite(v) || v < 0 || v > st.max || (!st.dec && !Number.isInteger(v))) return { error: `${st.label} has to be ${st.dec ? 'a number' : 'a whole number'} from 0 to ${st.max}.` };
+    (out[side] = out[side] || {})[st.k] = st.dec ? Math.round(v * 100) / 100 : v;
+  }
+  return { stats: Object.keys(out).length ? out : null };
+}
+function fmtWhen(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
 // Does a score fit the tournament's rules? Same check as the database.
 function scoreProblem(bo, h, a){
   const u = cur.unit || 'games';
@@ -1188,26 +1287,44 @@ function openGame(id){
   const has = m.home_score != null;
   const waiting = toAgreeBy(m);
   const canAgree = (m.status === 'submitted' || m.status === 'disputed') && (mine ? !iAgreed(m) : isOrg() && m.submitted_by !== user.id);
+  const canEnter = mine || isOrg();
+  // Agreeing: the details first; a different score only if they ask for it.
+  const tucked = canAgree && m.status === 'submitted';
   let html = `<h2>${esc(H)} v ${esc(A)}</h2>
     <p class="sub">${weekWord()} ${m.round} · ${fmtDate(m.week_start)} · ${esc(bestOfText(cur))}</p>`;
-  if(has) html += `<div class="banner">${m.status === 'confirmed' ? 'Agreed' : m.status === 'disputed' ? 'Not agreed' : 'Waiting to be agreed'}: ${esc(H)} <b>${m.home_score} – ${m.away_score}</b> ${esc(A)}${m.submitted_by ? ` (put in by ${m.submitted_by === user.id ? 'you' : esc(nameOf(m.submitted_by))})` : ''}${m.status === 'submitted' && waiting.length ? `<br><small>Still to agree: ${waiting.map(w => w === user.id ? 'you' : esc(nameOf(w))).join(' and ')}</small>` : ''}${m.dispute_note ? `<br>“${esc(m.dispute_note)}”` : ''}</div>`;
-  if(canAgree && m.status === 'submitted'){
+  if(has){
+    const hw = m.home_score > m.away_score, aw = m.away_score > m.home_score;
+    html += `<div class="g-detail">
+      <div class="big"><span class="nm ${hw ? 'win' : aw ? 'lose' : ''}">${esc(H)}</span><span class="sc">${m.home_score} – ${m.away_score}</span><span class="nm ${aw ? 'win' : hw ? 'lose' : ''}">${esc(A)}</span></div>
+      ${statsTable(m)}
+      <div class="who">${m.status === 'confirmed' ? '<span class="pill green">Agreed</span>' : m.status === 'disputed' ? '<span class="pill red">Not agreed</span>' : '<span class="pill gold">Waiting to be agreed</span>'}
+        ${m.submitted_by ? `<br>Put in by ${m.submitted_by === user.id ? 'you' : esc(nameOf(m.submitted_by))}${m.submitted_at ? `, ${esc(fmtWhen(m.submitted_at))}` : ''}` : ''}
+        ${m.status === 'submitted' && waiting.length ? `<br>Still to agree: ${waiting.map(w => w === user.id ? 'you' : esc(nameOf(w))).join(' and ')}` : ''}
+        ${m.dispute_note ? `<br>“${esc(m.dispute_note)}”` : ''}</div></div>`;
+    if(tucked && cur.rules) html += `<div class="rules"><b>How it's played</b><p>${esc(cur.rules)}</p></div>`;
+  }
+  if(tucked){
     html += `<button class="btn" onclick="agree('${m.id}', true)">Yes, that's right</button>
-      <div class="field" style="margin-top:14px;"><label class="lbl" for="g-note">Not right? Say why (optional)</label><input id="g-note" maxlength="300" placeholder="e.g. I won 2–1"></div>
+      <div class="field" style="margin-top:14px;"><label class="lbl" for="g-note">Not right? Say why (optional)</label><input id="g-note" maxlength="300" placeholder="e.g. I won 3–1, and my average was 52"></div>
       <button class="btn ghost" onclick="dispute('${m.id}')">It's not right</button>
-      <p class="note" style="margin:16px 0 6px;">Or put in the right score, and ${other ? esc(nameOf(other)) : 'the players'} can agree that instead:</p>`;
+      <button class="link-btn" id="g-other" style="margin-top:10px;" onclick="this.hidden = true; $('g-entry').hidden = false;">Or put in the right score yourself</button>
+      <div id="g-entry" hidden><p class="note" style="margin:12px 0 6px;">Put in the right score, and ${other ? esc(nameOf(other)) : 'the players'} can agree that instead:</p>`;
   } else if(canAgree && m.status === 'disputed' && isOrg() && !mine){
     html += `<button class="btn" onclick="agree('${m.id}', true)">Agree this score</button><p class="note" style="margin:16px 0 6px;">Or put in the right score (both players will be asked to agree it):</p>`;
   } else if(m.status === 'confirmed'){
     html += isOrg() ? '<p class="note" style="margin:0 0 6px;">As the organiser, you can change it (both players will be asked to agree the new score):</p>' : `<p class="sub">Agreed by both players. If it's wrong, ask ${esc(nameOf(cur.owner_id))} (the organiser) to change it.</p>`;
+  } else if(!canEnter){
+    html += has ? '' : '<p class="sub">No score yet.</p>';
   } else {
     html += `<p class="sub" style="margin-bottom:8px;">${has ? 'Put in the right score' : 'Who won, and what was the score?'}${mine && other ? ` ${esc(nameOf(other))} will be asked to agree it.` : isOrg() && !mine ? ' Both players will be asked to agree it.' : ''}</p>`;
   }
-  if(m.status !== 'confirmed' || isOrg()){
+  if(canEnter && (m.status !== 'confirmed' || isOrg())){
     html += scorePicker(H, A);
+    html += statsInputs(m, H, A);
     html += `<button class="btn" id="g-save" onclick="submitScore('${m.id}')" style="margin-top:12px;">${mine && other ? `Send to ${esc(nameOf(other))} to agree` : isOrg() && !mine ? 'Send to both players to agree' : 'Save the score'}</button>`;
     if(isOrg() && has) html += `<button class="btn danger" onclick="clearScore('${m.id}')">Clear the score</button>`;
   }
+  if(tucked) html += '</div>';
   html += `<div class="status" id="g-status"></div><button class="btn ghost" onclick="closeSheet()" style="margin-top:10px;">Close</button>`;
   $('sheet-body').innerHTML = html;
   $('sheet').hidden = false;
@@ -1226,8 +1343,17 @@ async function submitScore(id){
     s = own;
   }
   if(!s){ setStatus('g-status', 'Choose the score first.', true); return; }
+  const st = readStats();
+  if(st.error){ setStatus('g-status', st.error, true); return; }
   $('g-save').disabled = true;
-  const { data, error } = await sb.rpc('tournament_submit', { p_match: id, p_home: s[0], p_away: s[1] });
+  const args = { p_match: id, p_home: s[0], p_away: s[1] };
+  if(st.stats) args.p_stats = st.stats;   // only when there are some: works before the stats SQL is run
+  let { data, error } = await sb.rpc('tournament_submit', args);
+  if(error && args.p_stats && /schema cache|function|p_stats/i.test(error.message || '')){
+    setStatus('g-status', 'Averages need a database update first (homestead-tournaments-stats.sql). Empty those boxes to save just the score.', true);
+    $('g-save').disabled = false;
+    return;
+  }
   $('g-save').disabled = false;
   if(error){ setStatus('g-status', errText(error), true); return; }
   closeSheet();
@@ -1265,10 +1391,14 @@ function standings(){
   const rows = {};
   players().forEach(p => { rows[p.user_id] = { id: p.user_id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 }; });
   matches.filter(m => m.status === 'confirmed').forEach(m => {
-    [[m.home_id, m.home_score, m.away_score], [m.away_id, m.away_score, m.home_score]].forEach(([id, f, a]) => {
+    [[m.home_id, m.home_score, m.away_score, 'home'], [m.away_id, m.away_score, m.home_score, 'away']].forEach(([id, f, a, side]) => {
       const r = rows[id] = rows[id] || { id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 };
+      // Season average: the average of their game averages.
+      const av = statVal(m, side, 'avg');
+      if(av != null){ r.avgSum = (r.avgSum || 0) + av; r.avgN = (r.avgN || 0) + 1; }
       r.p++; r.f += f; r.a += a;
-      if(f > a){ r.w++; r.pts += cur.win_points; } else if(f === a){ r.d++; r.pts += cur.draw_points; } else r.l++;
+      r.pts += gamePoints(cur, f, a);
+      if(f > a) r.w++; else if(f === a) r.d++; else r.l++;
     });
   });
   return Object.values(rows).sort((x, y) => (y.pts - x.pts) || ((y.f - y.a) - (x.f - x.a)) || (y.f - x.f) || (y.w - x.w) || nameOf(x.id).localeCompare(nameOf(y.id)));
@@ -1281,10 +1411,12 @@ function renderTable(){
   const u = cur.unit;
   const waiting = matches.filter(m => m.status === 'submitted' || m.status === 'disputed').length;
   const played = matches.filter(m => m.status === 'confirmed').length;
-  box.innerHTML = `<div class="card" style="padding:8px 10px;"><table class="league"><thead><tr><th class="pos"></th><th class="n">Player</th><th>P</th><th>W</th>${draws ? '<th>D</th>' : ''}<th>L</th><th title="${esc(u)} won minus ${esc(u)} lost">+/-</th><th>Pts</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.id === user.id ? 'me' : ''}"><td class="pos">${i + 1}</td><td class="n">${esc(nameOf(r.id))}</td><td>${r.p}</td><td>${r.w}</td>${draws ? `<td>${r.d}</td>` : ''}<td>${r.l}</td><td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td><td class="pts">${r.pts}</td></tr>`).join('')}
+  const avgs = rows.some(r => r.avgN);
+  box.innerHTML = `<div class="card" style="padding:8px 10px;"><table class="league"><thead><tr><th class="pos"></th><th class="n">Player</th><th>P</th><th>W</th>${draws ? '<th>D</th>' : ''}<th>L</th><th title="${esc(u)} won minus ${esc(u)} lost">+/-</th>${avgs ? '<th title="3-dart average over their games">Avg</th>' : ''}<th>Pts</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr class="${r.id === user.id ? 'me' : ''}"><td class="pos">${i + 1}</td><td class="n">${esc(nameOf(r.id))}</td><td>${r.p}</td><td>${r.w}</td>${draws ? `<td>${r.d}</td>` : ''}<td>${r.l}</td><td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td>${avgs ? `<td>${r.avgN ? (r.avgSum / r.avgN).toFixed(1) : '–'}</td>` : ''}<td class="pts">${r.pts}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note">${played} of ${matches.length} games played. Only agreed scores count${waiting ? ` (${waiting} waiting to be agreed)` : ''}. ${plural(cur.win_points, 'point')} for a win${draws ? `, ${plural(cur.draw_points, 'point')} for a draw` : ''}. Level on points: most ${esc(u)} won minus lost, then most ${esc(u)} won.</p>
+    <p class="note key"><b>P</b> played · <b>W</b> won${draws ? ' · <b>D</b> drawn' : ''} · <b>L</b> lost · <b>+/-</b> ${esc(u)} won minus lost${avgs ? ' · <b>Avg</b> 3-dart average' : ''} · <b>Pts</b> points</p>
+    <p class="note">${played} of ${matches.length} games played. Only agreed scores count${waiting ? ` (${waiting} waiting to be agreed)` : ''}. Points: ${esc(pointsNote(cur))} Level on points: most ${esc(u)} won minus lost, then most ${esc(u)} won.</p>
     ${prizesCard()}`;
 }
 
@@ -1332,9 +1464,18 @@ function renderMoney(){
     }).join('')}</tr>`).join('')}
     </tbody></table></div></div>
     <p class="note" style="margin:-4px 2px 14px;"><span style="color:var(--good)">✓ paid</span> · <span style="color:var(--bad)">${cur.fee_per === 'team' ? '£' : money(cur.fee)} not paid yet</span> · dashed: not due yet${cur.fee_per === 'match' ? ' · blank: no game that week' : cur.fee_per === 'team' ? ' · blank: no teams' : ''}</p>`;
-  html += `<div class="card"><h3>Who owes what</h3>${ps.map(p => {
+  const firstDue = cols.map(c => c.date).sort()[0];
+  const nothingDue = !cols.some(c => c.date <= todayStr());
+  html += `<div class="card"><h3>Who owes what</h3>${nothingDue && firstDue ? `<p class="note" style="margin:-4px 0 6px;">Nothing is due until ${fmtDate(firstDue)}.</p>` : ''}${ps.map(p => {
     const n = owedNow(p.user_id).length;
-    return `<div class="owes"><span>${esc(p.name)}${p.user_id === user.id ? ' (you)' : ''}</span>${n ? `<b class="red">Owes ${money(n * amountFor(p.user_id))}</b>` : '<b class="green">Paid up</b>'}</div>`;
+    const mine = cols.filter(c => cellState(p.user_id, c) !== 'none');
+    const paid = mine.filter(c => cellState(p.user_id, c) === 'paid');
+    const due = mine.filter(c => c.date <= todayStr());
+    const ahead = paid.filter(c => c.date > todayStr()).length;
+    const status = n ? `<b class="red">Owes ${money(n * amountFor(p.user_id))}</b>`
+      : !due.length ? (paid.length ? `<b class="green">Paid ${plural(ahead, cols.length === 1 ? 'entry' : weekWord().toLowerCase())} ahead</b>` : '<b class="dim">Nothing due yet</b>')
+      : `<b class="green">Paid up${ahead ? ` + ${ahead} ahead` : ''}</b>`;
+    return `<div class="owes"><span>${esc(p.name)}${p.user_id === user.id ? ' (you)' : ''}${mine.length > 1 ? `<small>Paid ${paid.length} of ${mine.length} · ${money(paid.length * amountFor(p.user_id))}</small>` : ''}</span>${status}</div>`;
   }).join('')}</div>`;
   box.innerHTML = html;
 }
@@ -1554,6 +1695,8 @@ function editTournament(id){
   $('f-rounds').value = String(t.rounds);
   $('f-win').value = t.win_points;
   $('f-draw').value = t.draw_points;
+  $('f-loss').value = t.loss_points || 0;
+  $('f-upts').value = t.unit_points || 0;
   $('f-note').value = t.note || '';
   $('f-rules').value = t.rules || '';
   ruleChips();
@@ -1633,12 +1776,12 @@ function bestNote(){
   const n = parseInt($('f-best').value, 10);
   const u = $('f-unit').value;
   $('f-draw-field').hidden = !(n % 2 === 0);
-  // An odd "best of" can't be a draw, so the table just counts wins: no points to set.
+  // An odd "best of" can't be a draw: no points for one.
   const noDraws = n >= 1 && n % 2 === 1;
-  $('f-points-wrap').hidden = noDraws;
-  $('f-nodraw-note').hidden = !noDraws;
-  $('f-nodraw-note').textContent = noDraws ? `Best of ${n} can't end in a draw, so the table goes by wins: 1 point for each. Level on wins? Most ${u} won minus lost decides.` : '';
+  $('f-nodraw-note').hidden = true;
+  $('f-upts-lbl').textContent = `For each ${UNIT_ONE[u] || 'leg'} won`;
   if(!noDraws && !editing && $('f-win').value === '1' && $('f-draw').value === '0'){ $('f-win').value = 2; $('f-draw').value = 1; }
+  if(noDraws && !editing && $('f-win').value === '2' && $('f-draw').value === '1'){ $('f-win').value = 1; $('f-draw').value = 0; }
   $('f-best-note').textContent = !(n >= 1) ? '' : n % 2
     ? `How long each game is: ${n === 1 ? `one ${UNIT_ONE[u]}` : `up to ${n} ${u}`}, first to ${(n + 1) / 2} ${(n + 1) / 2 === 1 ? UNIT_ONE[u] : u} wins.`
     : `How long each game is: all ${n} ${u} are played, so a game can be a draw.`;
@@ -1658,12 +1801,9 @@ function formHints(){
   const rounds = parseInt($('f-rounds').value, 10);
   $('f-rounds-note').textContent = rounds === 1 ? 'Everyone plays each other once. With 6 players, that\'s 5 games each.'
     : `Everyone plays each other ${rounds === 2 ? 'twice (home and away)' : rounds + ' times'}. With 6 players, that's ${5 * rounds} games each.`;
-  const w = parseInt($('f-win').value, 10) || 0, d = parseInt($('f-draw').value, 10) || 0;
-  $('f-points-note').textContent = `A game can be a draw, so choose what each result adds to a player's total in the table (a loss gets nothing). ${
-    w === 2 && d === 1 ? '2 for a win and 1 for a draw is the usual. 3 and 1 (like football) makes winning count for more.'
-    : w === 3 && d === 1 ? '3 and 1 is like football: it makes winning count for more than drawing.'
-    : d >= w ? 'A draw gets as many as a win here, which is unusual: check that\'s what you want.'
-    : `${w} for a win and ${d} for a draw.`}`;
+  const bo = parseInt($('f-best').value, 10) || 1, u1 = UNIT_ONE[$('f-unit').value] || 'leg', us = $('f-unit').value;
+  $('f-points-note').textContent = pointsNote({ best_of: bo, unit: us, win_points: parseInt($('f-win').value, 10) || 0,
+    draw_points: parseInt($('f-draw').value, 10) || 0, loss_points: parseInt($('f-loss').value, 10) || 0, unit_points: parseInt($('f-upts').value, 10) || 0 }, true);
 }
 function addPayout(row){
   const po = payoutValue();
@@ -1691,10 +1831,15 @@ async function saveTournament(){
     name, sport, best_of: best, unit: $('f-unit').value,
     fee, fee_per: fee > 0 ? $('f-per').value : 'none',
     start_date: $('f-start').value, days_between: parseInt($('f-gap').value, 10), rounds: parseInt($('f-rounds').value, 10),
-    win_points: best % 2 ? 1 : Math.max(0, Math.min(10, parseInt($('f-win').value, 10) || 0)),
+    win_points: Math.max(0, Math.min(10, parseInt($('f-win').value, 10) || 0)),
     draw_points: best % 2 ? 0 : Math.max(0, Math.min(10, parseInt($('f-draw').value, 10) || 0)),
     note: $('f-note').value.trim() || null
   };
+  // Only sent when used, so it works before the points SQL is run.
+  const lossPts = Math.max(0, Math.min(10, parseInt($('f-loss').value, 10) || 0));
+  const unitPts = Math.max(0, Math.min(5, parseInt($('f-upts').value, 10) || 0));
+  if(lossPts || (editing && editing.loss_points)) row.loss_points = lossPts;
+  if(unitPts || (editing && editing.unit_points)) row.unit_points = unitPts;
   const rules = $('f-rules').value.trim();
   if(rules || (editing && editing.rules)) row.rules = rules || null;   // works before the rules SQL is run, if left empty
   if(!addPayout(row)) return;
