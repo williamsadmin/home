@@ -1891,8 +1891,9 @@ async function saveFixtures(){
     if(r.hs !== '' && !r.locked){ g.home_score = parseInt(r.hs, 10); g.away_score = parseInt(r.as, 10); }
     return g;
   });
-  $('fx-save').disabled = true; setStatus('fx-status', 'Saving…');
+  $('fx-save').disabled = true; setStatus('fx-status', 'Saving…'); const slow = slowNote('fx-status');
   const { data, error } = await sb.rpc('tournament_import', { p_t: cur.id, p_games: games, p_replace: mine });
+  clearTimeout(slow);
   if(error){ $('fx-save').disabled = false; setStatus('fx-status', errText(error), true); return; }
   let msg = mine ? `Saved: ${plural(data, 'game')}.` : `${plural(data, 'game')} brought in.`;
   if(!mine){
@@ -2178,6 +2179,10 @@ function addPayout(row){
   return true;
 }
 function cancelForm(){ if(editing && cur) go('t'), render(); else go('list'); }
+// On a weak signal a save can take a while before the phone keeps it to send later.
+function slowNote(el){
+  return setTimeout(() => { if($(el).textContent === 'Saving…') setStatus(el, 'Still saving… the signal looks weak. Leave this open and it keeps trying.'); }, 5000);
+}
 async function saveTournament(){
   const name = $('f-name').value.trim();
   const sportSel = $('f-sport').value;
@@ -2216,11 +2221,11 @@ async function saveTournament(){
   if(editing && matches.some(m => m.status !== 'to_play') && row.best_of !== editing.best_of
      && !await hsConfirm('Change best of now? Scores already in stay as they are.')) return;
   $('f-save').disabled = true;
-  setStatus('f-status', 'Saving…');
+  setStatus('f-status', 'Saving…'); const slow = slowNote('f-status');
   let id = editing && editing.id, error;
   if(editing) ({ error } = await sb.from('tournaments').update(row).eq('id', id));
   else { id = crypto.randomUUID(); ({ error } = await sb.from('tournaments').insert({ id, ...row })); }
-  $('f-save').disabled = false;
+  clearTimeout(slow); $('f-save').disabled = false;
   if(error){ setStatus('f-status', errText(error), true); return; }
   setStatus('f-status', '');
   await loadAll();
@@ -2241,7 +2246,7 @@ async function saveSweepstake(name, sport, fee){
   };
   if(!addPayout(row)) return;
   $('f-save').disabled = true;
-  setStatus('f-status', 'Saving…');
+  setStatus('f-status', 'Saving…'); const slow = slowNote('f-status');
   let id = editing && editing.id, error;
   if(editing) ({ error } = await sb.from('tournaments').update(row).eq('id', id));
   else {
@@ -2249,7 +2254,7 @@ async function saveSweepstake(name, sport, fee){
     ({ error } = await sb.from('tournaments').insert({ id, ...row }));
     if(!error && names.length) ({ error } = await sb.from('tournament_teams').insert(names.map((n, i) => ({ tournament_id: id, name: n, sort: i + 1 }))));
   }
-  $('f-save').disabled = false;
+  clearTimeout(slow); $('f-save').disabled = false;
   if(error){ setStatus('f-status', errText(error), true); return; }
   setStatus('f-status', '');
   await loadAll();
