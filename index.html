@@ -473,6 +473,7 @@
     <h3>Almost ready</h3>
     <p>Friends need a database update first: run homestead-friends.sql (or homestead-all.sql) in Supabase's SQL editor.</p>
   </div>
+  <div class="card" id="friends-loading" hidden><p>Loading your friends…</p></div>
   <div id="friends-in" hidden>
     <div class="card invite" id="invite-card" hidden></div>
     <div class="card" id="me-card"></div>
@@ -830,7 +831,7 @@ function showLoggedOut(){
   applyApps();
   $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
-  friends = []; myProfile = null; removing = null; renderFriends();
+  friends = []; myProfile = null; removing = null; sharing = null; friendsLoaded = false; friendsError = null; renderFriends();
   myRole = null; admin.users = []; $('admin-tab').hidden = true;
   if(!$('view-admin').hidden) showTab('home');
   // Sent here from an app's Settings: go straight to the login boxes.
@@ -878,6 +879,9 @@ function openLogin(){
 // Wishlists) is done from here, with a Share button on each friend
 // (homestead-friends.sql, homestead-share.sql).
 let friends = [], myProfile = null, friendsReady = true, blocked = [], canBlock = false;
+// Set when Friends couldn't be loaded (slow or no connection): shows a
+// Try again instead of an empty list. friendsLoaded: loaded at least once.
+let friendsError = null, friendsLoaded = false;
 // The friend you've tapped Remove on: { id, shared } (shared is null while
 // checking what you share).
 let removing = null;
@@ -888,6 +892,7 @@ const USERNAME = /^[a-z0-9][a-z0-9._]{2,19}$/;
 const cleanName = v => String(v || '').trim().replace(/^@+/, '').toLowerCase();
 async function loadFriends(){
   if(!user || !sb) return;
+  if(!friendsLoaded) renderFriends();
   const [prof, list, bl] = await Promise.all([
     sb.from('homestead_profiles').select('username, display_name').eq('user_id', user.id).maybeSingle(),
     sb.rpc('homestead_friends_list'),
@@ -900,8 +905,13 @@ async function loadFriends(){
   if(missing(prof.error) || missing(list.error)){ friendsReady = false; renderFriends(); return; }
   friendsReady = true;
   if(!prof.error) myProfile = prof.data || null;
-  if(!list.error && Array.isArray(list.data)) friends = list.data;
+  if(!list.error && Array.isArray(list.data)){ friends = list.data; friendsLoaded = true; }
+  friendsError = list.error && !friendsLoaded ? friendlyError(list.error.message) : null;
   renderFriends();
+}
+async function retryFriends(){
+  friendsError = null;
+  await loadFriends();
 }
 // Someone's "add me" link (#add=username): remembered on this phone until
 // you're logged in, even through signing up and confirming your email.
@@ -958,7 +968,10 @@ function renderFriends(){
     ? `@${waiting} wants to be friends. Log in, or create an account if you're new (it's free, and the same login works in all the apps). Then you can add them.`
     : 'Log in to add friends. You can then share with them from here: your smallholding in Keeper, a vehicle in Fuel, an Occasions list or a wishlist.';
   $('friends-setup').hidden = !user || friendsReady;
-  $('friends-in').hidden = !user || !friendsReady;
+  // Until the first load finishes (or fails), just say it's loading.
+  const loading = !!user && friendsReady && !friendsLoaded && !friendsError;
+  $('friends-loading').hidden = !loading;
+  $('friends-in').hidden = !user || !friendsReady || loading;
   const incoming = friends.filter(f => f.direction === 'in');
   if(setupStep === 'friends'){
     // "Continue" only once they've actually added someone; until then it's a skip.
@@ -996,7 +1009,9 @@ function renderFriends(){
     + outgoing.map(f => friendRow(f, { note: 'Waiting for them to accept', html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'cancel')">Cancel</button>` })).join('');
   const list = friends.filter(f => f.status === 'accepted');
   $('friends-sum').textContent = list.length ? plural(list.length, 'friend') : '';
-  $('friends-list').innerHTML = list.length
+  $('friends-list').innerHTML = friendsError
+    ? `<p>Couldn't load your friends just now. ${escapeHtml(friendsError)}</p><button class="btn" style="margin-top:10px;" onclick="retryFriends()">Try again</button>`
+    : list.length
     ? list.map(f => removing && removing.id === f.id
         ? friendRow(f, { html: '' }) + removeWarning(f)
         : sharing && sharing.id === f.id
