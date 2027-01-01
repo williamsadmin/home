@@ -158,9 +158,11 @@
   .money-sum div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
   .money-sum b{display:block;font-size:22px;font-weight:800;}
   .money-sum small{color:var(--dim);font-size:12.5px;font-weight:600;}
-  .pay-wrap{overflow-x:auto;margin:0 -16px;padding:0 16px;}
+  .pay-card{padding:12px 0 12px 12px;overflow:hidden;}
+  .pay-wrap{overflow-x:auto;padding-right:8px;-webkit-overflow-scrolling:touch;}
   table.pay{border-collapse:separate;border-spacing:4px;font-size:13px;}
   .pay th{color:var(--dim);font-size:11.5px;font-weight:700;padding:2px 4px;white-space:nowrap;}
+  .pay th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;}
   .pay td.n{font-weight:700;padding-right:8px;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;background:var(--surface);z-index:1;}
   .cell{width:44px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0;}
   button.cell{cursor:pointer;}
@@ -1536,7 +1538,7 @@ function renderMoney(){
   const owed = ps.reduce((s, p) => s + owedNow(p.user_id).length * amountFor(p.user_id), 0);
   const total = ps.reduce((s, p) => s + cols.filter(c => cellState(p.user_id, c) !== 'none').length * amountFor(p.user_id), 0);
   html += `<div class="money-sum"><div><b>${money(collected)}</b><small>Paid in${total ? `, of ${money(total)} in all` : ''}</small></div><div><b style="color:${owed ? 'var(--bad)' : 'var(--good)'}">${money(owed)}</b><small>Owed so far</small></div></div>`;
-  html += `<div class="card" style="padding:12px 6px 12px 12px;"><div class="pay-wrap"><table class="pay"><thead><tr><th></th>${cols.map(c => `<th>${c.label}</th>`).join('')}</tr></thead><tbody>
+  html += `<div class="card pay-card"><div class="pay-wrap"><table class="pay"><thead><tr><th></th>${cols.map(c => `<th>${c.label}</th>`).join('')}</tr></thead><tbody>
     ${ps.map(p => `<tr><td class="n">${canMark() ? `<button class="link-btn" style="padding:0;color:var(--text)" onclick="payAll('${p.user_id}')">${esc(p.name)}</button>` : esc(p.name)}</td>${cols.map(c => {
       const s = cellState(p.user_id, c);
       const txt = s === 'paid' ? '✓' : s === 'none' ? '' : s === 'due' ? money(amountFor(p.user_id)) : '';
@@ -1560,7 +1562,17 @@ function renderMoney(){
       : `<b class="green">Paid up${ahead ? ` + ${ahead} ahead` : ''}</b>`;
     return `<div class="owes"><span>${esc(p.name)}${p.user_id === user.id ? ' (you)' : ''}${mine.length > 1 ? `<small>Paid ${paid.length} of ${mine.length} · ${money(paid.length * amountFor(p.user_id))}</small>` : ''}</span>${status}</div>`;
   }).join('')}</div>`;
+  const was = box.querySelector('.pay-wrap');
+  const keep = was && was.dataset.t === cur.id ? was.scrollLeft : null;
   box.innerHTML = html;
+  // Keep the place when ticking a box; otherwise open at the latest week due.
+  const wrap = box.querySelector('.pay-wrap');
+  if(!wrap) return;
+  wrap.dataset.t = cur.id;
+  if(keep != null){ wrap.scrollLeft = keep; return; }
+  const last = cols.map(c => c.date <= todayStr()).lastIndexOf(true);
+  const th = wrap.querySelectorAll('thead th')[last + 1];
+  if(th && th.offsetLeft + th.offsetWidth > wrap.clientWidth) wrap.scrollLeft = th.offsetLeft + th.offsetWidth - wrap.clientWidth + 8;
 }
 async function togglePaid(uid, period){
   if(!canMark()) return;
