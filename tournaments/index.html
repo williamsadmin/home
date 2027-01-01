@@ -105,6 +105,24 @@
   .tabs .dot{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;}
 
   .week{margin-bottom:6px;}
+  .fx-row{display:grid;grid-template-columns:minmax(0,1fr) 46px 10px 46px minmax(0,1fr) 30px;gap:6px;align-items:center;margin-bottom:8px;}
+  .fx-row select,.fx-row input{padding:10px 8px;font-size:15px;min-width:0;}
+  .fx-row input{text-align:center;}
+  .fx-row .dash{text-align:center;color:var(--dim);}
+  .fx-row .x{background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer;padding:0;}
+  .fx-row.locked{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;font-size:15px;padding:8px 2px;}
+  .fx-row.locked span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fx-row.locked .r{text-align:right;}
+  .fx-row.bad select,.fx-row.bad input{border-color:rgba(255,107,107,.6);}
+  .fx-week{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:4px 12px 10px;margin-bottom:12px;}
+  .fx-week .week-head{margin:10px 2px 10px;}
+  .fx-msg{font-size:13.5px;margin:2px 2px 8px;}
+  .fx-msg.bad{color:var(--bad);font-weight:600;}
+  .fx-msg.off{color:var(--dim);}
+  .fx-paste summary{cursor:pointer;font-weight:700;}
+  .fx-paste textarea{width:100%;margin:0 0 10px;font-family:ui-monospace,monospace;font-size:13.5px;}
+  .fx-paste code{font-size:12.5px;}
+  #fx-summary .fx-msg{margin:12px 2px;}
   .week-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 2px 8px;}
   .week-head h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);}
   .week-head span{font-size:13px;color:var(--dim);}
@@ -356,13 +374,18 @@
       </div>
       <div class="card" id="f-league-card">
         <h3>Fixtures</h3>
-        <p class="note" style="margin:-4px 0 12px;">Homestead makes the fixtures for you once everyone's joined: everyone plays everyone, one game each. With an odd number of players, one person sits out each time.</p>
-        <div class="grid2">
-          <div class="field"><label class="lbl" for="f-start">First week starts</label><input type="date" id="f-start" onchange="formHints()"></div>
-          <div class="field"><label class="lbl" for="f-gap">One game every</label><select id="f-gap" onchange="formHints()"><option value="7">Week</option><option value="14">2 weeks</option><option value="1">Day</option><option value="3">3 days</option></select></div>
+        <div class="opts" style="margin:0 0 8px;">
+          <button type="button" class="opt-btn fmt fx-by on" data-by="app" onclick="setFxBy('app')">Homestead makes them<small>Everyone plays everyone</small></button>
+          <button type="button" class="opt-btn fmt fx-by" data-by="me" onclick="setFxBy('me')">I'll put them in<small>Your own list of who plays who</small></button>
         </div>
+        <p class="note" id="f-by-note" style="margin:0 0 12px;"></p>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-start">First week starts</label><input type="date" id="f-start" onchange="startChanged()"></div>
+          <div class="field"><label class="lbl" for="f-gap">How often</label><select id="f-gap" onchange="gapChanged()"><option value="d7">Once a week</option><option value="w2">Twice a week</option><option value="w3">3 times a week</option><option value="d1">Every day</option><option value="d3">Every 3 days</option><option value="d14">Every 2 weeks</option><option value="d28">Every 4 weeks</option></select></div>
+        </div>
+        <div class="field" id="f-days-field" hidden><span class="lbl">On which days</span><div class="chips" id="f-days" style="margin-top:0;"></div></div>
         <p class="note" id="f-gap-note" style="margin:-4px 0 12px;"></p>
-        <div class="field"><label class="lbl" for="f-rounds">Play everyone</label><select id="f-rounds" onchange="formHints()"><option value="1">Once</option><option value="2">Twice</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
+        <div class="field" id="f-rounds-field"><label class="lbl" for="f-rounds">Play everyone</label><select id="f-rounds" onchange="formHints()"><option value="1">Once</option><option value="2">Twice</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
         <p class="note" id="f-rounds-note" style="margin:-4px 0 12px;"></p>
         <div id="f-points-wrap"><div class="grid2">
           <div class="field"><label class="lbl" for="f-win">Points for a win</label><input id="f-win" type="number" inputmode="numeric" min="0" max="10" value="2" oninput="formHints()"></div>
@@ -404,6 +427,25 @@
       <div id="tab-table-box" hidden></div>
       <div id="tab-money-box" hidden></div>
       <div id="tab-people-box" hidden></div>
+    </section>
+
+    <!-- Putting in fixtures, or bringing in games already played -->
+    <section id="v-fx" hidden>
+      <button class="back" onclick="closeFixtures()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</button>
+      <h1 id="fx-title">Fixtures</h1>
+      <p class="sub" id="fx-intro"></p>
+      <details class="card fx-paste" id="fx-paste-card">
+        <summary>Paste from a spreadsheet or notes</summary>
+        <p class="note" style="margin:8px 0;">One game a line, with the names as they are in the tournament. A week number at the start of a line, or a line like "Week 3" above its games. Scores are optional. For example:<br><code>1, Sam, Jo, 2, 1</code><br><code>Week 2</code><br><code>Alex v Sam 0-2</code></p>
+        <textarea id="fx-paste" rows="6" placeholder="Paste here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button class="btn small" onclick="fxPaste()">Fill in from this</button>
+        <div id="fx-paste-out"></div>
+      </details>
+      <div id="fx-rounds"></div>
+      <button class="btn ghost" onclick="fxAddRound()">+ Add a week</button>
+      <div id="fx-summary"></div>
+      <button class="btn" id="fx-save" onclick="saveFixtures()">Save</button>
+      <div class="status" id="fx-status"></div>
     </section>
   </main>
 </div>
@@ -623,7 +665,7 @@ const FEE_OPTS = {
 let user = null, isSignup = false;
 let tours = [], allMembers = [], allMatches = [], allTeams = [], allGuests = [];   // everything you're in, for the list
 let cur = null, people = [], matches = [], payments = [], teams = [], guests = [];   // the tournament that's open
-let fmt = 'league', drawView = 'people';
+let fmt = 'league', drawView = 'people', fxBy = 'app', playDays = [];
 let curTab = 'games', gameFilter = 'all', scrolledTo = null;
 let editing = null, friends = null, joinCode = null, picked = null;
 let myInvites = [], invited = [];   // invites to you; who the open tournament's organiser has invited
@@ -654,6 +696,7 @@ function errText(e){
   if(/fetch|network|offline|HS_OFFLINE/i.test(m)) return 'No connection. Try again when you have signal.';
   if(/row-level security/i.test(m)) return 'Only the treasurer or organiser can do that.';
   if(/'payout'|"payout"|payout column|tournaments_payout/i.test(m)) return 'Prizes aren\'t set up yet. Run homestead-tournaments-payout.sql in Supabase, or choose No prizes for now.';
+  if(/play_days|fixtures_by|tournament_import|tournament_guest_claim|tournament_round_date/i.test(m)) return 'This needs a database update: run homestead-tournaments-import.sql in Supabase.';
   if(/loss_points|unit_points/i.test(m)) return 'Points for a loss, or for each leg won, need a database update: run homestead-tournaments-stats.sql in Supabase, or set them to 0 for now.';
   if(/'rules'|"rules"|rules column|tournaments_rules/i.test(m)) return 'How it\'s played isn\'t set up yet. Run homestead-tournaments-rules.sql in Supabase, or leave it empty for now.';
   if(/tournament_teams|tournament_draw|tournament_team_status|'format'|"format"|draw_mode|teams_each/i.test(m)) return 'Sweepstakes aren\'t set up yet. Run homestead-tournaments-sweepstake.sql in Supabase.';
@@ -683,7 +726,25 @@ function pointsNote(t, example){
 function bestOfText(t){ return `Best of ${t.best_of} ${t.best_of === 1 ? UNIT_ONE[t.unit] : t.unit}`; }
 function feeText(t){ return t.fee_per === 'none' || !(Number(t.fee) > 0) ? 'Free' : `${money(t.fee)} ${FEE_PER[t.fee_per]}`; }
 const isSweep = t => (t || cur).format === 'sweepstake';
-function weekWord(t){ return (t || cur).days_between === 7 ? 'Week' : 'Round'; }
+const hasDays = t => !!(t.play_days && t.play_days.length);
+function weekWord(t){ t = t || cur; return t.days_between === 7 && !hasDays(t) ? 'Week' : 'Round'; }
+// The date a round starts (as tournament_round_date in the database): one
+// every days_between days, or on set days of the week (1 Monday ... 7 Sunday).
+function roundDate(t, r){
+  if(!hasDays(t)) return addDays(t.start_date, (r - 1) * t.days_between);
+  const sd = (new Date(t.start_date + 'T00:00:00Z').getUTCDay() + 6) % 7 + 1;
+  const offs = [...new Set(t.play_days.map(d => (d - sd + 7) % 7))].sort((a, b) => a - b);
+  return addDays(t.start_date, Math.floor((r - 1) / offs.length) * 7 + offs[(r - 1) % offs.length]);
+}
+function roundEnd(t, r){ return addDays(roundDate(t, r + 1), -1); }
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function dayList(ds){ const n = [...ds].sort((a, b) => a - b).map(d => DAY_NAMES[d - 1] + 's'); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; }
+// "one game a week", "a game on Tuesdays and Thursdays"...
+function howOften(t){
+  if(hasDays(t)) return `a game on ${dayList(t.play_days)}`;
+  const g = t.days_between;
+  return g === 7 ? 'one game a week' : g === 1 ? 'one game a day' : g % 7 === 0 ? `one game every ${g / 7} weeks` : `one game every ${g} days`;
+}
 function initials(n){ return esc((n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()); }
 
 // The weeks (rounds) of a set of games, in order.
@@ -706,7 +767,7 @@ function screen(which){
   $('app-screen').style.display = which === 'app' ? 'block' : 'none';
 }
 function go(v){
-  ['list', 'join', 'form', 't'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  ['list', 'join', 'form', 't', 'fx'].forEach(x => { $('v-' + x).hidden = x !== v; });
   window.scrollTo(0, 0);
   if(v === 'list'){ cur = null; renderList(); }
 }
@@ -777,7 +838,16 @@ const awayOk = m => m.away_ok != null ? m.away_ok : m.status === 'confirmed' || 
 const iAgreed = m => m.home_id === user.id ? homeOk(m) : m.away_id === user.id ? awayOk(m) : false;
 // Players still to agree a score.
 const toAgreeBy = m => [!homeOk(m) && m.home_id, !awayOk(m) && m.away_id].filter(Boolean);
-function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && !iAgreed(m)); }
+// Yours to agree; for the organiser, a guest's too (they agree for guests).
+function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && ([m.home_id, m.away_id].includes(user.id) ? !iAgreed(m)
+  : cur && isOrg() && m.submitted_by !== user.id && toAgreeBy(m).some(isGuest))); }
+// Who has to agree, by name: the organiser agrees for a guest.
+function agreeName(w){ const o = cur && cur.owner_id === user.id ? 'you' : nameOf(cur.owner_id); return w === user.id ? 'you' : isGuest(w) ? `${o} (for ${nameOf(w)})` : nameOf(w); }
+// Who'll be asked to agree a score you put in now.
+function askers(m){
+  return [m.home_id, m.away_id].filter(w => w !== user.id && !(isGuest(w) && isOrg())).map(w => isGuest(w) ? cur.owner_id : w)
+    .filter((w, i, a) => a.indexOf(w) === i);
+}
 function invitesHtml(){
   return myInvites.map(i => `<div class="ask"><p><b>${esc(i.from)}</b> wants to add you to <b>${esc(i.item)}</b>.</p>
     <div class="btn-row"><button class="btn small" onclick="answerInvite('${i.id}', true)">Accept</button><button class="btn small ghost" onclick="answerInvite('${i.id}', false)">Decline</button></div></div>`).join('');
@@ -875,7 +945,7 @@ async function loadT(){
     sb.from('tournament_matches').select('*').eq('tournament_id', id),
     sb.from('tournament_payments').select('*').eq('tournament_id', id),
     isSweep() ? sb.from('tournament_teams').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] }),
-    isSweep() ? sb.from('tournament_guests').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] }),
+    sb.from('tournament_guests').select('*').eq('tournament_id', id),
     cur.owner_id === user.id ? sb.rpc('tournament_invited', { p_t: id }) : Promise.resolve({ data: [] })
   ]);
   if(!cur || cur.id !== id) return;
@@ -933,7 +1003,8 @@ function tab(which){ curTab = which; render(); }
 function renderAsks(){
   const out = [];
   toAgree(matches).forEach(m => {
-    out.push(`<div class="ask tap"><p onclick="openGame('${m.id}')">${esc(nameOf(m.submitted_by))} put in the score for your game: ${esc(nameOf(m.home_id))} <b>${m.home_score} – ${m.away_score}</b> ${esc(nameOf(m.away_id))}. Is that right?</p>${statsLine(m)}
+    const forG = ![m.home_id, m.away_id].includes(user.id) ? toAgreeBy(m).filter(isGuest) : [];
+    out.push(`<div class="ask tap"><p onclick="openGame('${m.id}')">${esc(nameOf(m.submitted_by))} put in the score for ${forG.length ? '' : 'your game: '}${esc(nameOf(m.home_id))} <b>${m.home_score} – ${m.away_score}</b> ${esc(nameOf(m.away_id))}. ${forG.length ? `Is that right? You agree for ${esc(forG.map(nameOf).join(' and '))}.` : 'Is that right?'}</p>${statsLine(m)}
       <div class="btn-row"><button class="btn small" onclick="agree('${m.id}')">Yes, agree</button><button class="btn small ghost" onclick="openGame('${m.id}')">See details</button></div></div>`);
   });
   matches.filter(m => m.status === 'disputed' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by === user.id).forEach(m => {
@@ -1120,11 +1191,15 @@ function renderGames(){
   const box = $('tab-games-box');
   if(!matches.length){
     const n = players().length;
+    const own = cur.fixtures_by === 'me';
     box.innerHTML = `<div class="card"><h3>No fixtures yet</h3>
       <p class="sub" style="margin:0 0 12px;">${isOrg()
-        ? `When everyone has joined (${plural(n, 'player')} so far), make the fixtures: everyone plays everyone, one game a ${weekWord().toLowerCase()}.`
-        : `${esc(nameOf(cur.owner_id))} will make the fixtures once everyone has joined. ${plural(n, 'player')} so far.`}</p>
-      ${isOrg() ? `<button class="btn" onclick="tab('people')">Invite people</button><button class="btn ghost" onclick="makeFixtures()"${n < 2 ? ' disabled' : ''}>Make the fixtures</button>` : ''}</div>`;
+        ? (own ? `When everyone has joined (${plural(n, 'player')} so far), put in who plays who each ${weekWord().toLowerCase()}.`
+               : `When everyone has joined (${plural(n, 'player')} so far), make the fixtures: everyone plays everyone, ${howOften(cur)}.`)
+        : `${esc(nameOf(cur.owner_id))} will ${own ? 'put in' : 'make'} the fixtures once everyone has joined. ${plural(n, 'player')} so far.`}</p>
+      ${isOrg() ? `<button class="btn" onclick="tab('people')">Invite people</button>${own
+        ? `<button class="btn ghost" onclick="openFixtures('me')"${n < 2 ? ' disabled' : ''}>Put in the fixtures</button>`
+        : `<button class="btn ghost" onclick="makeFixtures()"${n < 2 ? ' disabled' : ''}>Make the fixtures</button><button class="btn ghost" onclick="openFixtures('bring')"${n < 2 ? ' disabled' : ''}>Already started? Bring in the games played</button>`}` : ''}</div>`;
     return;
   }
   const cr = currentRound(matches), today = todayStr();
@@ -1137,11 +1212,11 @@ function renderGames(){
     const off = players().filter(p => !inIt.has(p.user_id));
     if(mineOnly) ms = ms.filter(m => [m.home_id, m.away_id].includes(user.id));
     if(mineOnly && !ms.length && !off.some(p => p.user_id === user.id)) return;
-    const end = addDays(r.start, cur.days_between - 1);
+    const end = roundEnd(cur, r.round);
     const label = r.round === cr && r.start <= today ? `This ${weekWord().toLowerCase()}` : `${weekWord()} ${r.round}`;
-    html += `<div class="week${r.round === cr ? ' now' : ''}" id="wk-${r.round}"><div class="week-head"><h3>${label}</h3><span>${cur.days_between === 1 ? fmtDate(r.start) : (r.start.slice(0, 4) === end.slice(0, 4) ? fmtDate(r.start).replace(/ \d{4}$/, '') : fmtDate(r.start)) + ' – ' + fmtDate(end)}</span></div>
+    html += `<div class="week${r.round === cr ? ' now' : ''}" id="wk-${r.round}"><div class="week-head"><h3>${label}</h3><span>${end <= r.start ? fmtDate(r.start) : (r.start.slice(0, 4) === end.slice(0, 4) ? fmtDate(r.start).replace(/ \d{4}$/, '') : fmtDate(r.start)) + ' – ' + fmtDate(end)}</span></div>
       ${ms.map(gameCard).join('')}
-      ${off.length && (!mineOnly || off.some(p => p.user_id === user.id)) ? `<p class="bye">Week off: ${esc((mineOnly ? off.filter(p => p.user_id === user.id) : off).map(p => p.user_id === user.id ? 'you' : p.name).join(', '))}</p>` : ''}</div>`;
+      ${off.length && (!mineOnly || off.some(p => p.user_id === user.id)) ? `<p class="bye">${weekWord() === 'Week' ? 'Week off' : 'Sitting out'}: ${esc((mineOnly ? off.filter(p => p.user_id === user.id) : off).map(p => p.user_id === user.id ? 'you' : p.name).join(', '))}</p>` : ''}</div>`;
   });
   box.innerHTML = html;
   if(scrolledTo !== cur.id && cr > 1){
@@ -1159,7 +1234,7 @@ function gameCard(m){
   if(m.status === 'confirmed') pill = '<span class="pill green">Agreed</span>';
   else if(m.status === 'submitted'){
     const waiting = toAgreeBy(m);
-    pill = `<span class="pill gold">${waiting.length === 1 ? (waiting[0] === user.id ? 'Waiting for you to agree' : `Waiting for ${esc(nameOf(waiting[0]))} to agree`) : waiting.includes(user.id) ? 'Waiting for you both to agree' : 'Waiting for both players to agree'}</span>`;
+    pill = `<span class="pill gold">${waiting.length === 1 ? (waiting[0] === user.id ? 'Waiting for you to agree' : `Waiting for ${esc(agreeName(waiting[0]))} to agree`) : waiting.includes(user.id) ? 'Waiting for you both to agree' : 'Waiting for both players to agree'}</span>`;
   }
   else if(m.status === 'disputed') pill = `<span class="pill red">Not agreed</span>${m.dispute_note ? ` <span>“${esc(m.dispute_note)}”</span>` : ''}`;
   else if(m.week_start <= todayStr()) pill = '<span class="pill grey">To play</span>';
@@ -1299,7 +1374,7 @@ function openGame(id){
       ${statsTable(m)}
       <div class="who">${m.status === 'confirmed' ? '<span class="pill green">Agreed</span>' : m.status === 'disputed' ? '<span class="pill red">Not agreed</span>' : '<span class="pill gold">Waiting to be agreed</span>'}
         ${m.submitted_by ? `<br>Put in by ${m.submitted_by === user.id ? 'you' : esc(nameOf(m.submitted_by))}${m.submitted_at ? `, ${esc(fmtWhen(m.submitted_at))}` : ''}` : ''}
-        ${m.status === 'submitted' && waiting.length ? `<br>Still to agree: ${waiting.map(w => w === user.id ? 'you' : esc(nameOf(w))).join(' and ')}` : ''}
+        ${m.status === 'submitted' && waiting.length ? `<br>Still to agree: ${waiting.map(w => esc(agreeName(w))).join(' and ')}` : ''}
         ${m.dispute_note ? `<br>“${esc(m.dispute_note)}”` : ''}</div></div>`;
     if(tucked && cur.rules) html += `<div class="rules"><b>How it's played</b><p>${esc(cur.rules)}</p></div>`;
   }
@@ -1316,12 +1391,14 @@ function openGame(id){
   } else if(!canEnter){
     html += has ? '' : '<p class="sub">No score yet.</p>';
   } else {
-    html += `<p class="sub" style="margin-bottom:8px;">${has ? 'Put in the right score' : 'Who won, and what was the score?'}${mine && other ? ` ${esc(nameOf(other))} will be asked to agree it.` : isOrg() && !mine ? ' Both players will be asked to agree it.' : ''}</p>`;
+    const ask = askers(m).map(nameOf);
+    html += `<p class="sub" style="margin-bottom:8px;">${has ? 'Put in the right score' : 'Who won, and what was the score?'}${ask.length ? ` ${esc(ask.join(' and '))} will be asked to agree it.` : ''}</p>`;
   }
   if(canEnter && (m.status !== 'confirmed' || isOrg())){
     html += scorePicker(H, A);
     html += statsInputs(m, H, A);
-    html += `<button class="btn" id="g-save" onclick="submitScore('${m.id}')" style="margin-top:12px;">${mine && other ? `Send to ${esc(nameOf(other))} to agree` : isOrg() && !mine ? 'Send to both players to agree' : 'Save the score'}</button>`;
+    const ask = askers(m).map(nameOf);
+    html += `<button class="btn" id="g-save" onclick="submitScore('${m.id}')" style="margin-top:12px;">${ask.length === 1 ? `Send to ${esc(ask[0])} to agree` : ask.length ? 'Send to both players to agree' : 'Save the score'}</button>`;
     if(isOrg() && has) html += `<button class="btn danger" onclick="clearScore('${m.id}')">Clear the score</button>`;
   }
   if(tucked) html += '</div>';
@@ -1358,8 +1435,8 @@ async function submitScore(id){
   if(error){ setStatus('g-status', errText(error), true); return; }
   closeSheet();
   const m = matches.find(x => x.id === id);
-  const other = m && (m.home_id === user.id ? m.away_id : m.away_id === user.id ? m.home_id : null);
-  toast(data === 'confirmed' ? 'Score saved.' : other ? `Sent. ${nameOf(other)} needs to agree it.` : m && ![m.home_id, m.away_id].includes(user.id) ? 'Sent. Both players need to agree it.' : 'Sent. The other player needs to agree it.');
+  const ask = m ? askers(m).map(nameOf) : [];
+  toast(data === 'confirmed' ? 'Score saved and agreed.' : ask.length === 1 ? `Sent. ${ask[0]} needs to agree it.` : ask.length ? 'Sent. Both players need to agree it.' : 'Sent. The other player needs to agree it.');
   await loadT();
 }
 async function agree(id){
@@ -1427,7 +1504,13 @@ function payCols(){
   // A sweepstake: paid once, as soon as you're in (per team: once the draw is done).
   if(isSweep()) return cur.fee_per === 'team' && !teams.some(own) ? [] : [{ period: 0, label: 'Entry', date: todayStr() }];
   if(cur.fee_per === 'once') return [{ period: 0, label: 'Entry', date: cur.start_date }];
-  return roundsOf(matches).map(r => ({ period: r.round, label: (cur.days_between === 7 ? 'Wk ' : 'R') + r.round, date: r.start }));
+  // A weekly fee with games more often than weekly: one box a week.
+  if(cur.fee_per === 'week' && (hasDays(cur) || cur.days_between < 7)){
+    const wk = {};
+    roundsOf(matches).forEach(r => { const n = Math.floor((Date.parse(r.start) - Date.parse(cur.start_date)) / 864e5 / 7) + 1; if(!wk[n]) wk[n] = r.start; });
+    return Object.keys(wk).map(Number).sort((a, b) => a - b).map(n => ({ period: n, label: 'Wk ' + n, date: wk[n] }));
+  }
+  return roundsOf(matches).map(r => ({ period: r.round, label: (weekWord() === 'Week' ? 'Wk ' : 'R') + r.round, date: r.start }));
 }
 function cellState(uid, col){
   const paid = payments.some(p => (p.user_id || p.guest_id) === uid && p.period === col.period);
@@ -1511,7 +1594,7 @@ function renderPeople(){
     <p class="sub" style="margin:0;">Send this link to everyone ${isSweep() ? 'in the sweepstake' : 'playing'}. They open it, log in (or sign up, it's free) and they're in.</p>
     <div class="share-link"><input readonly value="${esc(link)}" onclick="this.select()" aria-label="Invite link"><button class="btn small" onclick="shareLink()">${navigator.share ? 'Share' : 'Copy'}</button></div>
     ${org ? '<div id="friend-chips"></div>' : ''}
-    ${org && isSweep() ? `<div class="note" style="margin-top:14px;">Someone without the app? Put them in yourself, by name:</div>
+    ${org ? `<div class="note" style="margin-top:14px;">Someone without the app? Put them in yourself, by name${isSweep() ? '' : ": you put in their scores for them, and if they join later they can take over their place"}:</div>
       <div class="with-btn" style="margin-top:8px;"><input id="guest-add" maxlength="40" placeholder="e.g. Grandma" autocomplete="off" onkeydown="if(event.key === 'Enter') addGuest()"><button class="btn small ghost" onclick="addGuest()">Add</button></div>` : ''}</div>`;
   html += `<div class="section-title"><span>${plural(people.length, 'person', 'people')}</span></div><div class="card" style="padding:4px 16px;">
     ${people.map(p => `<div class="person${org ? ' tap' : ''}"${org ? ` onclick="openPerson('${p.user_id}')"` : ''}><div class="av">${initials(p.name)}</div>
@@ -1522,11 +1605,17 @@ function renderPeople(){
     const scored = matches.some(m => m.status !== 'to_play');
     const inFixtures = new Set(matches.flatMap(m => [m.home_id, m.away_id]));
     const missing = players().filter(p => !inFixtures.has(p.user_id));
-    html += `<div class="section-title"><span>Fixtures</span></div><div class="card">
-      <p class="sub" style="margin:0 0 12px;">${!matches.length
-        ? `Everyone playing meets everyone else, ${cur.rounds > 1 ? plural(cur.rounds, 'time') : 'once'}, one game a ${weekWord().toLowerCase()} from ${fmtDate(cur.start_date)}, in a random order. With an odd number, one player has a ${weekWord().toLowerCase()} off each time.`
-        : `${plural(matches.length, 'game')} over ${plural(roundsOf(matches).length, weekWord().toLowerCase())}.${missing.length ? ` <b style="color:var(--gold)">${esc(missing.map(p => p.name).join(', '))} ${missing.length === 1 ? "isn't" : "aren't"} in them yet.</b>` : ''} ${scored ? "Scores are in, so they can't be made again." : 'Someone new joined? Make them again.'}`}</p>
-      ${!scored ? `<button class="btn${matches.length ? ' ghost' : ''}" onclick="makeFixtures()"${players().length < 2 ? ' disabled' : ''}>${matches.length ? 'Make the fixtures again' : 'Make the fixtures'}</button>` : ''}
+    const own = cur.fixtures_by === 'me', few = players().length < 2 ? ' disabled' : '';
+    const kept = matches.some(m => m.imported);
+    const summary = `${plural(matches.length, 'game')} over ${plural(roundsOf(matches).length, weekWord().toLowerCase())}.${missing.length ? ` <b style="color:var(--gold)">${esc(missing.map(p => p.name).join(', '))} ${missing.length === 1 ? "isn't" : "aren't"} in them yet.</b>` : ''}`;
+    html += `<div class="section-title"><span>Fixtures</span></div><div class="card">${own
+      ? `<p class="sub" style="margin:0 0 12px;">${!matches.length ? `You put in who plays who, ${howOften(cur)} from ${fmtDate(roundDate(cur, 1))}. Paste them from a spreadsheet, or add them one by one.` : summary + ' Change them any time: played games stay as they are.'}</p>
+        <button class="btn${matches.length ? ' ghost' : ''}" onclick="openFixtures('me')"${few}>${matches.length ? 'Change the fixtures' : 'Put in the fixtures'}</button>`
+      : `<p class="sub" style="margin:0 0 12px;">${!matches.length
+          ? `Everyone playing meets everyone else, ${cur.rounds > 1 ? plural(cur.rounds, 'time') : 'once'}, ${howOften(cur)} from ${fmtDate(roundDate(cur, 1))}, in a random order. With an odd number, one player sits out each time.`
+          : summary + ' ' + (scored || kept ? 'Someone new joined? Make the rest again: games played (or brought in) stay, and the ones still to play are worked out around them.' : 'Someone new joined? Make them again.')}</p>
+        <button class="btn${matches.length ? ' ghost' : ''}" onclick="makeFixtures()"${few}>${!matches.length ? 'Make the fixtures' : scored || kept ? 'Make the rest again' : 'Make the fixtures again'}</button>
+        <button class="btn ghost" onclick="openFixtures('bring')"${few}>Bring in games already played</button>`}
     </div>`;
   }
   html += `<div class="section-title"><span>This tournament</span></div><div class="card">
@@ -1597,18 +1686,21 @@ async function addGuest(){
   if(people.some(p => p.name.toLowerCase() === name.toLowerCase()) && !await hsConfirm(`There's already a ${name}. Add another?`, { ok: 'Add' })) return;
   const { error } = await sb.from('tournament_guests').insert({ tournament_id: cur.id, name: name.slice(0, 40) });
   if(error){ toast(/tournament_guests/.test(error.message) ? 'Guests aren\'t set up yet. Run homestead-tournaments-guests.sql in Supabase.' : errText(error), true); return; }
-  toast(`${name} is in.${teams.some(own) ? ' Do the draw again to give them teams, or give them one in Draw.' : ''}`);
+  toast(`${name} is in.${isSweep() ? (teams.some(own) ? ' Do the draw again to give them teams, or give them one in Draw.' : '') : matches.length ? (cur.fixtures_by === 'me' ? ' Change the fixtures to give them games.' : ' Make the rest again to give them games.') : ''}`);
   await loadT();
   setTimeout(() => { const i = $('guest-add'); if(i) i.focus(); }, 50);
 }
 function openGuest(p){
   const n = teamsOf(p.user_id).length;
   $('sheet-body').innerHTML = `<h2>${esc(p.name)}</h2>
-    <p class="sub">A guest: in the sweepstake without the app. You look after their teams, and the treasurer ticks off what they've paid.</p>
+    <p class="sub">${isSweep() ? "A guest: in the sweepstake without the app. You look after their teams, and the treasurer ticks off what they've paid." : "A guest: playing without the app. You put in their scores (and agree them for them), and the treasurer ticks off what they've paid."}</p>
     <div class="field"><label class="lbl" for="g-name">Name</label><div class="with-btn"><input id="g-name" maxlength="40" value="${esc(p.name)}"><button class="btn small ghost" onclick="renameGuest('${p.user_id}')">Save</button></div></div>
     <div class="card" style="padding:8px 14px;">
-      <label class="switch"><span><strong>In the draw</strong><small>${teams.some(own) ? 'Do the draw again for a change to show in it.' : 'On unless you turn it off.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setGuestPlays('${p.user_id}', this.checked)"></label>
+      <label class="switch"><span><strong>${isSweep() ? 'In the draw' : 'Plays in it'}</strong><small>${isSweep() ? (teams.some(own) ? 'Do the draw again for a change to show in it.' : 'On unless you turn it off.') : matches.length ? 'Change the fixtures for a change to show in them.' : 'On unless you turn it off.'}</small></span><input type="checkbox" ${p.plays ? 'checked' : ''} onchange="setGuestPlays('${p.user_id}', this.checked)"></label>
     </div>
+    ${people.some(x => !x.guest) ? `<div class="field"><label class="lbl" for="g-claim">Have they joined with the app?</label>
+      <div class="with-btn"><select id="g-claim"><option value="">Choose who they are</option>${people.filter(x => !x.guest).map(x => `<option value="${x.user_id}">${esc(x.name)}${x.username ? ' (@' + esc(x.username) + ')' : ''}</option>`).join('')}</select><button class="btn small ghost" onclick="claimGuest('${p.user_id}')">Swap</button></div>
+      <p class="note" style="margin:6px 0 0;">They take over ${esc(p.name)}'s place: their games, scores${isSweep() ? ', teams' : ''} and payments.</p></div>` : ''}
     <button class="btn danger" onclick="removeGuest('${p.user_id}')">Take ${esc(p.name)} out${n ? ` (${plural(n, 'team')} go back undrawn)` : ''}</button>
     <div class="status" id="g-status"></div>
     <button class="btn ghost" onclick="closeSheet()">Done</button>`;
@@ -1627,11 +1719,23 @@ async function setGuestPlays(id, plays){
   if(error){ toast(errText(error), true); return; }
   await loadT();
 }
+async function claimGuest(gid){
+  const uid = $('g-claim').value;
+  if(!uid){ setStatus('g-status', 'Choose who they are.', true); return; }
+  const g = nameOf(gid), u = nameOf(uid);
+  if(!await hsConfirm(`Swap ${g} for ${u}?\n\n${u} takes over ${g}'s games, scores${isSweep() ? ', teams' : ''} and payments, and ${g} (the guest) is taken out.`, { ok: 'Swap' })) return;
+  const { error } = await sb.rpc('tournament_guest_claim', { p_guest: gid, p_user: uid });
+  if(error){ setStatus('g-status', errText(error), true); return; }
+  closeSheet(); toast(`${u} has taken over ${g}'s place.`);
+  await loadT();
+}
 async function removeGuest(id){
   const name = nameOf(id);
-  if(!await hsConfirm(`Take ${name} out of the sweepstake?
+  if(!await hsConfirm(isSweep() ? `Take ${name} out of the sweepstake?
 
-Their teams go back undrawn, and what they've paid is taken off the record.`, { ok: 'Take out', danger: true })) return;
+Their teams go back undrawn, and what they've paid is taken off the record.` : `Take ${name} out of the league?
+
+Their games still to play are taken off, and what they've paid is taken off the record. Agreed scores stay in the table.`, { ok: 'Take out', danger: true })) return;
   const { error } = await sb.from('tournament_guests').delete().eq('id', id);
   if(error){ toast(errText(error), true); return; }
   closeSheet(); toast(`${name} is out.`);
@@ -1657,12 +1761,222 @@ async function leave(){
   await toList();
 }
 async function makeFixtures(){
-  if(matches.length && !await hsConfirm('Make the fixtures again?\n\nThe ones there now are replaced, in a new random order.', { ok: 'Make them again' })) return;
+  const keep = matches.some(m => m.status !== 'to_play' || m.imported);
+  if(matches.length && !await hsConfirm(keep ? 'Make the rest again?\n\nGames played (or brought in) stay. The ones still to play are worked out again, from this ' + weekWord().toLowerCase() + ' on.' : 'Make the fixtures again?\n\nThe ones there now are replaced, in a new random order.', { ok: keep ? 'Make the rest' : 'Make them again' })) return;
   const { data, error } = await sb.rpc('tournament_make_fixtures', { p_t: cur.id });
   if(error){ toast(errText(error), true); return; }
-  toast(`${plural(data, 'game')} made, starting ${fmtDate(cur.start_date)}.`);
+  toast(keep ? `${plural(data, 'game')} still to play, worked out.` : `${plural(data, 'game')} made, starting ${fmtDate(roundDate(cur, 1))}.`);
   curTab = 'games'; scrolledTo = null;
   await loadT();
+}
+
+// ---------- PUTTING IN FIXTURES / BRINGING IN GAMES ----------
+// mode 'me': the organiser's own fixtures (every game, in every round).
+// mode 'bring': games already played (and any already arranged) in a league
+// Homestead makes the fixtures for; it makes the rest after.
+let fx = null, fxKey = 0;
+function fxRow(round, m){
+  return { key: ++fxKey, round, id: m && m.id, home: m ? m.home_id : '', away: m ? m.away_id : '',
+    hs: m && m.home_score != null ? String(m.home_score) : '', as: m && m.away_score != null ? String(m.away_score) : '',
+    locked: !!m && m.status !== 'to_play', status: m && m.status };
+}
+function openFixtures(mode){
+  const shown = mode === 'me' ? matches : matches.filter(m => m.status !== 'to_play' || m.imported);
+  fx = { mode, rows: shown.slice().sort((a, b) => a.round - b.round).map(m => fxRow(m.round, m)), rounds: [] };
+  fx.rounds = [...new Set(fx.rows.map(r => r.round))];
+  if(!fx.rounds.length){ fx.rounds = [1]; for(let i = 0; i < Math.max(1, Math.floor(players().length / 2)); i++) fx.rows.push(fxRow(1)); }
+  const w = weekWord().toLowerCase();
+  $('fx-title').textContent = mode === 'me' ? 'Fixtures' : 'Bring in games';
+  $('fx-intro').innerHTML = mode === 'me'
+    ? `Who plays who each ${w}. Put in a score for a game already played and it counts straight away. Nobody can be in two games in a ${w}${players().length % 2 ? ", and with an odd number of players one sits out each " + w : ', and everyone needs a game'}.`
+    : `The games already played, with their scores: they count straight away, without anyone agreeing them. Then Homestead makes the games still to play, from this ${w} on.${matches.some(m => m.status === 'to_play' && !m.imported) && !matches.some(m => m.status !== 'to_play' || m.imported) ? ` The fixtures it made already are made again around these.` : ''}`;
+  $('fx-paste').value = ''; $('fx-paste-out').innerHTML = ''; $('fx-paste-card').open = false;
+  setStatus('fx-status', '');
+  go('fx');
+  fxRender();
+}
+async function closeFixtures(){
+  if(fx && fx.dirty && !await hsConfirm('Leave without saving?', { ok: 'Leave', danger: true })) return;
+  fx = null; go('t'); render();
+}
+function fxOptions(sel){
+  const ps = players().slice();
+  if(sel && !ps.some(p => p.user_id === sel)) ps.push({ user_id: sel, name: nameOf(sel) });
+  return `<option value="">Choose</option>` + ps.map(p => `<option value="${p.user_id}"${p.user_id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+function fxRender(){
+  const w = weekWord();
+  $('fx-rounds').innerHTML = fx.rounds.slice().sort((a, b) => a - b).map(n => {
+    const d = roundDate(cur, n), e = roundEnd(cur, n);
+    return `<div class="fx-week" id="fxw-${n}"><div class="week-head"><h3>${w} ${n}</h3><span>${e <= d ? fmtDate(d) : fmtDate(d).replace(/ \d{4}$/, '') + ' – ' + fmtDate(e)}</span></div>
+      ${fx.rows.filter(r => r.round === n).map(r => r.locked
+        ? `<div class="fx-row locked"><span>${esc(nameOf(r.home))}</span><b>${r.hs !== '' ? `${r.hs} – ${r.as}` : 'v'}</b><span class="r">${esc(nameOf(r.away))}</span><span class="pill ${r.status === 'confirmed' ? 'green' : 'gold'}">${r.status === 'confirmed' ? 'Agreed' : 'Waiting'}</span></div>`
+        : `<div class="fx-row" id="fxr-${r.key}"><select aria-label="Home player" onchange="fxSet(${r.key}, 'home', this.value)">${fxOptions(r.home)}</select>
+          <input type="number" inputmode="numeric" min="0" max="99" placeholder="–" aria-label="Home score" value="${esc(r.hs)}" oninput="fxSet(${r.key}, 'hs', this.value)">
+          <span class="dash">–</span>
+          <input type="number" inputmode="numeric" min="0" max="99" placeholder="–" aria-label="Away score" value="${esc(r.as)}" oninput="fxSet(${r.key}, 'as', this.value)">
+          <select aria-label="Away player" onchange="fxSet(${r.key}, 'away', this.value)">${fxOptions(r.away)}</select>
+          <button class="x" aria-label="Take this game off" onclick="fxRemove(${r.key})">×</button></div>`).join('')}
+      <div id="fxm-${n}"></div>
+      <button class="link-btn" onclick="fxAddGame(${n})">+ Add a game</button></div>`;
+  }).join('');
+  fxCheck();
+}
+function fxSet(key, f, v){
+  const r = fx.rows.find(x => x.key === key); if(!r) return;
+  r[f] = v; fx.dirty = true; fxCheck();
+}
+function fxRemove(key){ fx.rows = fx.rows.filter(x => x.key !== key); fx.dirty = true; fxRender(); }
+function fxAddGame(n){ fx.rows.push(fxRow(n)); fxRender(); }
+function fxAddRound(){
+  const n = fx.rounds.length ? Math.max(...fx.rounds) + 1 : 1;
+  fx.rounds.push(n);
+  for(let i = 0; i < Math.max(1, Math.floor(players().length / 2)); i++) fx.rows.push(fxRow(n));
+  fxRender();
+  setTimeout(() => { const el = $('fxw-' + n); if(el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30);
+}
+// A row's own problem, if any (an empty row is fine: it's left out).
+const fxEmpty = r => !r.locked && !r.home && !r.away && r.hs === '' && r.as === '';
+function fxRowProblem(r){
+  if(r.locked || fxEmpty(r)) return '';
+  if(!r.home || !r.away) return 'Choose both players';
+  if(r.home === r.away) return `${nameOf(r.home)} can't play themselves`;
+  if((r.hs === '') !== (r.as === '')) return 'Put in both scores, or neither';
+  if(r.hs !== '') return scoreProblem(cur.best_of, parseInt(r.hs, 10), parseInt(r.as, 10));
+  return '';
+}
+// Checks each round: nobody twice, nobody missed out (own fixtures), rows
+// filled in properly. Save waits until there's nothing wrong.
+function fxCheck(){
+  const w = weekWord().toLowerCase();
+  let problems = 0;
+  const odd = players().length % 2;
+  fx.rounds.forEach(n => {
+    const rows = fx.rows.filter(r => r.round === n && !fxEmpty(r));
+    const msgs = [];
+    const count = {};
+    rows.forEach(r => [r.home, r.away].forEach(p => { if(p) count[p] = (count[p] || 0) + 1; }));
+    const twice = Object.keys(count).filter(p => count[p] > 1);
+    twice.forEach(p => { msgs.push(['bad', `${nameOf(p)} is in ${count[p]} games this ${w}`]); problems++; });
+    rows.forEach(r => {
+      const bad = fxRowProblem(r) || (twice.includes(r.home) || twice.includes(r.away) ? ' ' : '');
+      const el = $('fxr-' + r.key); if(el) el.classList.toggle('bad', !!bad);
+      if(bad.trim()){ msgs.push(['bad', `${nameOf(r.home) !== 'Former player' && r.home ? nameOf(r.home) : '?'} v ${r.away ? nameOf(r.away) : '?'}: ${bad}`]); problems++; }
+    });
+    fx.rows.filter(r => r.round === n && fxEmpty(r)).forEach(r => { const el = $('fxr-' + r.key); if(el) el.classList.remove('bad'); });
+    if(rows.length){
+      const off = players().filter(p => !count[p.user_id]).map(p => p.name);
+      if(off.length > odd && fx.mode === 'me'){ msgs.push(['bad', `No game this ${w}: ${off.join(', ')}`]); problems++; }
+      else if(off.length > odd) msgs.push(['off', `No game this ${w}: ${off.join(', ')}. Homestead fits their games in later.`]);
+      else if(off.length) msgs.push(['off', `Sitting out: ${off.join(', ')}`]);
+    }
+    const box = $('fxm-' + n);
+    if(box) box.innerHTML = msgs.map(([c, t]) => `<p class="fx-msg ${c}">${esc(t)}</p>`).join('');
+  });
+  const games = fx.rows.filter(r => !fxEmpty(r)).length;
+  $('fx-summary').innerHTML = problems ? `<p class="fx-msg bad">${problems === 1 ? '1 thing to sort out' : problems + ' things to sort out'} before it can be saved (in red above).</p>` : '';
+  $('fx-save').disabled = !!problems;
+  $('fx-save').textContent = fx.mode === 'me' ? `Save ${plural(games, 'game')}` : `Bring in ${plural(fx.rows.filter(r => !fxEmpty(r) && !r.locked).length, 'game')}`;
+  return problems;
+}
+async function saveFixtures(){
+  if(fxCheck()) return;
+  const mine = fx.mode === 'me';
+  const rows = fx.rows.filter(r => !fxEmpty(r) && (mine || !r.locked));
+  if(!mine && !rows.length){ setStatus('fx-status', 'Add a game first.', true); return; }
+  if(mine && !rows.length && matches.length && !await hsConfirm('Take off all the games still to play?', { ok: 'Take them off', danger: true })) return;
+  const games = rows.map(r => {
+    const g = { round: r.round, home: r.home, away: r.away };
+    if(r.id) g.id = r.id;
+    if(r.hs !== '' && !r.locked){ g.home_score = parseInt(r.hs, 10); g.away_score = parseInt(r.as, 10); }
+    return g;
+  });
+  $('fx-save').disabled = true; setStatus('fx-status', 'Saving…');
+  const { data, error } = await sb.rpc('tournament_import', { p_t: cur.id, p_games: games, p_replace: mine });
+  if(error){ $('fx-save').disabled = false; setStatus('fx-status', errText(error), true); return; }
+  let msg = mine ? `Saved: ${plural(data, 'game')}.` : `${plural(data, 'game')} brought in.`;
+  if(!mine){
+    const made = await sb.rpc('tournament_make_fixtures', { p_t: cur.id });
+    if(!made.error) msg += made.data ? ` Homestead made the ${plural(made.data, 'game')} still to play.` : ' Nothing more to play.';
+  }
+  setStatus('fx-status', '');
+  fx = null; curTab = 'games'; scrolledTo = null;
+  go('t'); await loadT();
+  toast(msg);
+}
+// Paste: one game a line. Names are matched to the players; anyone not
+// found can be added as a guest.
+const FX_HEAD_WORDS = /^(v|vs|week|wk|round|rd|home|away|score|scores|result|results|player|players|date|fixture|fixtures|game|games|legs|frames|p1|p2|beat|bt|and)$/i;
+function fxNameKeys(){
+  const ps = players(), keys = [];
+  ps.forEach(p => {
+    keys.push({ k: p.name.toLowerCase(), id: p.user_id });
+    const first = p.name.split(/\s+/)[0].toLowerCase();
+    if(first !== p.name.toLowerCase() && ps.filter(x => x.name.split(/\s+/)[0].toLowerCase() === first).length === 1) keys.push({ k: first, id: p.user_id });
+    if(p.username) keys.push({ k: p.username.toLowerCase(), id: p.user_id });
+  });
+  return keys.sort((a, b) => b.k.length - a.k.length);
+}
+function fxParse(text){
+  const keys = fxNameKeys(), out = [], unknown = new Set();
+  let round = null, skipped = 0;
+  text.split(/\r?\n/).forEach(line => {
+    let t = line.trim();
+    if(!t) return;
+    const head = t.match(/^(?:week|wk|round|rd|gameweek|gw|matchday)\.?\s*(\d+)\b[\s:.\-–,\t]*/i);
+    if(head){ round = parseInt(head[1], 10); t = t.slice(head[0].length).trim(); if(!t) return; }
+    let rest = ' ' + t.toLowerCase() + ' ';
+    const found = [];
+    keys.forEach(({ k, id }) => {
+      if(found.length >= 2) return;
+      const i = rest.search(new RegExp('(?<![a-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])'));
+      if(i < 0 || found.some(f => f.id === id)) return;
+      found.push({ id, at: i });
+      rest = rest.slice(0, i) + '\u0001'.repeat(k.length) + rest.slice(i + k.length);
+    });
+    found.sort((a, b) => a.at - b.at);
+    const words = rest.replace(/\u0001+/g, '|').split(/[|\t,;:\d\-–]+|\s+v(?:s)?\.?\s+|\s{2,}/i)
+      .map(x => x.trim()).filter(x => /[a-z]/i.test(x) && !x.split(/\s+/).every(y => FX_HEAD_WORDS.test(y)));
+    if(found.length < 2){
+      if(words.length) words.slice(0, 2 - found.length).forEach(x => unknown.add(t.slice(rest.indexOf(x) - 1, rest.indexOf(x) - 1 + x.length) || x));
+      else skipped++;
+      return;
+    }
+    const nums = [...rest.matchAll(/\d+/g)].map(m => ({ v: parseInt(m[0], 10), at: m.index }));
+    const before = nums.filter(n => n.at < found[0].at), after = nums.filter(n => n.at > found[0].at);
+    const r = before.length ? before[0].v : round || 1;
+    const g = { round: r, home: found[0].id, away: found[1].id, hs: '', as: '' };
+    if(after.length >= 2){ g.hs = String(after[0].v); g.as = String(after[1].v); }
+    out.push(g);
+  });
+  return { games: out, unknown: [...unknown], skipped };
+}
+async function fxPaste(addUnknown){
+  const text = $('fx-paste').value;
+  if(!text.trim()){ $('fx-paste-out').innerHTML = '<p class="fx-msg bad">Paste the games in first.</p>'; return; }
+  let p = fxParse(text);
+  if(addUnknown && p.unknown.length){
+    const { error } = await sb.from('tournament_guests').insert(p.unknown.map(name => ({ tournament_id: cur.id, name: name.slice(0, 40) })));
+    if(error){ $('fx-paste-out').innerHTML = `<p class="fx-msg bad">${esc(errText(error))}</p>`; return; }
+    await loadT(); go('fx');
+    p = fxParse(text);
+  }
+  if(p.unknown.length){
+    $('fx-paste-out').innerHTML = `<p class="fx-msg bad">Not in the tournament: ${esc(p.unknown.join(', '))}.</p>
+      <p class="note" style="margin:0 0 8px;">Check the spelling matches their name in People, or add them as guests (people playing without the app).</p>
+      <button class="btn small ghost" onclick="fxPaste(true)">Add ${p.unknown.length === 1 ? 'them' : `all ${p.unknown.length}`} as guests</button>`;
+    return;
+  }
+  if(!p.games.length){ $('fx-paste-out').innerHTML = "<p class=\"fx-msg bad\">Couldn't find any games in that. Each line needs two players' names.</p>"; return; }
+  // Rounds it fills start afresh (their empty rows go).
+  const rs = [...new Set(p.games.map(g => g.round))];
+  fx.rows = fx.rows.filter(r => !(rs.includes(r.round) && fxEmpty(r)));
+  p.games.forEach(g => { const r = fxRow(g.round); Object.assign(r, g); fx.rows.push(r); });
+  fx.rounds = [...new Set(fx.rounds.concat(rs))].filter(n => fx.rows.some(r => r.round === n));
+  fx.dirty = true;
+  $('fx-paste-out').innerHTML = `<p class="fx-msg off">Filled in ${plural(p.games.length, 'game')}${p.skipped ? ` (${plural(p.skipped, 'line')} skipped)` : ''}. Check them below.</p>`;
+  $('fx-paste-card').open = false;
+  fxRender();
 }
 
 // ---------- NEW OR EDIT ----------
@@ -1690,8 +2004,12 @@ function editTournament(id){
   $('f-per').value = t.fee_per;
   modeChanged();
   $('f-start').value = t.start_date;
-  $('f-gap').value = String(t.days_between);
-  if(!$('f-gap').value){ $('f-gap').insertAdjacentHTML('beforeend', `<option value="${t.days_between}">${t.days_between} days</option>`); $('f-gap').value = String(t.days_between); }
+  playDays = hasDays(t) ? t.play_days.slice() : [];
+  $('f-gap').value = playDays.length ? (playDays.length === 2 ? 'w2' : playDays.length === 3 ? 'w3' : 'wn') : 'd' + t.days_between;
+  if(playDays.length && !$('f-gap').value){ $('f-gap').insertAdjacentHTML('beforeend', `<option value="wn">On set days</option>`); $('f-gap').value = 'wn'; }
+  if(!$('f-gap').value){ $('f-gap').insertAdjacentHTML('beforeend', `<option value="d${t.days_between}">Every ${t.days_between} days</option>`); $('f-gap').value = 'd' + t.days_between; }
+  setFxBy(t.fixtures_by || 'app');
+  drawDays();
   $('f-rounds').value = String(t.rounds);
   $('f-win').value = t.win_points;
   $('f-draw').value = t.draw_points;
@@ -1712,6 +2030,44 @@ function nextMonday(){
   d.setDate(d.getDate() + (day === 1 ? 0 : (8 - day) % 7));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+// Who makes the fixtures: Homestead, or the organiser.
+function setFxBy(b){
+  fxBy = b;
+  document.querySelectorAll('.fx-by').forEach(x => x.classList.toggle('on', x.dataset.by === b));
+  $('f-rounds-field').hidden = b === 'me';
+  $('f-rounds-note').hidden = b === 'me';
+  formHints();
+}
+// How often: "d7" every 7 days, "w2" twice a week on the days picked.
+function formFreq(){
+  const v = $('f-gap').value;
+  if(v[0] === 'd') return { days_between: parseInt(v.slice(1), 10), play_days: null };
+  return { days_between: 7, play_days: playDays.slice().sort((a, b) => a - b) };
+}
+function startDow(){ const s = $('f-start').value; return s ? (new Date(s + 'T00:00:00Z').getUTCDay() + 6) % 7 + 1 : 1; }
+function gapChanged(){
+  const v = $('f-gap').value, want = v === 'w2' ? 2 : v === 'w3' ? 3 : 0;
+  if(want && playDays.length !== want){
+    const d = startDow();
+    playDays = (want === 2 ? [0, 3] : [0, 2, 4]).map(o => (d - 1 + o) % 7 + 1);
+  }
+  if(!want && v !== 'wn') playDays = [];
+  drawDays(); formHints();
+}
+function startChanged(){ formHints(); drawDays(); }
+function drawDays(){
+  const v = $('f-gap').value, on = v[0] === 'w';
+  $('f-days-field').hidden = !on;
+  $('f-days').innerHTML = on ? DAY_NAMES.map((n, i) => `<button type="button" class="chip${playDays.includes(i + 1) ? ' on' : ''}" onclick="toggleDay(${i + 1})">${n.slice(0, 3)}</button>`).join('') : '';
+}
+function toggleDay(d){
+  const v = $('f-gap').value, want = v === 'w2' ? 2 : v === 'w3' ? 3 : 7;
+  if(playDays.includes(d)) playDays = playDays.filter(x => x !== d);
+  else if(playDays.length < want) playDays.push(d);
+  else { playDays.shift(); playDays.push(d); }
+  drawDays(); formHints();
+}
+
 // League or sweepstake (chosen when it's made).
 function setFormat(f, keep){
   fmt = f;
@@ -1796,8 +2152,15 @@ function formHints(){
     : per === 'week' ? `Each player pays ${money(fee)} for every week (or round) of games.`
     : per === 'team' ? `Each person pays ${money(fee)} for every team they get in the draw.`
     : `Each player pays ${money(fee)} once, to enter.`;
-  const gap = parseInt($('f-gap').value, 10);
-  $('f-gap-note').textContent = `Each player has one game ${gap === 7 ? 'a week' : gap === 14 ? 'every 2 weeks' : gap === 1 ? 'a day' : `every ${gap} days`}, played any time ${gap === 7 ? 'that week' : gap === 14 ? 'in those 2 weeks' : gap === 1 ? 'that day' : `in those ${gap} days`}. Change the dates later and the games move with them.`;
+  const f = formFreq();
+  const start = $('f-start').value;
+  const first = start ? roundDate({ start_date: start, ...f }, 1) : '';
+  $('f-gap-note').textContent = hasDays(f)
+    ? (f.play_days.length < ($('f-gap').value === 'w3' ? 3 : 2) ? `Pick ${$('f-gap').value === 'w3' ? 3 : 2} days.` : `Each player has a game on ${dayList(f.play_days)}${first ? `, starting ${fmtDate(first)}` : ''}. Change the dates later and the games move with them.`)
+    : `Each player has ${howOften(f)}, played any time ${f.days_between === 7 ? 'that week' : f.days_between === 1 ? 'that day' : f.days_between % 7 === 0 ? `in those ${f.days_between / 7} weeks` : `in those ${f.days_between} days`}. Change the dates later and the games move with them.`;
+  $('f-by-note').textContent = fxBy === 'me'
+    ? "Once everyone's joined, put in who plays who each round (or paste it from a spreadsheet). Homestead checks nobody's in two games in a round and nobody's missed out."
+    : "Once everyone's joined, Homestead makes them: everyone plays everyone, one game each round. With an odd number of players, one sits out each time. Already started? You can bring in the games already played.";
   const rounds = parseInt($('f-rounds').value, 10);
   $('f-rounds-note').textContent = rounds === 1 ? 'Everyone plays each other once. With 6 players, that\'s 5 games each.'
     : `Everyone plays each other ${rounds === 2 ? 'twice (home and away)' : rounds + ' times'}. With 6 players, that's ${5 * rounds} games each.`;
@@ -1830,7 +2193,7 @@ async function saveTournament(){
   const row = {
     name, sport, best_of: best, unit: $('f-unit').value,
     fee, fee_per: fee > 0 ? $('f-per').value : 'none',
-    start_date: $('f-start').value, days_between: parseInt($('f-gap').value, 10), rounds: parseInt($('f-rounds').value, 10),
+    start_date: $('f-start').value, days_between: formFreq().days_between, rounds: parseInt($('f-rounds').value, 10),
     win_points: Math.max(0, Math.min(10, parseInt($('f-win').value, 10) || 0)),
     draw_points: best % 2 ? 0 : Math.max(0, Math.min(10, parseInt($('f-draw').value, 10) || 0)),
     note: $('f-note').value.trim() || null
@@ -1840,6 +2203,13 @@ async function saveTournament(){
   const unitPts = Math.max(0, Math.min(5, parseInt($('f-upts').value, 10) || 0));
   if(lossPts || (editing && editing.loss_points)) row.loss_points = lossPts;
   if(unitPts || (editing && editing.unit_points)) row.unit_points = unitPts;
+  const freq = formFreq();
+  if(freq.play_days){
+    const want = $('f-gap').value === 'w2' ? 2 : $('f-gap').value === 'w3' ? 3 : 1;
+    if(freq.play_days.length < want){ setStatus('f-status', `Pick the ${want} days games are on.`, true); return; }
+  }
+  if(freq.play_days || (editing && hasDays(editing))) row.play_days = freq.play_days;
+  if(fxBy === 'me' || (editing && editing.fixtures_by)) row.fixtures_by = fxBy;
   const rules = $('f-rules').value.trim();
   if(rules || (editing && editing.rules)) row.rules = rules || null;   // works before the rules SQL is run, if left empty
   if(!addPayout(row)) return;
