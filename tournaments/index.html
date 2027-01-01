@@ -601,6 +601,7 @@ let cur = null, people = [], matches = [], payments = [], teams = [], guests = [
 let fmt = 'league', drawView = 'people';
 let curTab = 'games', gameFilter = 'all', scrolledTo = null;
 let editing = null, friends = null, joinCode = null, picked = null;
+let myInvites = [], invited = [];   // invites to you; who the open tournament's organiser has invited
 
 // ---------- HELPERS ----------
 const $ = id => document.getElementById(id);
@@ -710,14 +711,16 @@ async function start(){
   else go('list');
 }
 async function loadAll(){
-  const [t, mem, mat, tms, gst] = await Promise.all([
+  const [t, mem, mat, tms, gst, inv] = await Promise.all([
     sb.from('tournaments').select('*'),
     sb.from('tournament_members').select('tournament_id,user_id,plays,treasurer'),
     sb.from('tournament_matches').select('*'),
     sb.from('tournament_teams').select('*'),   // none until sweepstakes are set up
-    sb.from('tournament_guests').select('id,tournament_id,plays')
+    sb.from('tournament_guests').select('id,tournament_id,plays'),
+    sb.rpc('homestead_invites_mine')
   ]);
   if(t.error) toast(errText(t.error), true);
+  if(!inv.error) myInvites = (inv.data || []).filter(i => i.app === 'tournament');
   tours = t.data || [];
   allMembers = mem.data || [];
   allMatches = mat.data || [];
@@ -731,14 +734,28 @@ const iAgreed = m => m.home_id === user.id ? homeOk(m) : m.away_id === user.id ?
 // Players still to agree a score.
 const toAgreeBy = m => [!homeOk(m) && m.home_id, !awayOk(m) && m.away_id].filter(Boolean);
 function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && !iAgreed(m)); }
+function invitesHtml(){
+  return myInvites.map(i => `<div class="ask"><p><b>${esc(i.from)}</b> wants to add you to <b>${esc(i.item)}</b>.</p>
+    <div class="btn-row"><button class="btn small" onclick="answerInvite('${i.id}', true)">Accept</button><button class="btn small ghost" onclick="answerInvite('${i.id}', false)">Decline</button></div></div>`).join('');
+}
+async function answerInvite(id, yes){
+  const i = myInvites.find(x => x.id === id);
+  if(!i) return;
+  if(!yes && !await hsConfirm(`Decline ${i.from}'s invite to ${i.item}? They won't be told, and they can invite you again.`, { ok: 'Decline', cancel: 'Keep it', danger: true })) return;
+  const { error } = await sb.rpc('homestead_invite_answer', { p_id: id, p_accept: yes });
+  if(error){ toast(errText(error), true); }
+  else toast(yes ? `You're in ${i.item}.` : 'Declined.');
+  await loadAll(); renderList();
+  if(!error && yes && i.item_id) openT(i.item_id);
+}
 function renderList(){
   const box = $('t-list');
   if(!tours.length){
-    box.innerHTML = `<div class="empty">No tournaments yet. Start one for darts, pool or anything else, then send the invite link to everyone playing.<br><br>Been sent an invite link? Open it to join.</div>`;
+    box.innerHTML = invitesHtml() + `<div class="empty">No tournaments yet. Start one for darts, pool or anything else, then send the invite link to everyone playing.<br><br>Been sent an invite link? Open it to join.</div>`;
     return;
   }
   const today = todayStr();
-  box.innerHTML = [...tours].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(t => {
+  box.innerHTML = invitesHtml() + [...tours].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(t => {
     const ms = allMatches.filter(m => m.tournament_id === t.id);
     const players = allMembers.filter(m => m.tournament_id === t.id && m.plays).length + allGuests.filter(g => g.tournament_id === t.id && g.plays).length;
     const rs = roundsOf(ms), cr = currentRound(ms);
@@ -808,15 +825,17 @@ async function openT(id, keepTab){
 async function loadT(){
   if(!cur) return;
   const id = cur.id;
-  const [t, p, m, pay, tms, gst] = await Promise.all([
+  const [t, p, m, pay, tms, gst, inv] = await Promise.all([
     sb.from('tournaments').select('*').eq('id', id),
     sb.rpc('tournament_people', { p_t: id }),
     sb.from('tournament_matches').select('*').eq('tournament_id', id),
     sb.from('tournament_payments').select('*').eq('tournament_id', id),
     isSweep() ? sb.from('tournament_teams').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] }),
-    isSweep() ? sb.from('tournament_guests').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] })
+    isSweep() ? sb.from('tournament_guests').select('*').eq('tournament_id', id) : Promise.resolve({ data: [] }),
+    cur.owner_id === user.id ? sb.rpc('tournament_invited', { p_t: id }) : Promise.resolve({ data: [] })
   ]);
   if(!cur || cur.id !== id) return;
+  invited = inv.error ? [] : (inv.data || []);
   if(t.data && !t.data.length){ toast("You're not in this tournament any more."); await toList(); return; }
   if(t.data && t.data[0]){ cur = t.data[0]; tours = tours.map(x => x.id === id ? cur : x); }
   if(!gst.error) guests = gst.data || [];
@@ -1382,10 +1401,13 @@ async function renderFriendChips(){
   const box = $('friend-chips');
   if(!box) return;
   const inIt = new Set(people.map(p => p.username).filter(Boolean));
+  const inv = new Map(invited.filter(i => i.username).map(i => [i.username, i]));
   box.innerHTML = friends.length
-    ? '<div class="note">Or add a Homestead friend:</div><div class="chips">' + friends.map(f => {
+    ? '<div class="note">Or invite a Homestead friend (they accept it first):</div><div class="chips">' + friends.map(f => {
         const on = f.username && inIt.has(f.username);
-        return `<button class="chip${on ? ' on' : ''}" ${on ? 'disabled' : `onclick="addFriend('${f.id}', this)"`}>${on ? '✓ ' : '+ '}${esc(f.display_name || f.username)}</button>`;
+        const i = !on && f.username && inv.get(f.username);
+        return i ? `<button class="chip" onclick="cancelInvite('${i.id}')">Invited · ${esc(f.display_name || f.username)} ✕</button>`
+          : `<button class="chip${on ? ' on' : ''}" ${on ? 'disabled' : `onclick="addFriend('${f.id}', this)"`}>${on ? '✓ ' : '+ '}${esc(f.display_name || f.username)}</button>`;
       }).join('') + '</div>'
     : '<div class="note">Add people as friends in Home → Friends, and you can add them here with one tap.</div>';
 }
@@ -1393,7 +1415,16 @@ async function addFriend(fid, el){
   el.disabled = true;
   const { error } = await sb.rpc('tournament_add_friend', { p_t: cur.id, p_friendship: fid });
   if(error){ el.disabled = false; toast(errText(error), true); return; }
-  toast('Added.');
+  const f = (friends || []).find(x => x.id === fid);
+  toast(`Invite sent. ${f ? (f.display_name || f.username) : 'They'} will be added once they accept.`);
+  await loadT();
+}
+async function cancelInvite(id){
+  const i = invited.find(x => x.id === id);
+  if(!await hsConfirm(`Take back the invite to ${i ? i.name : 'them'}?`, { ok: 'Take it back', cancel: 'Keep it' })) return;
+  const { error } = await sb.rpc('homestead_invite_cancel', { p_id: id });
+  if(error){ toast(errText(error), true); return; }
+  toast('Invite taken back.');
   await loadT();
 }
 async function shareLink(){

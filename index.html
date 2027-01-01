@@ -50,6 +50,11 @@
   .pill{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;color:var(--text);font:inherit;font-weight:700;font-size:13.5px;padding:7px 12px;cursor:pointer;}
   .pill.go{background:var(--accent);color:#170B33;border-color:var(--accent);}
   .pill.quiet{color:var(--dim);}
+  .invites-card{margin-bottom:16px;}
+  .friend.inv .who strong{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;line-height:1.35;}
+  .invites-card h3{margin:0 0 4px;}
+  .shared-tag{font-size:11px;font-weight:800;color:var(--dim);border:1px solid var(--border);border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap;}
+  .share-wait{font-size:12px;color:var(--dim);margin:-4px 0 8px;}
   .add-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
   .add-row input{margin-top:0;flex:1;min-width:0;}
   .add-row .btn{margin-top:0;width:auto;flex:0 0 auto;}
@@ -358,6 +363,7 @@
     <button class="sync" id="sync" onclick="syncTapped()" hidden><i></i><span id="sync-text"></span></button>
   </div>
   <h1 id="greeting">Hello</h1>
+  <div class="card invites-card" id="home-invites" hidden></div>
 
   <div class="grid">
     <a class="app" data-app="keeper" href="https://keeper.williamsadmin.co.uk/">
@@ -462,7 +468,7 @@
   <div class="card setup-card" id="setup-friends" hidden>
     <span class="step">Welcome · Step 2 of 3</span>
     <h3>Add your family</h3>
-    <p>Choose a username below, then add family and friends by theirs. Then tap Share next to a friend to share your smallholding in Keeper, a car in Fuel, an Occasions list or a wishlist with them.</p>
+    <p>Choose a username below, then add family and friends by theirs. Then tap Share next to a friend to share your smallholding in Keeper, a car in Fuel, an Occasions list or a wishlist with them. They accept it first.</p>
     <button class="btn ghost" id="setup-friends-btn" onclick="setupFaqs()" style="margin-top:12px;">Skip for now</button>
   </div>
   <div class="card" id="friends-out" hidden>
@@ -528,7 +534,7 @@
   <section id="faqs">
     <h2>FAQs</h2>
     <div class="card">
-      <div id="faq-list"><details class="faq-group"><summary class="faq-head">Getting started<small>4 questions</small></summary><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists, Tournaments and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details></details><details class="faq-group"><summary class="faq-head">Sharing and privacy<small>2 questions</small></summary><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then tap Share next to a friend and tick what they can see: your smallholding in Keeper (to view or to edit), a car in Fuel, an Occasions list or a wishlist. You can only share with friends, only they can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Your information isn't end-to-end encrypted, so whoever runs Homestead could technically get to it, but we only look when we need to (to help you, fix a fault, or if the law requires it). Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></details><details class="faq-group"><summary class="faq-head">Notifications, widgets and calendar<small>5 questions</small></summary><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>What does Time Sensitive do?</summary><p>It makes Homestead's notifications harder to miss. Turn it on in Account → Notifications. On iPhone they then come through Focus and Do Not Disturb, and stay near the top of your notifications for a while. On Android they're sent as the highest priority and shown in full on the lock screen. It's off unless you turn it on. If it doesn't seem to work on an iPhone, open Settings → Homestead → Notifications and check Time Sensitive Notifications is on.</p></details><details class="faq"><summary>When do the notifications come?</summary><p>Two summaries a day: the morning one at the time you choose (7:30am unless you change it), with what's due today, anything overdue, tasks just moved up to ASAP and occasions coming up; and the evening one (7pm unless you change it), with what's due tomorrow and today's eggs. The others are on their own: To Do reminders, when a task starts and when its deadline arrives, at their times, or at your all-day time (9am unless you change it) if they don't have one; and Tournaments, with a weekly round-up at your morning time (results, the table and your next game, or for a sweepstake who's out and what's coming up), plus a note straight away when there's a score for you to agree or a sweepstake has a winner. They're all on to start with. In Account → Notifications you can change the times, choose what goes in each summary and turn anything off.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details></details><details class="faq-group" data-for="keeper"><summary class="faq-head">Keeper<small>3 questions</small></summary><details class="faq"><summary>How do I log today's eggs?</summary><p>Open Keeper and add the day's count. Keeper adds up your weekly totals and averages, and the egg count shows on Home and in the widget.</p></details><details class="faq"><summary>What's a withdrawal date?</summary><p>When you record a treatment, add its withdrawal period in days. Keeper shows the date it ends, so you know when eggs or meat can be used again, and the date also shows in your calendar if you've added it.</p></details><details class="faq"><summary>Can my family help with the smallholding?</summary><p>Yes. Share your smallholding with a friend from Keeper, and you'll both see and update the same animals, eggs and sales.</p></details></details><details class="faq-group" data-for="fuel"><summary class="faq-head">Fuel<small>2 questions</small></summary><details class="faq"><summary>How is MPG worked out?</summary><p>Between full tanks. Fill up to full and log it, and the next time you fill up to full, Fuel works out the MPG for the miles in between. A top-up that isn't full is fine: its litres are counted towards the MPG at your next full tank.</p></details><details class="faq"><summary>Can I share a car?</summary><p>Yes. Share a car with a friend from Fuel and you can both log fill-ups, so the costs and MPG include everyone's.</p></details></details><details class="faq-group" data-for="todo"><summary class="faq-head">To Do<small>2 questions</small></summary><details class="faq"><summary>Why did a task move up the list?</summary><p>Its deadline is getting closer. As a deadline approaches, To Do moves a task up a priority at a time, so the urgent things are at the top. It never goes below the priority you gave it. You can change when it moves up in Categories → Deadlines.</p></details><details class="faq"><summary>How do repeating tasks work?</summary><p>Choose how often it repeats when you add the task, such as every week for bin day. When you tick it off, the next one is added with the next due date.</p></details></details><details class="faq-group" data-for="gift"><summary class="faq-head">Occasions<small>3 questions</small></summary><details class="faq"><summary>Can a list be for just one person?</summary><p>Yes. When you make a list, choose One person, for something like Mum's birthday. It opens straight on the presents, with one budget and the wrapped and delivered ticks. For Christmas or anything with several people, choose Several people and add each one.</p></details><details class="faq"><summary>How do budgets work?</summary><p>Give each person on a list a budget, and Occasions shows how much is left as you add presents. Mark each present as bought, wrapped and delivered to keep track.</p></details><details class="faq"><summary>How do we avoid buying the same present?</summary><p>Share the list with a friend from Occasions. You'll both see what's been bought, so nobody doubles up.</p></details></details><details class="faq-group" data-for="wishlist"><summary class="faq-head">Wishlists<small>3 questions</small></summary><details class="faq"><summary>Do people need an account to see my wishlist?</summary><p>No. Send the link to anyone. They can reserve something as a guest with their name, or log in. You can also send a wishlist straight to your Homestead friends.</p></details><details class="faq"><summary>Will I see what people have reserved?</summary><p>Not unless you choose to. Keep it a surprise is on to start with, so you won't see what's been reserved or by whom. Turn it off on the list if you'd rather know.</p></details><details class="faq"><summary>How do I add something from a shop?</summary><p>Paste the link and tap Fill in. The name, price and picture fill themselves in when the shop allows it. Some shops block this, so you can type them in instead.</p></details></details><details class="faq-group" data-for="tournaments"><summary class="faq-head">Tournaments<small>5 questions</small></summary><details class="faq"><summary>How do I start a league?</summary><p>Open Tournaments and tap New tournament. Choose the sport, best of how many legs (or frames, sets or games) and what each player pays, then send the invite link to everyone playing. When they've all joined, tap Make the fixtures in People: everyone plays everyone, one game a week.</p></details><details class="faq"><summary>How are scores put in?</summary><p>After a game, either player puts in the score, and the other is asked to agree it. Only agreed scores count in the table. If it's wrong, they can say so or put in the right one, and the organiser can sort out anything you can't agree on.</p></details><details class="faq"><summary>How do I keep track of who's paid?</summary><p>The organiser makes someone the treasurer in People. In Payments, the treasurer taps each box to tick it off when someone pays, and everyone in the tournament can see who has and hasn't paid. Homestead doesn't take or hold any money: it's just the record.</p></details><details class="faq"><summary>How are the prizes worked out?</summary><p>When you set it up, choose who wins money: the winner, the top 2 or 3, the top however many, or everyone by where they finish. Each place gets a percentage of the pot, a set amount (their money back, say), or a share of what's left once the others are paid. The pot is everything everyone pays over the whole tournament, and the Prizes card (in Table, or Draw for a sweepstake) shows who's in line for what as it goes. Homestead doesn't hold or pay out any money: it's just the sums.</p></details><details class="faq"><summary>Can I run a sweepstake, say for the World Cup?</summary><p>Yes. Tap New tournament, choose Sweepstake and list the teams. When everyone has joined, the organiser does the draw, which shares the teams out at random. With more teams than people, either every team is shared out (some people may get one more) or everyone gets the same number. As teams go out, the organiser or treasurer marks them out, and the winner, so everyone can see who's still in. Money can be per person or per team. Someone who doesn't use the app, like a grandparent, can still be in it: the organiser adds them by name in People, and looks after their teams for them.</p></details></details></div>
+      <div id="faq-list"><details class="faq-group"><summary class="faq-head">Getting started<small>4 questions</small></summary><details class="faq"><summary>Is Homestead free?</summary><p>Yes, for everyone, with no adverts and no tracking, and it's staying that way. It does cost money to run (the servers, Apple's developer fee and the tools it's built with), so two things help cover it: an optional one-off tip in Account → Support Homestead, and a small commission some shops pay when someone buys through a link on a wishlist. That costs the buyer nothing extra. Tips don't unlock anything: everyone gets everything.</p></details><details class="faq"><summary>Do I need a separate login for each app?</summary><p>No. Keeper, Fuel, To Do, Occasions, Wishlists, Tournaments and Home all use the same account, so one email and password logs you into all of them. To change your password, open Home → Account → Login and account → Change password, and it changes for every app. Forgotten it? Tap "Forgot password?" on any app's login screen. In the iPhone app, logging in or out once does it for every part.</p></details><details class="faq"><summary>Which apps should I turn on?</summary><p>Just the ones you'll use. You can change this any time in Account → Your apps. Turning an app off hides it from Home, widgets, notifications and your calendar, and nothing in it is deleted: turn it back on and it's all there.</p></details><details class="faq"><summary>How do I get the latest version?</summary><p>When there's a newer version, a purple Update available button appears at the top of Home. Tap it to get the update.</p></details></details><details class="faq-group"><summary class="faq-head">Sharing and privacy<small>2 questions</small></summary><details class="faq"><summary>How do I share with my family?</summary><p>In Friends, choose a username and add each other by username. Then tap Share next to a friend and tick what they can see: your smallholding in Keeper (to view or to edit), a car in Fuel, an Occasions list or a wishlist. They're asked to accept it first (it shows on their Home screen). You can only share with friends, only they can see it, and removing a friend stops everything shared between you.</p></details><details class="faq"><summary>Who can see my information?</summary><p>You, and the people you choose to share with. If you ask us for help, our admins can see your account details to sort it out. Your information isn't end-to-end encrypted, so whoever runs Homestead could technically get to it, but we only look when we need to (to help you, fix a fault, or if the law requires it). Nothing is sold or used for adverts. You can delete your account and everything in it at any time in Account → Login and account. The privacy policy has the details.</p></details></details><details class="faq-group"><summary class="faq-head">Notifications, widgets and calendar<small>5 questions</small></summary><details class="faq"><summary>How do I get reminders and widgets?</summary><p>They come with the Homestead phone app. Allow notifications when it asks, then choose which reminders you want in Account → Notifications. For a widget, press and hold an empty part of your phone's home screen, add a widget and pick Homestead.</p></details><details class="faq"><summary>What does Time Sensitive do?</summary><p>It makes Homestead's notifications harder to miss. Turn it on in Account → Notifications. On iPhone they then come through Focus and Do Not Disturb, and stay near the top of your notifications for a while. On Android they're sent as the highest priority and shown in full on the lock screen. It's off unless you turn it on. If it doesn't seem to work on an iPhone, open Settings → Homestead → Notifications and check Time Sensitive Notifications is on.</p></details><details class="faq"><summary>When do the notifications come?</summary><p>Two summaries a day: the morning one at the time you choose (7:30am unless you change it), with what's due today, anything overdue, tasks just moved up to ASAP and occasions coming up; and the evening one (7pm unless you change it), with what's due tomorrow and today's eggs. The others are on their own: To Do reminders, when a task starts and when its deadline arrives, at their times, or at your all-day time (9am unless you change it) if they don't have one; and Tournaments, with a weekly round-up at your morning time (results, the table and your next game, or for a sweepstake who's out and what's coming up), plus a note straight away when there's a score for you to agree or a sweepstake has a winner. They're all on to start with. In Account → Notifications you can change the times, choose what goes in each summary and turn anything off.</p></details><details class="faq"><summary>Can I see everything in my phone's calendar?</summary><p>Yes. In Account → Calendar, add it to your iPhone or Google calendar. To Do deadlines, occasions and Keeper withdrawal dates then show there, and keep themselves up to date.</p></details><details class="faq"><summary>Does it work without signal?</summary><p>Yes. What you've opened before is kept on your phone, and anything you add or change without signal is saved and sent when you're back online. The pill at the top of Home says "All saved", or how many changes are waiting.</p></details></details><details class="faq-group" data-for="keeper"><summary class="faq-head">Keeper<small>3 questions</small></summary><details class="faq"><summary>How do I log today's eggs?</summary><p>Open Keeper and add the day's count. Keeper adds up your weekly totals and averages, and the egg count shows on Home and in the widget.</p></details><details class="faq"><summary>What's a withdrawal date?</summary><p>When you record a treatment, add its withdrawal period in days. Keeper shows the date it ends, so you know when eggs or meat can be used again, and the date also shows in your calendar if you've added it.</p></details><details class="faq"><summary>Can my family help with the smallholding?</summary><p>Yes. Share your smallholding with a friend from Keeper, and you'll both see and update the same animals, eggs and sales.</p></details></details><details class="faq-group" data-for="fuel"><summary class="faq-head">Fuel<small>2 questions</small></summary><details class="faq"><summary>How is MPG worked out?</summary><p>Between full tanks. Fill up to full and log it, and the next time you fill up to full, Fuel works out the MPG for the miles in between. A top-up that isn't full is fine: its litres are counted towards the MPG at your next full tank.</p></details><details class="faq"><summary>Can I share a car?</summary><p>Yes. Share a car with a friend from Fuel and you can both log fill-ups, so the costs and MPG include everyone's.</p></details></details><details class="faq-group" data-for="todo"><summary class="faq-head">To Do<small>2 questions</small></summary><details class="faq"><summary>Why did a task move up the list?</summary><p>Its deadline is getting closer. As a deadline approaches, To Do moves a task up a priority at a time, so the urgent things are at the top. It never goes below the priority you gave it. You can change when it moves up in Categories → Deadlines.</p></details><details class="faq"><summary>How do repeating tasks work?</summary><p>Choose how often it repeats when you add the task, such as every week for bin day. When you tick it off, the next one is added with the next due date.</p></details></details><details class="faq-group" data-for="gift"><summary class="faq-head">Occasions<small>3 questions</small></summary><details class="faq"><summary>Can a list be for just one person?</summary><p>Yes. When you make a list, choose One person, for something like Mum's birthday. It opens straight on the presents, with one budget and the wrapped and delivered ticks. For Christmas or anything with several people, choose Several people and add each one.</p></details><details class="faq"><summary>How do budgets work?</summary><p>Give each person on a list a budget, and Occasions shows how much is left as you add presents. Mark each present as bought, wrapped and delivered to keep track.</p></details><details class="faq"><summary>How do we avoid buying the same present?</summary><p>Share the list with a friend from Occasions. You'll both see what's been bought, so nobody doubles up.</p></details></details><details class="faq-group" data-for="wishlist"><summary class="faq-head">Wishlists<small>3 questions</small></summary><details class="faq"><summary>Do people need an account to see my wishlist?</summary><p>No. Send the link to anyone. They can reserve something as a guest with their name, or log in. You can also send a wishlist straight to your Homestead friends.</p></details><details class="faq"><summary>Will I see what people have reserved?</summary><p>Not unless you choose to. Keep it a surprise is on to start with, so you won't see what's been reserved or by whom. Turn it off on the list if you'd rather know.</p></details><details class="faq"><summary>How do I add something from a shop?</summary><p>Paste the link and tap Fill in. The name, price and picture fill themselves in when the shop allows it. Some shops block this, so you can type them in instead.</p></details></details><details class="faq-group" data-for="tournaments"><summary class="faq-head">Tournaments<small>5 questions</small></summary><details class="faq"><summary>How do I start a league?</summary><p>Open Tournaments and tap New tournament. Choose the sport, best of how many legs (or frames, sets or games) and what each player pays, then send the invite link to everyone playing. When they've all joined, tap Make the fixtures in People: everyone plays everyone, one game a week.</p></details><details class="faq"><summary>How are scores put in?</summary><p>After a game, either player puts in the score, and the other is asked to agree it. Only agreed scores count in the table. If it's wrong, they can say so or put in the right one, and the organiser can sort out anything you can't agree on.</p></details><details class="faq"><summary>How do I keep track of who's paid?</summary><p>The organiser makes someone the treasurer in People. In Payments, the treasurer taps each box to tick it off when someone pays, and everyone in the tournament can see who has and hasn't paid. Homestead doesn't take or hold any money: it's just the record.</p></details><details class="faq"><summary>How are the prizes worked out?</summary><p>When you set it up, choose who wins money: the winner, the top 2 or 3, the top however many, or everyone by where they finish. Each place gets a percentage of the pot, a set amount (their money back, say), or a share of what's left once the others are paid. The pot is everything everyone pays over the whole tournament, and the Prizes card (in Table, or Draw for a sweepstake) shows who's in line for what as it goes. Homestead doesn't hold or pay out any money: it's just the sums.</p></details><details class="faq"><summary>Can I run a sweepstake, say for the World Cup?</summary><p>Yes. Tap New tournament, choose Sweepstake and list the teams. When everyone has joined, the organiser does the draw, which shares the teams out at random. With more teams than people, either every team is shared out (some people may get one more) or everyone gets the same number. As teams go out, the organiser or treasurer marks them out, and the winner, so everyone can see who's still in. Money can be per person or per team. Someone who doesn't use the app, like a grandparent, can still be in it: the organiser adds them by name in People, and looks after their teams for them.</p></details></details></div>
     </div>
     <div id="setup-faqs-next" hidden style="margin:16px 0 0;">
       <button class="btn" onclick="finishSetup()">Go to Home</button>
@@ -831,7 +837,7 @@ function showLoggedOut(){
   applyApps();
   $('egg-alert').hidden = true;
   $('login-prompt').hidden = false;
-  friends = []; myProfile = null; removing = null; sharing = null; friendsLoaded = false; friendsError = null; renderFriends();
+  friends = []; myProfile = null; removing = null; sharing = null; friendsLoaded = false; friendsError = null; invites = []; renderFriends();
   myRole = null; admin.users = []; $('admin-tab').hidden = true;
   if(!$('view-admin').hidden) showTab('home');
   // Sent here from an app's Settings: go straight to the login boxes.
@@ -882,6 +888,8 @@ let friends = [], myProfile = null, friendsReady = true, blocked = [], canBlock 
 // Set when Friends couldn't be loaded (slow or no connection): shows a
 // Try again instead of an empty list. friendsLoaded: loaded at least once.
 let friendsError = null, friendsLoaded = false;
+// Invites sent to you (share something, join a tournament): accept or decline.
+let invites = [];
 // The friend you've tapped Remove on: { id, shared } (shared is null while
 // checking what you share).
 let removing = null;
@@ -893,11 +901,13 @@ const cleanName = v => String(v || '').trim().replace(/^@+/, '').toLowerCase();
 async function loadFriends(){
   if(!user || !sb) return;
   if(!friendsLoaded) renderFriends();
-  const [prof, list, bl] = await Promise.all([
+  const [prof, list, bl, inv] = await Promise.all([
     sb.from('homestead_profiles').select('username, display_name').eq('user_id', user.id).maybeSingle(),
     sb.rpc('homestead_friends_list'),
-    sb.rpc('homestead_blocked_list')
+    sb.rpc('homestead_blocked_list'),
+    sb.rpc('homestead_invites_mine')
   ]);
+  if(!inv.error) invites = Array.isArray(inv.data) ? inv.data : [];   // (before the invites SQL: none)
   // Blocking needs homestead-friends-block.sql: without it, no Block buttons.
   canBlock = !bl.error;
   blocked = !bl.error && Array.isArray(bl.data) ? bl.data : [];
@@ -980,8 +990,10 @@ function renderFriends(){
     $('setup-friends-btn').classList.toggle('ghost', !did);
   }
   const dot = $('friends-dot');
-  dot.hidden = !incoming.length;
-  dot.textContent = incoming.length || '';
+  const asks = incoming.length + (user ? invites.length : 0);
+  dot.hidden = !asks;
+  dot.textContent = asks || '';
+  renderInvites();
   if(!user || !friendsReady) return;
   // You: your username, or choosing one.
   const me = $('me-card');
@@ -1003,8 +1015,8 @@ function renderFriends(){
   renderInvite();
   // Requests: to you (accept or decline), and yours waiting.
   const outgoing = friends.filter(f => f.direction === 'out');
-  $('requests-section').hidden = !incoming.length && !outgoing.length;
-  $('requests-list').innerHTML =
+  $('requests-section').hidden = !incoming.length && !outgoing.length && !invites.length;
+  $('requests-list').innerHTML = invites.map(inviteRow).join('') +
     incoming.map(f => friendRow(f, { note: 'Wants to be friends', stack: canBlock, html: `<button class="pill go" onclick="acceptFriend('${f.id}')">Accept</button><button class="pill quiet" onclick="endFriend('${f.id}', 'decline')">Decline</button>${canBlock ? `<button class="pill quiet" onclick="blockFriend('${f.id}')">Block</button>` : ''}` })).join('')
     + outgoing.map(f => friendRow(f, { note: 'Waiting for them to accept', html: `<button class="pill quiet" onclick="endFriend('${f.id}', 'cancel')">Cancel</button>` })).join('');
   const list = friends.filter(f => f.status === 'accepted');
@@ -1062,6 +1074,41 @@ async function addFriend(){
   }[data] || 'Done.', false);
   loadFriends();
 }
+// ---------- Invites to you ----------
+const INVITE_APP = { keeper: 'Keeper', fuel: 'Fuel', occasions: 'Occasions', wishlist: 'Wishlists', tournament: 'Tournaments' };
+// Plain text: escape it to show it.
+function inviteText(i){
+  const from = i.from, item = i.item;
+  return i.app === 'keeper' ? `${from} wants to share their smallholding with you (${i.role === 'editor' ? 'you can edit it' : 'view only'})`
+    : i.app === 'fuel' ? `${from} wants to share their vehicle “${item}” with you`
+    : i.app === 'occasions' ? `${from} wants to share their Occasions list “${item}” with you`
+    : i.app === 'wishlist' ? `${from} wants to send you their wishlist “${item}”`
+    : `${from} wants to add you to “${item}”`;
+}
+function inviteRow(i){
+  return `<div class="friend stack inv"><div class="av">${escapeHtml((i.from || '?').slice(0, 1))}</div>
+    <div class="who"><strong>${escapeHtml(inviteText(i))}</strong><small>${INVITE_APP[i.app] || ''}</small></div>
+    <div class="acts"><button class="pill go" onclick="answerInvite('${i.id}', true)">Accept</button><button class="pill quiet" onclick="answerInvite('${i.id}', false)">Decline</button></div></div>`;
+}
+function renderInvites(){
+  const box = $('home-invites');
+  if(!box) return;
+  box.hidden = !user || !invites.length;
+  box.innerHTML = user && invites.length ? `<h3>${invites.length === 1 ? 'An invite for you' : `${invites.length} invites for you`}</h3>${invites.map(inviteRow).join('')}` : '';
+}
+async function answerInvite(id, yes){
+  const i = invites.find(x => x.id === id);
+  if(!i) return;
+  if(!yes && !await hsConfirm(`Decline this? ${inviteText(i)}. They won't be told, and they can send it again.`, { ok: 'Decline', cancel: 'Keep it', danger: true })) return;
+  const { error } = await sb.rpc('homestead_invite_answer', { p_id: id, p_accept: yes });
+  if(error){ showToast(friendlyError(error.message), null, true); loadFriends(); return; }
+  invites = invites.filter(x => x.id !== id);
+  renderFriends();
+  showToast(!yes ? 'Declined'
+    : i.app === 'tournament' ? `You're in ${i.item}. Open Tournaments to see it.`
+    : `Accepted. You'll see it next time you open ${INVITE_APP[i.app]}.`);
+  if(yes && i.app === 'tournament' && typeof loadApps === 'function') loadApps().then(loadHome);
+}
 async function acceptFriend(id){
   const { error } = await sb.rpc('homestead_friend_accept', { p_id: id });
   if(error){ showToast(friendlyError(error.message), null, true); return; }
@@ -1087,7 +1134,7 @@ async function openShare(id){
 }
 function closeShare(){ sharing = null; renderFriends(); }
 function shareToggle(app, x){
-  return `<label class="opt"><input type="checkbox" ${x.shared ? 'checked' : ''} onchange="setShare('${app}', '${x.id}', this.checked, this)"><span>${escapeHtml(x.name)}</span></label>`;
+  return `<label class="opt"><input type="checkbox" ${x.shared || x.invited ? 'checked' : ''} onchange="setShare('${app}', '${x.id}', this.checked, this)"><span>${escapeHtml(x.name)}${x.invited && !x.shared ? '<span class="shared-tag">Invited</span>' : ''}</span></label>`;
 }
 function sharePanel(f){
   const who = escapeHtml(friendName(f));
@@ -1102,7 +1149,7 @@ function sharePanel(f){
         <option value="" ${!d.keeper ? 'selected' : ''}>Not shared</option>
         <option value="viewer" ${d.keeper === 'viewer' ? 'selected' : ''}>Can view</option>
         <option value="editor" ${d.keeper === 'editor' ? 'selected' : ''}>Can edit</option>
-      </select></div>`);
+      </select></div>${d.keeper_invited ? `<p class="share-wait">Invite sent: waiting for ${who} to accept.</p>` : ''}`);
   const group = (on, title, key, app, none) => {
     const items = d[key] || [];
     if(!on && !items.some(x => x.shared)) return;
@@ -1113,7 +1160,7 @@ function sharePanel(f){
   group(apps.wishlist, 'Wishlists', 'wishlists', 'wishlist', 'No wishlists yet. Make one in Wishlists.');
   const theirs = d.theirs || [];
   return `<div class="share-panel"><h4>What ${who} can see</h4>
-    <p>Tick what to share. They can use it next time they open that app.</p>
+    <p>Tick what to share. ${who} is asked to accept it first.</p>
     ${parts.join('') || '<p class="share-none">Turn on Keeper, Fuel, Occasions or Wishlists in Account to share from them.</p>'}
     <div class="theirs"><h4>What ${who} shares with you</h4>
     ${theirs.length ? `<ul>${theirs.map(x => `<li>${escapeHtml(x.name)} <small>· ${escapeHtml(x.app)}</small></li>`).join('')}</ul>`
@@ -1124,17 +1171,21 @@ async function setShare(app, item, on, el){
   const id = sharing.id;
   const role = app === 'keeper' ? (on || null) : (on ? 'on' : null);
   if(el) el.disabled = true;
-  const { error } = await sb.rpc('homestead_share_set', { p_friend: id, p_app: app, p_item: item, p_role: role });
+  const { data: res, error } = await sb.rpc('homestead_share_set', { p_friend: id, p_app: app, p_item: item, p_role: role });
+  // 'invited' (new: they accept it first), 'changed' or 'stopped'; nothing before the invites SQL.
+  const invited = res === 'invited';
   if(el) el.disabled = false;
   if(error){ showToast(friendlyError(error.message), null, true); openShare(id); return; }
   const d = sharing && sharing.id === id ? sharing.data : null;
   if(d){
-    if(app === 'keeper') d.keeper = role;
-    else{ const key = { fuel: 'fuel', occasions: 'occasions', wishlist: 'wishlists' }[app]; const x = (d[key] || []).find(y => y.id === item); if(x) x.shared = !!role; }
+    if(app === 'keeper'){ d.keeper = role; d.keeper_invited = !!role && (invited || (d.keeper_invited && res !== 'changed')); }
+    else{ const key = { fuel: 'fuel', occasions: 'occasions', wishlist: 'wishlists' }[app]; const x = (d[key] || []).find(y => y.id === item); if(x){ x.invited = invited; x.shared = !!role && !invited; } }
+    renderFriends();
   }
   const f = friends.find(x => x.id === id);
   const who = f ? friendName(f) : 'them';
-  showToast(role ? (app === 'keeper' ? `${who} ${role === 'editor' ? 'can now edit' : 'can now see'} your smallholding` : `Shared with ${who}`) : `Stopped sharing with ${who}`);
+  showToast(invited ? `Invite sent. ${who} needs to accept it.`
+    : role ? (app === 'keeper' ? `${who} ${role === 'editor' ? 'can now edit' : 'can now see'} your smallholding` : `Shared with ${who}`) : `Stopped sharing with ${who}`);
 }
 
 // Removing a friend also stops everything shared between you, both ways,
