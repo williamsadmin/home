@@ -187,6 +187,12 @@
   .opt-btn.on{background:var(--accent);border-color:var(--accent);color:var(--ink);}
   .opt-btn.on small{color:var(--ink);opacity:.75;}
   .opt-btn.fmt small{font-size:12px;font-weight:600;}
+  /* Score picker: the first-named player's wins on the left, the other's on the right */
+  .score-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px;}
+  .score-cols .col-head{font-size:13px;font-weight:700;color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .score-cols .opt-btn{font-size:20px;font-weight:800;padding:14px 8px;}
+  .score-cols .opt-btn.draw{grid-column:1 / -1;font-size:15px;}
+  .own-score{margin-top:10px;}
   .team{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;font-size:13.5px;font-weight:700;padding:6px 12px;color:var(--text);font-family:inherit;}
   button.team{cursor:pointer;}
   .team.in{border-color:rgba(61,220,151,.45);}
@@ -718,7 +724,13 @@ async function loadAll(){
   allTeams = tms.data || [];
   allGuests = gst.data || [];
 }
-function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by !== user.id); }
+// Whether each player has agreed a score (before the agree SQL: whoever put it in).
+const homeOk = m => m.home_ok != null ? m.home_ok : m.status === 'confirmed' || m.submitted_by === m.home_id;
+const awayOk = m => m.away_ok != null ? m.away_ok : m.status === 'confirmed' || m.submitted_by === m.away_id;
+const iAgreed = m => m.home_id === user.id ? homeOk(m) : m.away_id === user.id ? awayOk(m) : false;
+// Players still to agree a score.
+const toAgreeBy = m => [!homeOk(m) && m.home_id, !awayOk(m) && m.away_id].filter(Boolean);
+function toAgree(ms){ return ms.filter(m => m.status === 'submitted' && [m.home_id, m.away_id].includes(user.id) && !iAgreed(m)); }
 function renderList(){
   const box = $('t-list');
   if(!tours.length){
@@ -864,6 +876,11 @@ function renderAsks(){
   matches.filter(m => m.status === 'disputed' && [m.home_id, m.away_id].includes(user.id) && m.submitted_by === user.id).forEach(m => {
     const other = m.home_id === user.id ? m.away_id : m.home_id;
     out.push(`<div class="ask warn"><p>${esc(nameOf(other))} says the score for your game isn't right${m.dispute_note ? `: “${esc(m.dispute_note)}”` : '.'} Put in the right one, or ask ${esc(nameOf(cur.owner_id))} (the organiser) to sort it.</p>
+      <button class="btn small" onclick="openGame('${m.id}')">Put in the score</button></div>`);
+  });
+  // A score the organiser put in that a player says is wrong.
+  matches.filter(m => m.status === 'disputed' && ![m.home_id, m.away_id].includes(user.id) && m.submitted_by === user.id).forEach(m => {
+    out.push(`<div class="ask warn"><p>The score you put in for ${esc(nameOf(m.home_id))} v ${esc(nameOf(m.away_id))} isn't agreed${m.dispute_note ? `: “${esc(m.dispute_note)}”` : '.'} Put in the right one.</p>
       <button class="btn small" onclick="openGame('${m.id}')">Put in the score</button></div>`);
   });
   if(curTab !== 'games'){
@@ -1078,8 +1095,8 @@ function gameCard(m){
   let pill = '';
   if(m.status === 'confirmed') pill = '<span class="pill green">Agreed</span>';
   else if(m.status === 'submitted'){
-    const waiting = m.submitted_by === m.home_id ? m.away_id : m.submitted_by === m.away_id ? m.home_id : null;
-    pill = `<span class="pill gold">${waiting ? (waiting === user.id ? 'Waiting for you to agree' : `Waiting for ${esc(nameOf(waiting))} to agree`) : 'Waiting to be agreed'}</span>`;
+    const waiting = toAgreeBy(m);
+    pill = `<span class="pill gold">${waiting.length === 1 ? (waiting[0] === user.id ? 'Waiting for you to agree' : `Waiting for ${esc(nameOf(waiting[0]))} to agree`) : waiting.includes(user.id) ? 'Waiting for you both to agree' : 'Waiting for both players to agree'}</span>`;
   }
   else if(m.status === 'disputed') pill = `<span class="pill red">Not agreed</span>${m.dispute_note ? ` <span>“${esc(m.dispute_note)}”</span>` : ''}`;
   else if(m.week_start <= todayStr()) pill = '<span class="pill grey">To play</span>';
@@ -1098,6 +1115,50 @@ function scoreOptions(bo){
   else for(let h = bo; h >= 0; h--) out.push([h, bo - h]);
   return out;
 }
+// Does a score fit the tournament's rules? Same check as the database.
+function scoreProblem(bo, h, a){
+  const u = cur.unit || 'games';
+  if(!Number.isInteger(h) || !Number.isInteger(a) || h < 0 || a < 0) return 'Put in both scores.';
+  if(bo % 2){
+    const w = (bo + 1) / 2;
+    if(Math.max(h, a) !== w || Math.min(h, a) >= w) return `That doesn't fit best of ${bo}: the winner gets ${w} ${u} and the loser fewer than ${w}.`;
+  } else if(h + a !== bo) return `That doesn't fit best of ${bo}: all ${bo} ${u} are played, so the two scores add up to ${bo}.`;
+  return null;
+}
+function scorePicker(H, A){
+  const opts = scoreOptions(cur.best_of);
+  const hw = opts.filter(([h, a]) => h > a).sort((x, y) => (y[0] - y[1]) - (x[0] - x[1]));
+  const aw = opts.filter(([h, a]) => a > h).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]));
+  const dr = opts.filter(([h, a]) => h === a);
+  const btn = ([h, a], cls) => `<button class="opt-btn${cls ? ' ' + cls : ''}" onclick="pick(${h}, ${a}, this)">${cls ? `Draw ${h} – ${a}` : `${h} – ${a}`}</button>`;
+  let html = '';
+  if(opts.length <= 12){
+    html += `<div class="score-cols"><div class="col-head">${esc(H)} won</div><div class="col-head">${esc(A)} won</div>`;
+    for(let i = 0; i < Math.max(hw.length, aw.length); i++) html += (hw[i] ? btn(hw[i]) : '<span></span>') + (aw[i] ? btn(aw[i]) : '<span></span>');
+    html += dr.map(o => btn(o, 'draw')).join('') + '</div>';
+    html += `<button class="link-btn" style="margin-top:6px;" onclick="$('own-score').hidden = false; this.hidden = true; pick(null, null, null);">Type in the score instead</button>`;
+  }
+  html += `<div class="own-score" id="own-score"${opts.length <= 12 ? ' hidden' : ''}><div class="grid2">
+      <div class="field"><label class="lbl" for="g-h">${esc(H)}</label><input id="g-h" type="number" inputmode="numeric" min="0" max="99" oninput="checkOwn()"></div>
+      <div class="field"><label class="lbl" for="g-a">${esc(A)}</label><input id="g-a" type="number" inputmode="numeric" min="0" max="99" oninput="checkOwn()"></div></div>
+      <p class="note" id="g-check"></p></div>`;
+  return html;
+}
+function ownScore(){
+  if(!$('g-h') || $('own-score').hidden) return null;
+  return [parseInt($('g-h').value, 10), parseInt($('g-a').value, 10)];
+}
+function checkOwn(){
+  const s = ownScore(); if(!s) return;
+  document.querySelectorAll('.score-cols .opt-btn').forEach(b => b.classList.remove('on'));
+  picked = null;
+  const el = $('g-check');
+  $('g-status').textContent = '';
+  if(s.some(isNaN)){ el.textContent = ''; return; }
+  const bad = scoreProblem(cur.best_of, s[0], s[1]);
+  el.textContent = bad || `✓ Fits the rules (best of ${cur.best_of}).`;
+  el.style.color = bad ? 'var(--bad)' : 'var(--good)';
+}
 function openGame(id){
   const m = matches.find(x => x.id === id);
   if(!m) return;
@@ -1106,29 +1167,26 @@ function openGame(id){
   const other = m.home_id === user.id ? m.away_id : m.away_id === user.id ? m.home_id : null;
   const H = nameOf(m.home_id), A = nameOf(m.away_id);
   const has = m.home_score != null;
-  const canAgree = (m.status === 'submitted' || m.status === 'disputed') && m.submitted_by !== user.id && (mine || isOrg());
-  const opts = scoreOptions(cur.best_of);
-  const many = opts.length > 12;
+  const waiting = toAgreeBy(m);
+  const canAgree = (m.status === 'submitted' || m.status === 'disputed') && (mine ? !iAgreed(m) : isOrg() && m.submitted_by !== user.id);
   let html = `<h2>${esc(H)} v ${esc(A)}</h2>
     <p class="sub">${weekWord()} ${m.round} · ${fmtDate(m.week_start)} · ${esc(bestOfText(cur))}</p>`;
-  if(has) html += `<div class="banner">${m.status === 'confirmed' ? 'Agreed' : m.status === 'disputed' ? 'Not agreed' : 'Waiting to be agreed'}: ${esc(H)} <b>${m.home_score} – ${m.away_score}</b> ${esc(A)}${m.submitted_by ? ` (put in by ${m.submitted_by === user.id ? 'you' : esc(nameOf(m.submitted_by))})` : ''}${m.dispute_note ? `<br>“${esc(m.dispute_note)}”` : ''}</div>`;
+  if(has) html += `<div class="banner">${m.status === 'confirmed' ? 'Agreed' : m.status === 'disputed' ? 'Not agreed' : 'Waiting to be agreed'}: ${esc(H)} <b>${m.home_score} – ${m.away_score}</b> ${esc(A)}${m.submitted_by ? ` (put in by ${m.submitted_by === user.id ? 'you' : esc(nameOf(m.submitted_by))})` : ''}${m.status === 'submitted' && waiting.length ? `<br><small>Still to agree: ${waiting.map(w => w === user.id ? 'you' : esc(nameOf(w))).join(' and ')}</small>` : ''}${m.dispute_note ? `<br>“${esc(m.dispute_note)}”` : ''}</div>`;
   if(canAgree && m.status === 'submitted'){
     html += `<button class="btn" onclick="agree('${m.id}', true)">Yes, that's right</button>
       <div class="field" style="margin-top:14px;"><label class="lbl" for="g-note">Not right? Say why (optional)</label><input id="g-note" maxlength="300" placeholder="e.g. I won 2–1"></div>
       <button class="btn ghost" onclick="dispute('${m.id}')">It's not right</button>
-      <p class="note" style="margin:16px 0 6px;">Or put in the right score, and ${other ? esc(nameOf(m.submitted_by)) : 'the players'} can agree that instead:</p>`;
+      <p class="note" style="margin:16px 0 6px;">Or put in the right score, and ${other ? esc(nameOf(other)) : 'the players'} can agree that instead:</p>`;
   } else if(canAgree && m.status === 'disputed' && isOrg() && !mine){
-    html += `<button class="btn" onclick="agree('${m.id}', true)">Agree this score</button><p class="note" style="margin:16px 0 6px;">Or put in the right score (it counts straight away, as you're the organiser):</p>`;
+    html += `<button class="btn" onclick="agree('${m.id}', true)">Agree this score</button><p class="note" style="margin:16px 0 6px;">Or put in the right score (both players will be asked to agree it):</p>`;
   } else if(m.status === 'confirmed'){
-    html += isOrg() ? '<p class="note" style="margin:0 0 6px;">As the organiser, you can change it:</p>' : `<p class="sub">Agreed by both players. If it's wrong, ask ${esc(nameOf(cur.owner_id))} (the organiser) to change it.</p>`;
+    html += isOrg() ? '<p class="note" style="margin:0 0 6px;">As the organiser, you can change it (both players will be asked to agree the new score):</p>' : `<p class="sub">Agreed by both players. If it's wrong, ask ${esc(nameOf(cur.owner_id))} (the organiser) to change it.</p>`;
   } else {
-    html += `<p class="sub" style="margin-bottom:8px;">${has ? 'Put in the right score' : 'Who won, and what was the score?'}${mine && other ? ` ${esc(nameOf(other))} will be asked to agree it.` : isOrg() && !mine ? ' It counts straight away, as you\'re the organiser.' : ''}</p>`;
+    html += `<p class="sub" style="margin-bottom:8px;">${has ? 'Put in the right score' : 'Who won, and what was the score?'}${mine && other ? ` ${esc(nameOf(other))} will be asked to agree it.` : isOrg() && !mine ? ' Both players will be asked to agree it.' : ''}</p>`;
   }
   if(m.status !== 'confirmed' || isOrg()){
-    html += many
-      ? `<div class="grid2"><div class="field"><label class="lbl" for="g-h">${esc(H)}</label><input id="g-h" type="number" inputmode="numeric" min="0" max="99"></div><div class="field"><label class="lbl" for="g-a">${esc(A)}</label><input id="g-a" type="number" inputmode="numeric" min="0" max="99"></div></div>`
-      : `<div class="opts">${opts.map(([h, a], i) => `<button class="opt-btn" data-i="${i}" onclick="pick(${h}, ${a}, this)">${h === a ? 'Draw' : esc(h > a ? H : A) + ' won'}<small>${Math.max(h, a)} – ${Math.min(h, a)}</small></button>`).join('')}</div>`;
-    html += `<button class="btn" id="g-save" onclick="submitScore('${m.id}')" style="margin-top:12px;">${mine && other ? `Send to ${esc(nameOf(other))} to agree` : 'Save the score'}</button>`;
+    html += scorePicker(H, A);
+    html += `<button class="btn" id="g-save" onclick="submitScore('${m.id}')" style="margin-top:12px;">${mine && other ? `Send to ${esc(nameOf(other))} to agree` : isOrg() && !mine ? 'Send to both players to agree' : 'Save the score'}</button>`;
     if(isOrg() && has) html += `<button class="btn danger" onclick="clearScore('${m.id}')">Clear the score</button>`;
   }
   html += `<div class="status" id="g-status"></div><button class="btn ghost" onclick="closeSheet()" style="margin-top:10px;">Close</button>`;
@@ -1136,12 +1194,18 @@ function openGame(id){
   $('sheet').hidden = false;
 }
 function pick(h, a, el){
-  picked = [h, a];
-  document.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('on', b === el));
+  picked = el ? [h, a] : null;
+  document.querySelectorAll('.score-cols .opt-btn').forEach(b => b.classList.toggle('on', b === el));
+  if(el && $('own-score') && !$('own-score').hidden && $('g-h')){ $('g-h').value = ''; $('g-a').value = ''; $('g-check').textContent = ''; }
 }
 async function submitScore(id){
   let s = picked;
-  if($('g-h')){ s = [parseInt($('g-h').value, 10), parseInt($('g-a').value, 10)]; if(s.some(isNaN)) s = null; }
+  const own = ownScore();
+  if(!s && own && !own.some(isNaN)){
+    const bad = scoreProblem(cur.best_of, own[0], own[1]);
+    if(bad){ setStatus('g-status', bad, true); return; }
+    s = own;
+  }
   if(!s){ setStatus('g-status', 'Choose the score first.', true); return; }
   $('g-save').disabled = true;
   const { data, error } = await sb.rpc('tournament_submit', { p_match: id, p_home: s[0], p_away: s[1] });
@@ -1150,13 +1214,15 @@ async function submitScore(id){
   closeSheet();
   const m = matches.find(x => x.id === id);
   const other = m && (m.home_id === user.id ? m.away_id : m.away_id === user.id ? m.home_id : null);
-  toast(data === 'confirmed' ? 'Score saved.' : `Sent. ${other ? nameOf(other) : 'The other player'} needs to agree it.`);
+  toast(data === 'confirmed' ? 'Score saved.' : other ? `Sent. ${nameOf(other)} needs to agree it.` : m && ![m.home_id, m.away_id].includes(user.id) ? 'Sent. Both players need to agree it.' : 'Sent. The other player needs to agree it.');
   await loadT();
 }
 async function agree(id){
-  const { error } = await sb.rpc('tournament_confirm', { p_match: id, p_ok: true });
+  const { data, error } = await sb.rpc('tournament_confirm', { p_match: id, p_ok: true });
   if(error){ toast(errText(error), true); return; }
-  closeSheet(); toast('Agreed. It counts in the table now.');
+  const m = matches.find(x => x.id === id);
+  const other = m && (m.home_id === user.id ? m.away_id : m.away_id === user.id ? m.home_id : null);
+  closeSheet(); toast(data === 'submitted' ? `Agreed. Waiting for ${other ? nameOf(other) : 'the other player'} to agree too.` : 'Agreed. It counts in the table now.');
   await loadT();
 }
 async function dispute(id){
