@@ -196,6 +196,7 @@
   details.more summary::-webkit-details-marker{display:none;}
   .tip-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
   .tip-row .btn{margin:0;padding:14px 6px;font-size:16px;font-weight:800;display:flex;justify-content:center;align-items:center;}
+  .tip-row .btn.ghost.picked, .tip-row .btn.ghost:active{background:var(--accent);color:#170B33;border-color:var(--accent);}
   .tip-row.one{grid-template-columns:1fr;}
   .tip-card{border-color:rgba(167,139,250,.4);}
   .tip-head{margin-bottom:10px;}
@@ -1804,7 +1805,7 @@ function renderTips(){
   const ready = TIPS.map(([id]) => store.get(id, platform)).filter(p => p && p.canPurchase && p.pricing);
   if(!ready.length){ $('tip-card').hidden = true; return; }
   $('tip-buttons').className = 'tip-row';
-  $('tip-buttons').innerHTML = ready.map(p => `<button class="btn${p.id === 'tip_medium' ? '' : ' ghost'}" onclick="buyTip('${p.id}')" aria-label="Tip ${escapeHtml(p.pricing.price)}">${escapeHtml(p.pricing.price)}</button>`).join('');
+  $('tip-buttons').innerHTML = ready.map(p => `<button class="btn ghost" data-tip="${p.id}" onclick="buyTip('${p.id}')" aria-label="Tip ${escapeHtml(p.pricing.price)}">${escapeHtml(p.pricing.price)}</button>`).join('');
   $('tip-note').textContent = `Paid through ${platform === tipShop.C.Platform.APPLE_APPSTORE ? 'Apple' : 'Google Play'}, like any app purchase.`;
   $('tip-card').hidden = false;
 }
@@ -1813,8 +1814,12 @@ async function buyTip(id){
   const { C, store, platform } = tipShop;
   const p = store.get(id, platform), offer = p && p.getOffer();
   if(!offer) return;
+  // The tapped one goes purple while Apple's or Google's sheet is open.
+  const btns = [...document.querySelectorAll('#tip-buttons .btn')];
+  btns.forEach(b => b.classList.toggle('picked', b.dataset.tip === id));
   $('tip-status').textContent = 'Opening ' + (platform === C.Platform.APPLE_APPSTORE ? 'Apple' : 'Google Play') + '…';
-  const err = await offer.order();
+  let err;
+  try{ err = await offer.order(); } finally { setTimeout(() => btns.forEach(b => b.classList.remove('picked')), 400); }
   if(err && err.code !== C.ErrorCode.PAYMENT_CANCELLED) $('tip-status').textContent = "That didn't go through, and you haven't been charged. Try again in a moment.";
   else if(err) $('tip-status').textContent = '';
 }
