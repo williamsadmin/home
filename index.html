@@ -195,10 +195,14 @@
   details.more summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
   details.more summary::-webkit-details-marker{display:none;}
   .tip-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
-  .tip-row .btn{margin:0;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;}
-  .tip-row .btn small{font-size:11.5px;font-weight:600;opacity:.75;}
+  .tip-row .btn{margin:0;padding:14px 6px;font-size:16px;font-weight:800;display:flex;justify-content:center;align-items:center;}
   .tip-row.one{grid-template-columns:1fr;}
-  #tip-card .part > p + p{margin-top:8px;}
+  .tip-card{border-color:rgba(167,139,250,.4);}
+  .tip-head{margin-bottom:10px;}
+  .tip-head strong{display:block;font-size:15px;font-weight:800;}
+  .tip-head small{display:block;color:var(--dim);font-size:13px;margin-top:2px;}
+  #tip-card p{margin:0;}
+  #tip-card p + p{margin-top:8px;}
   .tip-note{font-size:12.5px;color:var(--dim);margin:10px 0 0;}
   .tip-thanks{color:var(--accent);font-weight:700;}
   details.more summary > span{min-width:0;}
@@ -514,16 +518,16 @@
   <h1>Account</h1>
   <!-- Support Homestead: tips, when they can be given here -->
   <section id="support" hidden>
-    <details class="card more" id="tip-card" hidden>
-      <summary><span><strong>Support Homestead</strong><small id="tip-sum">Free for everyone · tips help with running costs</small></span></summary>
-      <div class="part">
+    <div class="card tip-card" id="tip-card" hidden>
+      <div class="tip-head"><strong>Support Homestead</strong><small id="tip-sum">Free for everyone · tips help with running costs</small></div>
+      <div>
         <p>Homestead is free for everyone, with no adverts and no tracking, and it's staying that way. Running it does cost money: the servers, Apple's developer fee and the tools it's built with.</p>
         <p>If it helps you, a one-off tip goes straight towards those costs. Tips don't unlock anything: everyone gets everything.</p>
         <div class="tip-row" id="tip-buttons"></div>
         <p class="tip-note" id="tip-note"></p>
         <div class="status" id="tip-status"></div>
       </div>
-    </details>
+    </div>
   </section>
 
   <!-- FAQs: add each one as
@@ -1747,7 +1751,7 @@ function renderWeek(){
 // TIP_WEB_URL once there is one. Nothing about a tip is kept here, except a
 // thank-you on this device.
 const TIP_WEB_URL = '';   // e.g. a Stripe Payment Link or Ko-fi page
-const TIPS = [['tip_small', 'Small tip'], ['tip_medium', 'Tip'], ['tip_large', 'Big tip']];
+const TIPS = [['tip_small'], ['tip_medium'], ['tip_large']];   // £0.99, £2.99, £4.99 (set in each store)
 let tipShop = null;
 const isNativeApp = () => !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
 function tipThanks(){
@@ -1797,10 +1801,10 @@ async function setupTipShop(){
 function renderTips(){
   if(!tipShop) return;
   const { store, platform } = tipShop;
-  const ready = TIPS.map(([id, name]) => [store.get(id, platform), name]).filter(([p]) => p && p.canPurchase && p.pricing);
+  const ready = TIPS.map(([id]) => store.get(id, platform)).filter(p => p && p.canPurchase && p.pricing);
   if(!ready.length){ $('tip-card').hidden = true; return; }
   $('tip-buttons').className = 'tip-row';
-  $('tip-buttons').innerHTML = ready.map(([p, name]) => `<button class="btn${p.id === 'tip_medium' ? '' : ' ghost'}" onclick="buyTip('${p.id}')">${escapeHtml(p.pricing.price)}<small>${name}</small></button>`).join('');
+  $('tip-buttons').innerHTML = ready.map(p => `<button class="btn${p.id === 'tip_medium' ? '' : ' ghost'}" onclick="buyTip('${p.id}')" aria-label="Tip ${escapeHtml(p.pricing.price)}">${escapeHtml(p.pricing.price)}</button>`).join('');
   $('tip-note').textContent = `Paid through ${platform === tipShop.C.Platform.APPLE_APPSTORE ? 'Apple' : 'Google Play'}, like any app purchase.`;
   $('tip-card').hidden = false;
 }
